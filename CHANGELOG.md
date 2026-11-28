@@ -5,6 +5,18 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Pits: the winner's elbow at the end of a fight (AQ-4)
+
+Reports 20261121-230341 ("left elbow still always backwards at the end of fights") and 20261121-230211 ("finishing
+blow looks awkward here"), `docs/auto-queue.md` AQ-4, `docs/pits-report-ledger.md`.
+
+- **Fixed on the default stage.** While the winner lowered the sword and celebrated, the free arm was drawn with its
+  elbow bent backwards in every frame. The victory and celebration poses now hang it with the elbow behind; the hand
+  is where it was, and no blow changes (`tests/pits-cine-look.cjs` unchanged). Test `tests/pits-aq4-victory-elbow.cjs`
+  replays both reports' finishes with their seeds, right- and left-handed.
+- **Checked against PR #398** (`?stage=joints`, FR-35): with it on, both finishing blows have no elbow or knee bent the
+  wrong way, the fallen spear fighter included. It still waits for the owner's preview.
+
 ## Combat Companion v1 for phones (AQ-3)
 
 Owner + Gemini, 2026-11-27 (`docs/ux/mobile-combat-companion-20261127.md`).

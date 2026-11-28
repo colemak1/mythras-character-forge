@@ -345,7 +345,9 @@ const POSE={
   yield:    {hip:[-8,40],lean:10,bend:8,head:18,ff:[30,0],bf:[-30,0],h:[6,-56],w:-80,o:[26,20],oeb:1,turn:0},
   // Compel Surrender: the weapon lowered, the off hand up and out with the white flag (the stage draws the flag)
   surrender:{hip:[-10,64],lean:-2,bend:2,head:14,ff:[26,0],bf:[-32,0],h:[8,-58],w:-84,o:[26,34],oeb:-1,turn:0},
-  victory:  {hip:[0,82],lean:2,bend:-2,head:-4,ff:[18,0],bf:[-20,0],h:[20,-48],w:-64,o:[-6,-54],turn:2},
+  // (oeb:-1 here and in CHEER: the free arm hangs with the elbow behind, AQ-4, report 20261121-230341 "left elbow
+  // still always backwards at the end of fights"; the hand is where it was)
+  victory:  {hip:[0,82],lean:2,bend:-2,head:-4,ff:[18,0],bf:[-20,0],h:[20,-48],w:-64,o:[-6,-54],oeb:-1,turn:2},
 };
 const READY=['guard','guardLow','guardHigh','guardPoint'];
 const GROUND_READY=['prop','sit','side'];
@@ -1537,10 +1539,10 @@ function lower(m,t){
 // winner raises it overhead and pumps it twice, or brings it up in a salute; then back to the victory stance. Chosen
 // from the bout's seed, so a replay celebrates the same way. Returns the end time.
 const CHEER={
-  raise:[{hip:[0,88],lean:-6,bend:-6,head:14,ff:[18,0],bf:[-20,0],h:[8,60],eb:1,w:96,o:[-8,-50],turn:0},
-    {hip:[0,82],lean:-2,bend:-2,head:8,ff:[18,0],bf:[-20,0],h:[10,44],eb:1,w:104,o:[-8,-52],turn:0}],
-  salute:[{hip:[0,84],lean:0,bend:0,head:2,ff:[18,0],bf:[-20,0],h:[20,8],eb:1,w:90,o:[-6,-54],turn:0},
-    {hip:[0,82],lean:6,bend:2,head:-10,ff:[18,0],bf:[-20,0],h:[24,0],eb:1,w:84,o:[-6,-54],turn:0}]
+  raise:[{hip:[0,88],lean:-6,bend:-6,head:14,ff:[18,0],bf:[-20,0],h:[8,60],eb:1,w:96,o:[-8,-50],oeb:-1,turn:0},
+    {hip:[0,82],lean:-2,bend:-2,head:8,ff:[18,0],bf:[-20,0],h:[10,44],eb:1,w:104,o:[-8,-52],oeb:-1,turn:0}],
+  salute:[{hip:[0,84],lean:0,bend:0,head:2,ff:[18,0],bf:[-20,0],h:[20,8],eb:1,w:90,o:[-6,-54],oeb:-1,turn:0},
+    {hip:[0,82],lean:6,bend:2,head:-10,ff:[18,0],bf:[-20,0],h:[24,0],eb:1,w:84,o:[-6,-54],oeb:-1,turn:0}]
 };
 function celebrate(m,t){
   if(!m||m.down)return t;
