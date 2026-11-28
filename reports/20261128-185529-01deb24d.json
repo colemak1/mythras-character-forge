@@ -1,0 +1,415 @@
+{
+ "id": "01deb24d-f748-420f-8b34-8b8d1f74f94a",
+ "created_at": "2026-11-28T18:55:29.392752+00:00",
+ "reporter": null,
+ "note": "[Lost #1] Pressed \"What just happened?\" in round 1.",
+ "page": "experiments/practice-combat.html",
+ "build": "arena=5d92e70c91;motion=5c6cf25c54;spring=d6e69e0c95;writer=e371f2e1b2;spring-live=8c9c8efa51;cine=c8e7f37e02;cine-fx=02003a23cc;stage=26a1067db6",
+ "record": {
+  "at": "2026-11-28T18:55:28.068Z",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+  "log": [
+   {
+    "b": "Kethan Voss rolls 1 + 13 − 2 armour penalty = 12.",
+    "t": "Kethan Voss · Initiative",
+    "id": 1
+   },
+   {
+    "b": "Border Deserter rolls 1 + 12 − 0 armour penalty = 13.",
+    "t": "Border Deserter · Initiative",
+    "id": 2
+   },
+   {
+    "b": "Kethan Voss: 1+13−2 = 12. Border Deserter: 1+12−0 = 13. Border Deserter acts first.",
+    "t": "Encounter 1 · Initiative",
+    "id": 3
+   },
+   {
+    "b": "25 against Combat Style 53% — SUCCESS.",
+    "t": "Border Deserter attacks",
+    "id": 4
+   },
+   {
+    "b": "30 vs 67% — SUCCESS. 2 AP remaining.",
+    "t": "Kethan Voss parries",
+    "id": 5
+   },
+   {
+    "b": "Border Deserter rolls 17 (d20): Left Arm.",
+    "t": "Hit Location",
+    "id": 6
+   },
+   {
+    "b": "8 weapon (4+4) +0 (+0) = 8 total; 0 parry; 2 armour; 6 HP lost.",
+    "t": "Border Deserter hits Left Arm",
+    "id": 7
+   },
+   {
+    "b": "Kethan Voss cannot attack for the next 3 Turns; other actions remain possible.",
+    "t": "Serious Wound · Stunned",
+    "id": 8
+   },
+   {
+    "b": "Kethan Voss Endurance 91/63% (FAILURE) versus the attack 25 (SUCCESS). Fails to resist: the attack has the better grade.",
+    "t": "SERIOUS WOUND · Left Arm",
+    "id": 9
+   },
+   {
+    "b": "Kethan Voss's Left Arm becomes unusable until healed to positive HP. They cannot use that arm.",
+    "t": "Limb Disabled",
+    "id": 10
+   }
+  ],
+  "auto": false,
+  "cine": {
+   "seed": 681720163,
+   "choices": {
+    "7": {
+     "move": "over",
+     "ward": "wardMid"
+    }
+   }
+  },
+  "lost": [
+   {
+    "n": 1,
+    "at": "2026-11-28T18:55:28.066Z",
+    "beat": null,
+    "roll": null,
+    "tape": 19,
+    "turn": "a",
+    "beats": null,
+    "cycle": 1,
+    "phase": "action",
+    "round": 1,
+    "recent": [
+     {
+      "k": "head",
+      "text": "Border Deserter attacked"
+     },
+     {
+      "k": "roll",
+      "text": "Border Deserter attacks: rolled 25, needed 53 or less · Success"
+     },
+     {
+      "k": "roll",
+      "text": "Kethan Voss parries: rolled 30, needed 67 or less · Success"
+     },
+     {
+      "k": "fx",
+      "text": "Hit Location: Border Deserter rolls 17 (d20): Left Arm."
+     },
+     {
+      "k": "hurt",
+      "text": "Serious Wound · Stunned: Kethan Voss cannot attack for the next 3 Turns; other actions remain possible."
+     },
+     {
+      "k": "hurt",
+      "text": "Your left arm is useless until healed. The fight goes on. You fail the Serious Wound to the Left Arm: Endurance 91 against 63% · Failure, against the attack roll of 25 · Success: the attack has the better grade. To resist, Endurance must beat the attack roll: a better grade, or the same grade and a higher roll (Core p.110). Not resisted: the left arm is useless until healed. (Had it been resisted: only the wound itself.)"
+     },
+     {
+      "k": "hurt",
+      "text": "Limb Disabled: Kethan Voss's Left Arm becomes unusable until healed to positive HP. They cannot use that arm."
+     },
+     {
+      "k": "end hurt",
+      "text": "Wounded · Left Arm · 8 damage − 2 armour = 6 HP lost (Left Arm 5 → -1)."
+     },
+     {
+      "k": "last",
+      "text": "Still stunned: Kethan Voss cannot attack for 3 more turns (Serious Wound). Parry, evade and other actions still work."
+     }
+    ],
+    "screen": {
+     "deck": "",
+     "step": "",
+     "tray": "Result Wounded · Left Arm 8 damage − 2 armour = 6 HP lost (Left Arm 5 → -1).",
+     "story": "Wounded · Left Arm · 8 damage − 2 armour = 6 HP lost (Left Arm 5 → -1). Limb Disabled: Kethan Voss's Left Arm becomes unusable until healed to positive HP. They cannot use that arm. Your left arm is useless until healed. The fight goes on. You fail the Serious Wound to the Left Arm: Endurance 91 against 63% · Failure, against the attack roll of 25 · Success: the attack has the better grade. To resist, Endurance must beat the attack roll: a better grade, or the same grade and a higher roll (Core p.110). Not resisted: the left arm is useless until healed. (Had it been resisted: only the wound itself.) Serious Wound · Stunned: Kethan Voss cannot attack for the next 3 Turns; other actions remain possible. Hit Location: Border Deserter rolls 17 (d20): Left Arm. Kethan Voss parries: rolled 30, n",
+     "strip": "ROUND 1 Your turn Engaged Initiative: Kethan Voss 12 · Border Deserter 13",
+     "details": "Delay Recommended free Hold an AP for a reaction. If unused before your next turn, that AP is lost. No roll.",
+     "headline": ""
+    },
+    "pending": null,
+    "playing": false,
+    "logShown": 10,
+    "logTotal": 10,
+    "replaying": false,
+    "stageClock": 633,
+    "stageEvents": 9,
+    "lastLogShown": 10
+   }
+  ],
+  "mode": "normal",
+  "page": "",
+  "quick": false,
+  "stage": [
+   [
+    0,
+    "settle",
+    "",
+    "",
+    "",
+    "",
+    0
+   ],
+   [
+    0,
+    "intent",
+    "attack",
+    "b",
+    "",
+    "",
+    0
+   ],
+   [
+    230,
+    "attack",
+    "",
+    "b",
+    "",
+    "",
+    0
+   ],
+   [
+    230,
+    "intent",
+    "parry",
+    "a",
+    "",
+    "",
+    0
+   ],
+   [
+    450,
+    "guard",
+    "",
+    "a",
+    "",
+    "",
+    0
+   ],
+   [
+    450,
+    "locate",
+    "",
+    "",
+    "a",
+    "larm",
+    0
+   ],
+   [
+    450,
+    "resolve",
+    "wound",
+    "b",
+    "a",
+    "larm",
+    6
+   ],
+   [
+    450,
+    "move",
+    "",
+    "b",
+    "",
+    "",
+    0
+   ],
+   [
+    633,
+    "contact",
+    "wound",
+    "b",
+    "a",
+    "larm",
+    6
+   ]
+  ],
+  "bottom": "E",
+  "config": {
+   "con": 13,
+   "dex": 13,
+   "int": 13,
+   "siz": 13,
+   "str": 13,
+   "mode": "normal",
+   "armor": 2,
+   "evade": 46,
+   "style": 67,
+   "pvpCon": 12,
+   "pvpDex": 12,
+   "pvpInt": 12,
+   "pvpSiz": 12,
+   "pvpStr": 12,
+   "shield": "none",
+   "weapon": "sword",
+   "pvpName": "Second Player",
+   "charname": "Kethan Voss",
+   "firstAid": 40,
+   "pvpArmor": 1,
+   "pvpEvade": 50,
+   "pvpSkill": 65,
+   "username": "Guest",
+   "pvpShield": "none",
+   "pvpWeapon": "dagger",
+   "willpower": 55,
+   "leftHanded": false,
+   "mixedArmour": false,
+   "pvpMixedArmour": false,
+   "armourByLocation": {
+    "Head": 2,
+    "Chest": 2,
+    "Abdomen": 2,
+    "Left Arm": 2,
+    "Left Leg": 2,
+    "Right Arm": 2,
+    "Right Leg": 2
+   },
+   "pvpArmourByLocation": {}
+  },
+  "record": "pits-spring-1",
+  "fighters": {
+   "a": {
+    "name": "Kethan Voss",
+    "shield": "none",
+    "weapon": "sword"
+   },
+   "b": {
+    "name": "Border Deserter",
+    "shield": "none",
+    "weapon": "greatsword"
+   }
+  },
+  "guidance": true,
+  "lostMark": 1,
+  "presented": [
+   {
+    "roll": [
+     "a",
+     "Initiative · d10",
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "b": "Kethan Voss rolls 1 + 13 − 2 armour penalty = 12.",
+    "t": "Kethan Voss · Initiative",
+    "id": 1
+   },
+   {
+    "roll": [
+     "b",
+     "Initiative · d10",
+     [
+      1
+     ]
+    ]
+   },
+   {
+    "b": "Border Deserter rolls 1 + 12 − 0 armour penalty = 13.",
+    "t": "Border Deserter · Initiative",
+    "id": 2
+   },
+   {
+    "b": "Kethan Voss: 1+13−2 = 12. Border Deserter: 1+12−0 = 13. Border Deserter acts first.",
+    "t": "Encounter 1 · Initiative",
+    "id": 3
+   },
+   {
+    "cp": 1
+   },
+   {
+    "roll": [
+     "b",
+     "Attack · Combat Style 53%",
+     [
+      25
+     ]
+    ]
+   },
+   {
+    "b": "25 against Combat Style 53% — SUCCESS.",
+    "t": "Border Deserter attacks",
+    "id": 4
+   },
+   {
+    "roll": [
+     "a",
+     "Parry · 67%",
+     [
+      30
+     ]
+    ]
+   },
+   {
+    "b": "30 vs 67% — SUCCESS. 2 AP remaining.",
+    "t": "Kethan Voss parries",
+    "id": 5
+   },
+   {
+    "roll": [
+     "b",
+     "Hit Location · d20",
+     [
+      17
+     ]
+    ]
+   },
+   {
+    "b": "Border Deserter rolls 17 (d20): Left Arm.",
+    "t": "Hit Location",
+    "id": 6
+   },
+   {
+    "roll": [
+     "b",
+     "Damage · Left Arm",
+     [
+      4,
+      4
+     ]
+    ]
+   },
+   {
+    "roll": [
+     "a",
+     "Serious Wound · 1d3 stunned turns",
+     [
+      3
+     ]
+    ]
+   },
+   {
+    "roll": [
+     "a",
+     "Endurance · serious wound to Left Arm",
+     [
+      91
+     ]
+    ]
+   },
+   {
+    "b": "8 weapon (4+4) +0 (+0) = 8 total; 0 parry; 2 armour; 6 HP lost.",
+    "t": "Border Deserter hits Left Arm",
+    "id": 7
+   },
+   {
+    "b": "Kethan Voss cannot attack for the next 3 Turns; other actions remain possible.",
+    "t": "Serious Wound · Stunned",
+    "id": 8
+   },
+   {
+    "b": "Kethan Voss Endurance 91/63% (FAILURE) versus the attack 25 (SUCCESS). Fails to resist: the attack has the better grade.",
+    "t": "SERIOUS WOUND · Left Arm",
+    "id": 9
+   },
+   {
+    "b": "Kethan Voss's Left Arm becomes unusable until healed to positive HP. They cannot use that arm.",
+    "t": "Limb Disabled",
+    "id": 10
+   }
+  ],
+  "stageName": "cine"
+ }
+}
