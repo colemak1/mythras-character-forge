@@ -147,10 +147,14 @@ function paBlowLine(l){
   }
   const o=pitsStageOutcome({type:'hit',lost:l.meta.impact?l.meta.impact.hpLost:px.wound,px});
   const parts=[`${px.total} damage`];
-  if(px.blocked)parts.push(`− ${px.blocked} ${px.blockedBy==='ward'?'shield ward':'parry'}`);
+  // a successful parry that let damage through says so, with the Sizes that decided it, even when it blocked nothing
+  // (reports 20261128-185542, 20261128-185529: "not sure why i took damage if the parry succeeded")
+  const leaked=px.parried&&px.blockedBy!=='ward'&&px.afterParry>0;
+  if(px.blocked||leaked)parts.push(`− ${px.blocked||0} ${px.blockedBy==='ward'?'shield ward':'parry'}`);
   if(px.armour)parts.push(`− ${px.armour} armour`);
-  const head={wound:'Wounded','partial-parry':'Wounded through a parry','partial-ward':'Wounded through a ward','full-parry':'Parried','full-ward':'Stopped by the shield ward',armour:'Armour held',zero:'No damage'}[o];
-  return {head:`${head} · ${px.loc}`,math:`${parts.join(' ')} = ${px.wound} HP lost${px.before!=null?` (${px.loc} ${px.before} → ${px.after})`:''}.`,kind:o};
+  const head={wound:'Wounded','partial-parry':'Wounded through a parry','partial-ward':'Wounded through a ward','full-parry':'Parried','full-ward':'Stopped by the shield ward',armour:'Armour held',zero:'No damage'}[o==='wound'&&leaked?'partial-parry':o];
+  const why=leaked&&px.parryWhy?` ${px.parryWhy}`:'';
+  return {head:`${head} · ${px.loc}`,math:`${parts.join(' ')} = ${px.wound} HP lost${px.before!=null?` (${px.loc} ${px.before} → ${px.after})`:''}.${why}`,kind:o==='wound'&&leaked?'partial-parry':o};
 }
 function paExchangeResult(g){
   for(let i=g.entries.length-1;i>=0;i--){const b=paBlowLine(g.entries[i]);if(b)return b;}

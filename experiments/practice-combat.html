@@ -548,14 +548,14 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 <div class="pits-subbar"><a href="../index.html#/the-pits">&larr; Choose a character</a><a href="#" id="homeLink">Reset bout</a></div>
 <main class="main" id="root"></main>
 
-<script src="../js/combat-rules.js?v=86e78468c5"></script>
+<script src="../js/combat-rules.js?v=be30eb515b"></script>
 <script src="../js/data.js?v=e863ceddbb"></script>
 <script src="practice-character.js?v=0c0d2375a0"></script>
 <script src="practice-guidance.js?v=cebd250af1"></script>
 <script src="pits-view.js?v=67441672c2"></script>
 <script src="pits-game.js?v=3769cec741"></script>
 <script src="pits-report.js?v=78c28f1bb3"></script>
-<script src="pits-arena.js?v=5d92e70c91"></script>
+<script src="pits-arena.js?v=2340c953d1"></script>
 <script src="pits-bottom.js?v=a268a89196"></script>
 <script src="pits-lost.js?v=f385014ea5"></script>
 <script src="pits-idea.js?v=e1791930b7"></script>
@@ -3687,8 +3687,8 @@ function finishOneEffect(){const p=S.pending;if(!p)return;p.effectsLeft--;if(p.e
 function chooseLocation(loc){const p=S.pending;if(!p||p.kind!=='location'||!HIT_LOCS.includes(loc))return;p.chosenLoc=loc;
  log('Choose Location',`${S.fighters[p.owner].name} selects ${loc} before damage is rolled.`,'hit','',{actor:p.owner,target:p.def,location:loc});finishOneEffect();}
 // Presentation facts about one resolved blow (read by the arena stage; no rules here).
-function hitPx(p,blow,dmg,before,after,loc){
-  return {exid:p.exid,tool:/^shield:/.test(p.attackKey)?'shield':'weapon',react:p.reaction,reactTool:p.parryTool||'weapon',
+function hitPx(p,blow,dmg,before,after,loc,why=null){
+  return {...(why||{}),exid:p.exid,tool:/^shield:/.test(p.attackKey)?'shield':'weapon',react:p.reaction,reactTool:p.parryTool||'weapon',
    reactGrade:p.defenseRoll?p.defenseRoll.grade:null,aGrade:p.attackRoll.grade,total:dmg.total,blocked:blow.blocked,
    blockedBy:blow.blockedBy||'',afterParry:blow.afterParry,armour:blow.absorbed,wound:blow.wound,before,after,loc};
 }
@@ -3766,8 +3766,13 @@ function resolveHit(){
           wardSize:warded?SHIELDS[def.shield].size:null,
           armour:armourAt(def,loc),bypassArmour:!!p.bypassArmour,sunder:!!p.sunder});
         const parry=blow.blocked,armour=blow.armour,afterParry=blow.afterParry,wound=blow.wound,old=def.hp[loc];
+        // Why a successful parry let damage through (reports 20261128-185542, 20261128-185529): the Sizes, by name.
+        const parryName=!parried?null:p.parryTool==='shield'?SHIELDS[def.shield].name:ARENA_WEAPONS[def.weapon].name;
+        const why=!parried?null:{parried:true,attackSize,parrySize,attackName:aw.name,parryName,
+          parryWhy:CombatRules.parryReason({attackSize,parrySize,attackName:aw.name,parryName,enhanced:!!p.enhanceParry})};
+        const leak=parried&&blow.blockedBy==='parry'&&afterParry>0?` ${def.name}'s parry succeeded but blocked ${parry} of ${dmg.total}: ${why.parryWhy}`:'';
         const parryText=blow.blockedBy==='ward'?`Passive shield ward on ${loc}: ${parry} damage stopped.`
-          :parried?`Successful ${p.parryTool==='shield'?'shield':'weapon'} parry: ${parry} absorbed (Size ${parrySize} vs ${attackSize}).`
+          :parried?`Successful ${p.parryTool==='shield'?'shield':'weapon'} parry: ${parry} absorbed. ${why.parryWhy}`
           :'No successful parry.';
         if(p.sunder){
           const apLost=blow.armourLost;
@@ -3777,8 +3782,8 @@ function resolveHit(){
         if(p.entangle)entangleLocation(atk,def,loc,p.attackRoll);
         def.hp[loc]-=wound;const sourceWound=registerWound(def,loc,wound);def.lastDamage={loc,wound,attacker:atk.name,weapon:aw.name};
         log(`${atk.name} hits ${loc}`,`${weaponDmg.total} weapon (${weaponDmg.detail}) ${mod.label} (${dmValue>=0?'+':
-         ''}${dmValue}) = ${dmg.total} total; ${parry} parry; ${Math.min(afterParry,armour)} armour; ${wound} HP lost.`,'hurt',
-         `${parryText} ${loc}: ${old} → ${def.hp[loc]} HP.`,{actor:atk.id,impact:{target:def.id,location:loc,hpLost:wound},px:hitPx(p,blow,dmg,old,def.hp[loc],loc),dice:[...chosen.map((r,
+         ''}${dmValue}) = ${dmg.total} total; ${parry} parry; ${Math.min(afterParry,armour)} armour; ${wound} HP lost.${leak}`,'hurt',
+         `${parryText} ${loc}: ${old} → ${def.hp[loc]} HP.`,{actor:atk.id,impact:{target:def.id,location:loc,hpLost:wound},px:hitPx(p,blow,dmg,old,def.hp[loc],loc,why),dice:[...chosen.map((r,
          i)=>makeDie(dmg.sides,r,`Weapon ${i+1}`)),...dmDice.map((r,i)=>makeDie(Array.isArray(mod.sides)?mod.sides[i]:mod.sides,r,`Modifier ${i+1}`))]});
         if(p.bash){
           // Core p.96: 1m per two complete points of damage before parry and

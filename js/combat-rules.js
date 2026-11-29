@@ -193,6 +193,16 @@ function parryReduction(damage,attackSize,parrySize){
   const blocked=difference<=0?damage:difference===1?Math.ceil(damage/2):0;
   return {blocked,remaining:damage-blocked};
 }
+// Why a successful parry blocked what it did, in plain words (reports 20261128-185542, 20261128-185529: "not sure why
+// i took damage if the parry succeeded"). Names are optional; sizes are steps.
+function parryReason({attackSize,parrySize,attackName="the attacking weapon",parryName="the parrying weapon",enhanced=false}){
+  if(enhanced)return "Enhance Parry blocks all the damage (Core p.97).";
+  const word=n=>SIZE_NAMES[n]||"?",d=attackSize-parrySize;
+  const pair=`${parryName} (${word(parrySize)}) against ${attackName} (${word(attackSize)})`;
+  if(d<=0)return `${pair}: as large or larger, so the parry blocks all the damage (Core p.95).`;
+  if(d===1)return `${pair}: one Size smaller, so the parry blocks only half the damage (Core p.95).`;
+  return `${pair}: ${d} Sizes smaller, so the parry blocks none of the damage (Core p.95: two or more Sizes smaller blocks nothing).`;
+}
 // Core p.106: a weapon used inside its Reach loses a Size step per step of
 // difference (never below Small).
 function crampedSize(size,reachGap){return Math.max(1,size-reachGap);}
@@ -428,7 +438,7 @@ return {
   GRADE_VALUE,gradeRoll,gradeAttempt,opposedWins,opposedVerdict,opposedTargets,skillAtGrade,mostSevereGrade,HOPELESS_STEPS,
   contestLevels,impaleGrades,impaleIncapacitates,IMPALE_INCAPACITATED,
   effectsWon,
-  SIZE_STEP,SIZE_NAMES,REACH_STEP,REACH_NAMES,parryReduction,crampedSize,CRAMPED_STRIKE,
+  SIZE_STEP,SIZE_NAMES,REACH_STEP,REACH_NAMES,parryReduction,parryReason,crampedSize,CRAMPED_STRIKE,
   resolveBlow,woundLevel,woundOutcome,canBash,bashDistance,knockbackDistance,withdrawalDamage,strikeWeapon,
   canDisarm,disarmResistSkill,
   SPECIAL_EFFECTS,specialEffect,effectRoleAllows,effectRequirementMet,meleeEffectOptions,tripResistSkills

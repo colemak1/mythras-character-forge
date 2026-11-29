@@ -294,6 +294,12 @@ test('meleeEffectOptions: weapon, state and reach conditions',()=>{
  assert.equal(has({offense:false,attackGrade:1,defenceGrade:2,reach:{active:true,engagement:'short',ownerHasLonger:true}},'open'),true);
  assert.equal(has({reach:{active:true,engagement:'short',ownerHasLonger:true}},'open'),false,'Open Range is defensive');
 });
+test('parryReason: the Sizes in words and what the parry blocks (Core pp.95, 97; AQ-5)',()=>{
+ assert.match(C.parryReason({attackSize:4,parrySize:2,attackName:'Greatsword',parryName:'Broadsword'}),/^Broadsword \(Medium\) against Greatsword \(Huge\): 2 Sizes smaller, so the parry blocks none/);
+ assert.match(C.parryReason({attackSize:3,parrySize:2}),/one Size smaller, so the parry blocks only half/);
+ assert.match(C.parryReason({attackSize:2,parrySize:3}),/blocks all the damage/);
+ assert.match(C.parryReason({attackSize:5,parrySize:1,enhanced:true}),/^Enhance Parry/);
+});
 test('tripResistSkills: Brawn, Evade or Acrobatics (Core pp.100–101)',()=>{
  assert.deepEqual(C.tripResistSkills(false),['brawn','evade']);assert.deepEqual(C.tripResistSkills(true),['brawn','evade','acrobatics']);
 });
