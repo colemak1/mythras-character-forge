@@ -10,7 +10,7 @@
 // (regenerated 2026-11-19: difficulty grades no longer add up, the hardest applies, Core p.38, PR #336; a tired or
 // wounded fighter's rolls changed, and with them the fights. Every bout still shows what it must cover)
 const P={
- halfParry:['parry by a weapon one Size smaller (half blocked)',/Successful weapon parry: \d+ absorbed \(Size 2 vs 3\)/],
+ halfParry:['parry by a weapon one Size smaller (half blocked)',/Successful weapon parry: \d+ absorbed\. [^:]*\(Medium\) against [^:]*\(Large\): one Size smaller/],
  serious:['a Serious Wound',/ \| SERIOUS WOUND · /],
  impale:['Impale lodging the weapon',/ \| Impaled Weapon \| /],
  impalePick:['Impale rolling weapon damage twice',/ \| Impale · Damage selected \| /],

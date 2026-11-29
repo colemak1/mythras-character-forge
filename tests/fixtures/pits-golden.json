@@ -12,7 +12,7 @@
    "1.1 | system | Borik attacks | 22 against Combat Style 68% — SUCCESS. | Battleaxe (2H). 1 AP left.",
    "1.1 | system | Asha parries | 12 vs 72% — SUCCESS. 1 AP remaining. | ",
    "1.1 | system | Hit Location | Borik rolls 12 (d20): Chest. | ",
-   "1.1 | hurt | Borik hits Chest | 9 weapon (8+1) +1d2 (+2) = 11 total; 6 parry; 0 armour; 5 HP lost. | Successful weapon parry: 6 absorbed (Size 2 vs 3). Chest: 7 → 2 HP.",
+   "1.1 | hurt | Borik hits Chest | 9 weapon (8+1) +1d2 (+2) = 11 total; 6 parry; 0 armour; 5 HP lost. Asha's parry succeeded but blocked 6 of 11: Broadsword (Medium) against Battleaxe (2H) (Large): one Size smaller, so the parry blocks only half the damage (Core p.95). | Successful weapon parry: 6 absorbed. Broadsword (Medium) against Battleaxe (2H) (Large): one Size smaller, so the parry blocks only half the damage (Core p.95). Chest: 7 → 2 HP.",
    "1.2 | system | Asha attacks | 70 against Combat Style 72% — SUCCESS. | Broadsword. 0 AP left.",
    "1.2 | system | Borik parries | 44 vs 68% — SUCCESS. 0 AP remaining. | ",
    "1.2 | system | No Damaging Hit | Borik's Battleaxe (2H) parry stops the whole blow (Core p.95: a parrying weapon as large as the attacking one blocks all its damage), and it cannot land hard enough to knock them back, so no location or damage is rolled. | ",
@@ -47,7 +47,7 @@
    "3.1 | hurt | FIGHT ENDS | Borik wins. Asha has a Major Limb Wound to the Left Arm: incapacitated and prone. Falls unconscious from agony. If the GM rules the limb severed, punctured or ripped off, untreated blood loss becomes fatal after 10 minutes. | "
   ],
   "decisions": "attack react:parry attack attack effect:scar react:evade recoverWeapon recoverWeapon react:evade",
-  "stateHash": "18ba4a8fe59fb45f",
+  "stateHash": "de051d44d9c3933c",
   "end": {
    "phase": "over",
    "winner": "Borik",
@@ -445,7 +445,7 @@
    "1.1 | system | Hrolf attacks | 37 against Combat Style 66% — SUCCESS. | Great club. 1 AP left.",
    "1.1 | system | Gisla parries with shield | 29 vs 78% — SUCCESS. 1 AP remaining. | ",
    "1.1 | system | Hit Location | Hrolf rolls 13 (d20): Right Arm. | ",
-   "1.1 | hurt | Hrolf hits Right Arm | 11 weapon (6+5) +1d4 (+1) = 12 total; 12 parry; 0 armour; 0 HP lost. | Successful shield parry: 12 absorbed (Size 4 vs 4). Right Arm: 4 → 4 HP.",
+   "1.1 | hurt | Hrolf hits Right Arm | 11 weapon (6+5) +1d4 (+1) = 12 total; 12 parry; 0 armour; 0 HP lost. | Successful shield parry: 12 absorbed. Hoplite (Huge) against Great club (Huge): as large or larger, so the parry blocks all the damage (Core p.95). Right Arm: 4 → 4 HP.",
    "1.1 | hit | Knockback | 12 damage against SIZ 9: Gisla is thrust back 1m. | Core p.104: 1m per 5 points (or part) over SIZ.",
    "1.1 | hurt | Knockback · Footing | Gisla Athletics 38/28%: FAILURE. Falls prone. | ",
    "1.1 | system | Dither | Gisla spends 1 AP without taking an offensive action. | ",
@@ -545,7 +545,7 @@
    "9.1 | hurt | FIGHT ENDS | Hrolf wins. Gisla surrenders under threat after failing Willpower. | "
   ],
   "decisions": "react:shield dither react:none react:evade delay react:none react:none brace react:shield effect:scar effect:pinWeapon changeRange changeRange dither delay react:none stand footingSkill:athletics react:none brace rangeRespond:permit delay react:shield effect:forceFailure effect:overextend delay changeRange effect:close react:none shieldAttack effect:bash react:evade",
-  "stateHash": "0fe7c13347bd4513",
+  "stateHash": "3d3491c4272501af",
   "end": {
    "phase": "over",
    "winner": "Hrolf",

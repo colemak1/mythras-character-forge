@@ -5,6 +5,25 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Pits: a parry that lets damage through says why (AQ-5)
+
+Reports 20261128-185542 and 20261128-185529 ("not sure why i took damage if the parry succeeded"), `docs/auto-queue.md`
+AQ-5. The rule is unchanged (Core p.95: a parrying weapon one Size smaller blocks half, two or more smaller blocks
+nothing); only the wording is new.
+
+- `CombatRules.parryReason` says it in words: "Broadsword (Medium) against Greatsword (Huge): 2 Sizes smaller, so the
+  parry blocks none of the damage (Core p.95 ...)".
+- The combat log's hit line adds "X's parry succeeded but blocked 0 of 8: ..." whenever damage gets past a successful
+  parry; its detail gives the reason in place of "Size 2 vs 4".
+- The Result tray heads such a blow "Wounded through a parry" (before, a parry that blocked nothing read "Wounded") and
+  shows "− 0 parry" and the reason. The stage's animation is unchanged.
+- Greatsword stays Size H, as in `js/data.js`.
+- Tests: `tests/pits-aq5-parry-reason.cjs` (a broadsword parrying a greatsword through the engine), `parryReason` in
+  `tests/combat-rules.cjs`. The golden bouts were regenerated for the two changed parry lines only: dice, decisions
+  and endings are the same.
+
+Session readiness 14 of 14; feature completeness 8 of 8. Fixes 1, regressions caused 0.
+
 ## The Pits: the winner's elbow at the end of a fight (AQ-4)
 
 Reports 20261121-230341 ("left elbow still always backwards at the end of fights") and 20261121-230211 ("finishing
