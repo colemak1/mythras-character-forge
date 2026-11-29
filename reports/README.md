@@ -4,10 +4,11 @@ Copied from the site by the "Export Pits fight reports" workflow. One file per r
 build it came from, and the fight record (dice and rulings in the order shown, the engine's log, what the stage drew).
 Diagnoses go in `docs/pits-report-ledger.md` on the working branch, not here. How it works: `docs/pits-reports.md`.
 
-82 reports.
+83 reports.
 
 | When (UTC) | Who | Note | Page | Build | File |
 |---|---|---|---|---|---|
+| 2026-11-29 09:32 | - | [Site bug] AQ-1 live acceptance test 2026-11-29 — synthetic feedback to verify the next scheduled export. No product defect. Marker AQ1-20261129-0131. | mythras-character-forge | view=menu;1363x936 | [20261129-093226-e7bdfb1e.json](20261129-093226-e7bdfb1e.json) |
 | 2026-11-28 18:55 | - | [Lost #1 note] not sure why i took damage if the parry succeeded | experiments/practice-combat.html | arena=5d92e70c91;motion=5c6cf25c54;spring=d6e69e0c95;writer=e371f2e1b2;spring-live=8c9c8efa51;cine=c8e7f37e02;cine-fx=02003a23cc;stage=26a1067db6 | [20261128-185542-dcd19d4e.json](20261128-185542-dcd19d4e.json) |
 | 2026-11-28 18:55 | - | [Lost #1] Pressed "What just happened?" in round 1. | experiments/practice-combat.html | arena=5d92e70c91;motion=5c6cf25c54;spring=d6e69e0c95;writer=e371f2e1b2;spring-live=8c9c8efa51;cine=c8e7f37e02;cine-fx=02003a23cc;stage=26a1067db6 | [20261128-185529-01deb24d.json](20261128-185529-01deb24d.json) |
 | 2026-11-28 18:16 | - | [Site idea] when i print sheet, dont fill in fields subject to change on a in session basis, stuff like experience rolls magic points, current hp, always cha... | mythras-character-forge/index.html | view=sheet;1920x911 | [20261128-181619-edbbb09b.json](20261128-181619-edbbb09b.json) |

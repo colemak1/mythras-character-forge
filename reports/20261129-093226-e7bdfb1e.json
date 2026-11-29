@@ -1,0 +1,22 @@
+{
+ "id": "e7bdfb1e-02e7-4f47-881f-9a0f5a6e2526",
+ "created_at": "2026-11-29T09:32:26.560227+00:00",
+ "reporter": null,
+ "note": "[Site bug] AQ-1 live acceptance test 2026-11-29 — synthetic feedback to verify the next scheduled export. No product defect. Marker AQ1-20261129-0131.",
+ "page": "mythras-character-forge",
+ "build": "view=menu;1363x936",
+ "record": {
+  "at": "2026-11-29T09:32:26.486Z",
+  "hash": "#/",
+  "kind": "bug",
+  "mode": "light",
+  "view": "menu",
+  "record": "site-feedback",
+  "viewport": {
+   "h": 936,
+   "w": 1363,
+   "dpr": 1
+  },
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+ }
+}
