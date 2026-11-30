@@ -19,6 +19,8 @@ body { background:var(--ux-bg); background-image:none; color:var(--bone); }
 .practice-profile p { font:14px/1.6 system-ui,sans-serif; }
 .practice-profile a { color:var(--bone-dim); text-underline-offset:3px; }
 .forge-setup .modes { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.practice-fighter { display:grid; gap:7px; margin:0 0 6px; font:600 13px system-ui,sans-serif; }
+.practice-fighter select { width:100%; min-height:44px; padding:9px; background:var(--ink-1); border:1px solid var(--line); color:var(--bone); border-radius:2px; font:600 18px Georgia,serif; }
 .practice-loadout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0; }
 .practice-loadout label:first-child { grid-column:1/-1; }
 .practice-loadout label { display:grid; gap:7px; font:600 13px system-ui,sans-serif; }

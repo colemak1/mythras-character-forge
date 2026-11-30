@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..'),stored=new Map();
 const ctx={console,URL,URLSearchParams,Date,Map,Set,WeakMap,setTimeout,clearTimeout,setInterval,clearInterval,
  localStorage:{getItem:()=>null,setItem(){},removeItem(){}},sessionStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,String(v))},
  document:{querySelector:()=>null,getElementById:()=>null,addEventListener(){},removeEventListener(){}},
- location:{hash:'#/',origin:'https://example.test',pathname:'/',assign(url){ctx.destination=url;}},
+ location:{hash:'#/',origin:'https://example.test',pathname:'/',assign(url){ctx.destination=url;},replace(url){ctx.replaced=url;}},
  supabase:{createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}}})},
  requestAnimationFrame(){},confirm:()=>true};
 ctx.window=ctx;ctx.scrollTo=()=>{};ctx.addEventListener=()=>{};vm.createContext(ctx);
@@ -37,13 +37,44 @@ await test('signed out: the page offers sign-in and a fight without a character'
  assert.match(main.innerHTML,/<h1 class="pits-title">The Pits<\/h1>/);assert.match(main.innerHTML,/APP\.toAccount\(\)/);
  assert.match(main.innerHTML,/href="experiments\/practice-combat\.html">Fight without a character/);
 });
-await test('signed in: pick a character and enter; the chosen one is sent to the arena',async()=>{
- run('AUTH_USER={id:"user"};LIB_CACHE=[{id:"c1",name:"Kaelen"},{id:"c2",name:"Mira"}];PITS_PICK="";renderPitsView()');
- // Owner menu redesign: native radio cards replace the <select>.
- assert.match(main.innerHTML,/name="pitsPick" value="c1" checked/);assert.match(main.innerHTML,/name="pitsPick" value="c2" onchange/);
- run('var __opened=null;APP.openCharToPractice=id=>{__opened=id;};APP.pitsPick("c2");APP.enterPits()');
- assert.equal(run('__opened'),'c2');
+await test('signed in: one setup page; every character is handed to the arena (AQ-6)',async()=>{
+ run(`var mk=(n,str)=>{const a=freshState();a.concept.name=n;a.chars={STR:str,CON:12,SIZ:14,DEX:15,INT:14,POW:11,CHA:10};a.cultStyleOn=true;
+  a.cultStyleName='Sword';a.styleDefs['style:cult']={weapons:['Broadsword'],traits:[]};return a;};
+  AUTH_USER={id:"user"};PITS_MSG="";pitsLaunching=false;
+  LIB_CACHE=[{id:"c1",owner_id:"user",name:"Kaelen",state:mk('Kaelen',13)},{id:"c2",owner_id:"user",name:"Mira",state:mk('Mira',12)},
+   {id:"c3",owner_id:"user",name:"Blank",state:freshState()},{id:"c4",owner_id:"someone-else",name:"Theirs",state:mk('Theirs',12)}];renderPitsView()`);
+ assert.equal(ctx.replaced,'experiments/practice-combat.html?forge=1','replace(), so Back does not bounce into the arena again');
+ assert.match(main.innerHTML,/Opening the arena/);
+ const roster=JSON.parse(stored.get('sitota-practice-roster-v1'));
+ assert.deepEqual(roster.fighters.map(f=>f.id),['c1','c2','c3'],'only your own characters');
+ assert.equal(roster.pick,'c1');assert.equal(roster.fighters[1].profile.name,'Mira');
+ assert.match(roster.fighters[2].error,/characteristics/,'an unready character goes as a reason, not a profile');
+ assert.equal(JSON.parse(stored.get('sitota-practice-character-v1')).name,'Kaelen');
+ stored.set('sitota-practice-roster-v1',JSON.stringify({version:1,pick:'c2',fighters:[]}));ctx.replaced=null;run('pitsLaunching=false;renderPitsView()');
+ assert.equal(JSON.parse(stored.get('sitota-practice-roster-v1')).pick,'c2','the last fighter picked is kept');
+ assert.equal(JSON.parse(stored.get('sitota-practice-character-v1')).name,'Mira');
  run('LIB_CACHE=[];renderPitsView()');assert.match(main.innerHTML,/no saved characters yet/);assert.match(main.innerHTML,/Fight without a character/);
+});
+await test('the arena setup switches fighter on the same page (AQ-6)',()=>{
+ const output={innerHTML:'',addEventListener(t,f){(output.on[t]=output.on[t]||[]).push(f);},on:{}};
+ const sandbox={console,setTimeout,clearTimeout,setInterval,clearInterval,URLSearchParams,location:{search:'?forge=1'},
+  sessionStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,String(v))},localStorage:{getItem:()=>null,setItem(){}},alert(){},
+  document:{querySelector:s=>s==='#root'?output:s==='#homeLink'?{addEventListener(){}}:null,querySelectorAll:()=>[],getElementById:()=>null},
+  window:{matchMedia:()=>({matches:false}),requestAnimationFrame(){}}};
+ vm.createContext(sandbox);
+ for(const f of ['js/combat-rules.js','js/data.js','experiments/practice-character.js','experiments/practice-guidance.js','experiments/pits-view.js'])
+  vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),sandbox);
+ vm.runInContext(fs.readFileSync(path.join(root,'experiments/practice-combat.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1],sandbox);
+ const html=()=>output.innerHTML,change=(id,value)=>output.on.change.forEach(f=>f({target:{id,value}}));
+ assert.match(html(),/Set up your bout/);assert.match(html(),/id="practiceFighter"/);
+ assert.match(html(),/value="c2" selected>Mira/);assert.match(html(),/data-act="mode" data-val="normal"/,'challenge on the same page');
+ assert.match(html(),/Blank · can’t fight here yet/);assert.match(html(),/href="practice-combat\.html">Fight with a ready-made fighter/);
+ change('practiceFighter','c1');
+ assert.match(html(),/value="c1" selected>Kaelen/);assert.equal(vm.runInContext('config.charname',sandbox),'Kaelen');
+ assert.equal(JSON.parse(stored.get('sitota-practice-character-v1')).name,'Kaelen','a reload keeps the new pick');
+ assert.equal(JSON.parse(stored.get('sitota-practice-roster-v1')).pick,'c1');
+ change('practiceFighter','c3');assert.match(html(),/role="alert">[^<]*characteristics/);assert.match(html(),/id="practiceFighter"/,'and you can pick again');
+ change('practiceFighter','c2');vm.runInContext('startRun(true)',sandbox);assert.equal(vm.runInContext('S.fighters.a.name',sandbox),'Mira');
 });
 await test('the arena is named The Pits and links back to it',()=>{
  const page=fs.readFileSync(path.join(root,'experiments/practice-combat.html'),'utf8');

@@ -27,7 +27,8 @@ documents, and `docs/pits-report-ledger.md` keeps the per-report diagnosis. Link
    `CHANGELOG.md` and Work's dated reports.
 4. **Who edits.** Claude edits rows it builds; Work edits only **Status**, **Retries**, **Updated** and **Note** on
    rows it tests; the owner may edit anything. Keep this file out of docs PRs that touch other shared files.
-5. **Ideas** from site feedback (`[Site idea]`) are not queued until the owner picks them: list them under Ideas.
+5. **Ideas** from site feedback (`[Site idea]`) are queued straight away as `QUEUED FOR CLAUDE` (owner, 2026-11-30),
+   ordered after any open Severity 1 bugs. Severity is `—` unless the idea fixes something wrong. No separate Ideas list.
 
 ## Queue
 
@@ -38,13 +39,8 @@ documents, and `docs/pits-report-ledger.md` keeps the per-report diagnosis. Link
 | AQ-3 | Mobile Combat Companion v1 (Combat + Body tabs, physical & in-app dice, optional Rule Hints) | owner + Gemini, 2026-11-27 | 2 | `READY FOR LIVE TEST` | 0 | 2026-11-28 | Signed in, phone 390px: Play Mode → Companion; the spec's 5 "Done when" checks; then reload and confirm HP, AP and conditions kept; Keep screen on on a real phone (Severity 3 if the browser lacks it). |
 | AQ-4 | The Pits finishing-blow choreography & end-of-fight left-elbow bend (reports 20261121-230211-ac7dcee2.json, 20261121-230341-0cd909f6.json) | pits-reports, 2026-11-21 | 2 | `PASSED` | 0 | 2026-11-29 | Desktop, deployed default stage: won two Local PvP bouts with a broadsword against a shortspear and a dagger. Both ended in Victory after an unopposed head strike. The free elbow stayed behind the shoulder in observed lowering and celebration poses. Owner preview in PR #398 remains separate. |
 | AQ-5 | Pits/practice-combat parry damage block & missing explanation when damage leaks through a successful parry (reports 20261128-185542-dcd19d4e.json, 20261128-185529-01deb24d.json: "not sure why i took damage if the parry succeeded") | pits-reports, 2026-11-28 | 2 | `PASSED` | 0 | 2026-11-29 | Desktop, deployed Pits → Local PvP: successful Broadsword (Medium) parries vs Greatsword (Huge) and Battleaxe (2H) (Large) showed both weapons and Sizes, “Wounded through a parry”, and the no-block (5 − 0 = 5 HP lost) or half-block (10 − 5 = 5 HP lost) reason in the combat log and Result tray. Broadsword vs Broadsword still showed “Parried” (13 − 13 = 0 HP lost). |
-
-## Ideas (waiting for the owner)
-
-| From | Idea | Page |
-|---|---|---|
-| 2026-11-28 (20261128-181619-edbbb09b.json) | When printing the character sheet, leave in-session changing fields blank (experience rolls, current Magic Points, current HP, etc.) so they can be penciled in at the table | `#/character/.../sheet` |
-| 2026-11-28 (20261128-181347-e04983c9.json) | Track campaign session number and make it visible on the campaign view | `#/campaign/...` |
-| 2026-11-28 (20261128-180837-9d93f42d.json) | Support co-GMs on a campaign | `#/campaign/...` |
-| 2026-11-28 (20261128-180804-93c08182.json) | Combine The Pits "Choose your fighter" and "Difficulty" setup screens into a single page | `#/the-pits` |
-| 2026-11-29 | `20261129-180228-dc38b231.json` | Replace "Total HP" on the campaign view with a compact hit-location body diagram (Total HP is not useful in Mythras) | `#/campaign/...` |
+| AQ-6 | The Pits: combine "Choose your fighter" and "Difficulty" into one setup page (20261128-180804-93c08182.json) | site idea, 2026-11-28 | — | `READY FOR LIVE TEST` | 0 | 2026-11-30 | Built (this PR, see CHANGELOG). Signed in, 390px and desktop: The Pits tab goes straight to "Set up your bout"; switch fighter, reload (pick kept), enter a Normal bout; Back leaves The Pits. |
+| AQ-7 | Campaign view: replace "Total HP" with a compact hit-location body diagram (20261129-180228-dc38b231.json) | site idea, 2026-11-29 | — | `QUEUED FOR CLAUDE` | 0 | 2026-11-30 | Promoted by owner. |
+| AQ-8 | Printed character sheet: leave in-session fields blank (experience rolls, current MP, current HP…) for pencil (20261128-181619-edbbb09b.json) | site idea, 2026-11-28 | — | `QUEUED FOR CLAUDE` | 0 | 2026-11-30 | Promoted by owner. |
+| AQ-9 | Campaign: track the session number and show it on the campaign view (20261128-181347-e04983c9.json) | site idea, 2026-11-28 | — | `QUEUED FOR CLAUDE` | 0 | 2026-11-30 | Promoted by owner; likely needs a migration (Work runs it). |
+| AQ-10 | Campaign: support co-GMs (20261128-180837-9d93f42d.json) | site idea, 2026-11-28 | — | `QUEUED FOR CLAUDE` | 0 | 2026-11-30 | Promoted by owner; touches permissions/RLS: needs a Gemini architecture note first. |
