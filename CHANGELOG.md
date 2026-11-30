@@ -5,6 +5,15 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Campaign: session number (AQ-9)
+
+Site idea 20261128-181347-e04983c9, `docs/auto-queue.md` AQ-9: "track session number and have that be visible". The
+GM's campaign page header now has a session counter: **Start at session 1**, then **Next session** (and **−** to step
+back one). Everyone sees "Session N" on the campaign page, the campaign list ("· session N"), the Party Board title and
+the Home page kicker. The number is stored with the campaign's Home settings (`rules_settings.home.session`, 1–9999),
+so no database change is needed; only the GM can change it, saving the Home page form keeps it, and a campaign with
+only a session number doesn't change which campaign's quote Home shows. Tests: `tests/campaign-continuity.cjs` (AQ-9).
+
 ## Printed sheet: values that change at the table are left blank (AQ-8)
 
 Site idea 20261128-181619-edbbb09b, `docs/auto-queue.md` AQ-8: "when i print sheet, dont fill in fields subject to

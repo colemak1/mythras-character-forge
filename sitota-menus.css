@@ -270,6 +270,11 @@ body .st-page .mmenu-authgrid .mmenu-authpanel{max-width:none;width:auto;margin:
 .st-cm-back:hover{color:var(--stm-gold)}
 .st-cm-back:focus-visible,.st-cm summary:focus-visible{outline:2px solid var(--stm-gold);outline-offset:2px}
 .st-cm-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+/* AQ-9: session number in the campaign header (GM steps it, players read it). */
+.st-cm-session{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.st-cm-session-n{font:500 15px var(--stm-sans);color:var(--stm-muted)}
+.st-cm-session-n b{font-weight:700;color:var(--stm-gold);font-variant-numeric:tabular-nums}
+.st-cm-session .st-cm-session-back{min-width:44px;padding:0;font-size:18px}
 .st-tag{display:inline-flex;align-items:center;padding:6px 9px;border:1px solid var(--stm-line);border-radius:2px;
   font:600 10.5px/1 var(--stm-sans);letter-spacing:.12em;text-transform:uppercase;color:var(--stm-muted);white-space:nowrap}
 .st-tag-core{color:var(--stm-teal);border-color:var(--line)}

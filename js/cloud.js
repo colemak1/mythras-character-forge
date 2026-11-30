@@ -918,9 +918,32 @@ function normalizedCampaignHome(v){
  const t=(x,n)=>typeof x==="string"?x.replace(/\s+/g," ").trim().slice(0,n):"";
  const out={quote:t(v.quote,400),cite:t(v.cite,120),nextTitle:t(v.nextTitle,120),
   nextDate:typeof v.nextDate==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v.nextDate)?v.nextDate:"",nextWhere:t(v.nextWhere,160)};
+ const session=campaignSessionNumber(v.session);if(session)out.session=session; // left out when not counting
  return Object.values(out).some(Boolean)?out:null;
 }
+// AQ-9 (site idea, 2026-11-28): the session the table is on, 1-9999, set by
+// the GM on the campaign page and shown to everyone. 0 means "not counting".
+// Kept in rules_settings.home with the quote, so no schema change.
+const CAMPAIGN_SESSION_MAX=9999;
+function campaignSessionNumber(v){
+ const n=typeof v==="number"?v:typeof v==="string"&&/^\s*\d+\s*$/.test(v)?Number(v):0;
+ return Number.isInteger(n)&&n>0?Math.min(n,CAMPAIGN_SESSION_MAX):0;
+}
 function campaignHomeOf(camp){return normalizedCampaignHome(camp&&camp.rules_settings&&camp.rules_settings.home);}
+function campaignSessionOf(camp){const h=campaignHomeOf(camp);return h&&h.session||0;}
+// Does the campaign set anything for the Home hero (quote or next session)?
+// A session number alone doesn't pick which campaign Home shows.
+function campaignHomeHasHero(h){return !!(h&&(h.quote||h.cite||h.nextTitle||h.nextDate||h.nextWhere));}
+// "Session 4" control for the campaign page header: the GM steps it, players read it.
+function campSessionHTML(camp,isDM){
+ const n=campaignSessionOf(camp);
+ if(!isDM)return n?'<p class="st-cm-session"><span class="st-cm-session-n">Session <b>'+n+'</b></span></p>':'';
+ return '<div class="st-cm-session" role="group" aria-label="Session number">'
+  +'<span class="st-cm-session-n" aria-live="polite">'+(n?'Session <b>'+n+'</b>':'No session number yet')+'</span>'
+  +(n?'<button type="button" class="st-btn st-btn-sm st-cm-session-back" onclick="APP.stepCampaignSession(-1)" aria-label="Back one session (to '+(n>1?'session '+(n-1):'no number')+')">&minus;</button>':'')
+  +'<button type="button" class="st-btn st-btn-sm" onclick="APP.stepCampaignSession(1)"'+(n>=CAMPAIGN_SESSION_MAX?' disabled':'')+'>'
+  +(n?'Next session':'Start at session 1')+'</button></div>';
+}
 // The whole column for a save: the rules part plus the home part (either may be absent).
 function campaignSettingsWith(current,{rules,home}={}){
  const r=rules!==undefined?rules:campaignRulesPart(current);
@@ -1470,7 +1493,7 @@ function campaignsHTML(){
   const cards=camps.map(c=>{
     const gm=!cloudActive()||c.dm_id===(AUTH_USER&&AUTH_USER.id),id=jsq(c.id);
     return '<article class="st-camp"><div class="st-camp-head"><h3>'+esc(c.name||"Untitled Campaign")+'</h3><span class="st-role'+(gm?' st-role-gm':'')+'">'+(gm?'GM':'Player')+'</span></div>'
-      +'<p class="st-camp-meta">'+(gm?'You run this table':'You play at this table')+' · started '+esc(new Date(c.created_at).toLocaleDateString())+'</p>'
+      +'<p class="st-camp-meta">'+(gm?'You run this table':'You play at this table')+(campaignSessionOf(c)?' · session '+campaignSessionOf(c):'')+' · started '+esc(new Date(c.created_at).toLocaleDateString())+'</p>'
       +'<div class="st-camp-actions"><button type="button" class="st-btn st-btn-primary st-btn-sm" onclick="APP.openCampaign(\''+id+'\')">Open</button>'
       +'<button type="button" class="st-btn st-btn-sm" onclick="APP.toBoard(\''+id+'\')">Party board</button></div></article>';
   }).join('');
@@ -1489,7 +1512,7 @@ function campaignRestorePreviewHTML(){
   let h='<section class="st-cm-panel st-restore" aria-labelledby="stRestoreTitle"><h2 id="stRestoreTitle">Restore campaign from backup</h2>'
    +'<p><b>'+esc(sum.name)+'</b>'+(when&&!isNaN(when)?' · backed up '+esc(when.toLocaleString()):'')+(r.fileName?' · <span class="st-cm-dim">'+esc(r.fileName)+'</span>':'')+'</p>'
    +'<p class="st-cm-fine">This makes a <b>new</b> campaign, &ldquo;'+esc(restoredCampaignName(sum.name))+'&rdquo;, run by you. Nothing that exists now is changed or replaced.</p>'
-   +'<ul class="st-restore-list">'+yes(sum.hasRules,'Campaign rules')+yes(sum.hasHome,'Home quote and next session')+yes(sum.hasBriefing,'Briefing for players')
+   +'<ul class="st-restore-list">'+yes(sum.hasRules,'Campaign rules')+yes(sum.hasHome,'Home quote, next session and session number')+yes(sum.hasBriefing,'Briefing for players')
    +yes(sum.hasGmNotes||sum.trackerCount,'GM notes and tracker'+(sum.trackerCount?' ('+sum.trackerCount+' in the tracker)':''))
    +yes(sum.customCount,sum.customCount+' custom item'+(sum.customCount===1?'':'s'))+'</ul>';
   if(sum.characters.length){
@@ -1666,7 +1689,7 @@ function campaignDetailHTML(){
   let h='<div class="menuwrap st-page st-cm">';
   h+='<button type="button" class="st-cm-back" onclick="APP.toCampaigns()">'+campIcon('back')+'Campaigns</button>';
   h+='<header class="st-pagehead st-cm-head"><div class="st-pagehead-text"><p class="st-eyebrow">Campaign &middot; '+(isDM?'You are the GM':'Player view')+'</p>'
-   +'<h1>'+esc(camp.name)+'</h1>'+campRuleChips(rules)+'</div>'
+   +'<h1>'+esc(camp.name)+'</h1>'+campRuleChips(rules)+campSessionHTML(camp,isDM)+'</div>'
    +'<div class="st-pageaction">'+(isDM?'<button type="button" class="st-btn" onclick="APP.editCampaignRules()">Rules &amp; books</button>':'')
    +'<button type="button" class="st-btn st-btn-primary" onclick="APP.toBoard(\''+jsq(camp.id)+'\')">Live Party Board &rarr;</button></div></header>';
   if(CAMP_MSG)h+='<p class="st-cm-msg" role="status">'+esc(CAMP_MSG)+'</p>';
@@ -1949,7 +1972,7 @@ function boardHTML(){
   h+='<p><button class="nav" onclick="APP.openCampaign(\''+(CURRENT_CAMPAIGN_ID||"")+'\')">&#8592; '+(camp?esc(camp.name):"Campaign")+'</button> '
    +'<button class="nav" onclick="APP.refreshBoard()">Refresh</button>'
    +(cloudActive()?'<span class="pb-livedot '+(BOARD_LIVE?"on":"off")+'" title="'+(BOARD_LIVE?"Live — updates arrive automatically":"Reconnecting…")+'">'+(BOARD_LIVE?"&#9679; Live":"&#9675; Connecting…")+'</span>':'')+'</p>';
-  h+='<div class="menuhead"><h1>Party Board'+(camp?" — "+esc(camp.name):"")+'</h1><p>Live status for every character linked to this campaign. Click a card to open it in Play Mode.</p></div>';
+  h+='<div class="menuhead"><h1>Party Board'+(camp?" — "+esc(camp.name)+(campaignSessionOf(camp)?" · Session "+campaignSessionOf(camp):""):"")+'</h1><p>Live status for every character linked to this campaign. Click a card to open it in Play Mode.</p></div>';
   if(isDM&&camp){
     h+='<p class="pb-tabs"><button class="chip'+(BOARD_TAB==="status"?" on":"")+'" onclick="APP.setBoardTab(\'status\')">Live Status</button> '
      +'<button class="chip'+(BOARD_TAB==="gm"?" on":"")+'" onclick="APP.setBoardTab(\'gm\')">GM Tools</button> '

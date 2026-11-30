@@ -268,5 +268,39 @@ await test('AQ-7 a party card shows a hit-location figure, shaded by wound, not 
  assert.match(beast,/st-cm-cells/);assert.doesNotMatch(beast,/<svg/);assert.match(beast,/<span class="major">Head -6\/4/);
  assert.equal(run('campBodyHTML(null)'),'');
 });
+await test('AQ-9 the GM steps the session number; everyone sees it; the Home form keeps it',async()=>{
+ run(`var savedRules=[],failSave=false;saveCampaignRulesUnified=async(c,r)=>{if(failSave)throw Error("offline");savedRules.push(clone(r));return clone(r);};
+ AUTH_USER={id:"gm"};CAMP_MSG="";CAMP_CACHE=[clone(campRow)];
+ CAMPAIGN_VIEW={campaign:Object.assign(clone(campRow),{rules_settings:{characteristicImprovement:"permanent",books:[],home:{quote:"Oaths bind."}}}),members:clone(members),chars:[],unassigned:[]};`);
+ assert.equal(run('campaignSessionNumber("12")'),12);assert.equal(run('campaignSessionNumber(-3)'),0);
+ assert.equal(run('campaignSessionNumber(2.5)'),0);assert.equal(run('campaignSessionNumber(123456)'),9999);
+ let h=run('campaignDetailHTML()');
+ assert.match(h,/No session number yet/);assert.match(h,/Start at session 1/);assert.doesNotMatch(h,/stepCampaignSession\(-1\)/);
+ await run('APP.stepCampaignSession(1)');await run('APP.stepCampaignSession(1)');
+ assert.equal(run('campaignSessionOf(CAMPAIGN_VIEW.campaign)'),2);
+ const last=JSON.parse(run('JSON.stringify(savedRules[savedRules.length-1])'));
+ assert.equal(last.home.session,2);assert.equal(last.home.quote,'Oaths bind.','quote kept');assert.equal(last.characteristicImprovement,'permanent','rules kept');
+ assert.equal(run('campaignSessionOf(CAMP_CACHE[0])'),2,'campaign list updated');
+ h=run('campaignDetailHTML()');
+ assert.match(h,/Session <b>2<\/b>/);assert.match(h,/Next session<\/button>/);assert.match(h,/stepCampaignSession\(-1\)/);
+ assert.match(run('campaignsHTML()'),/You run this table · session 2 · started/);
+ // A failed save rolls back and says so.
+ run('failSave=true;');await run('APP.stepCampaignSession(1)');run('failSave=false;');
+ assert.equal(run('campaignSessionOf(CAMPAIGN_VIEW.campaign)'),2);assert.match(run('CAMP_MSG'),/Could not save the session number: offline/);
+ // Players read it but get no buttons, and can't change it.
+ run('AUTH_USER={id:"player"};CAMP_MSG="";');h=run('campaignDetailHTML()');
+ assert.match(h,/class="st-cm-session"><span class="st-cm-session-n">Session <b>2<\/b>/);assert.doesNotMatch(h,/stepCampaignSession/);
+ const n=run('savedRules.length');await run('APP.stepCampaignSession(1)');
+ assert.equal(run('savedRules.length'),n,'player step not saved');assert.match(run('CAMP_MSG'),/Only the GM/);
+ // Saving the Home page form (which has no session field) keeps the number.
+ run(`AUTH_USER={id:"gm"};document.getElementById=id=>({cmHomeQuote:{value:"New words."}})[id]||null;`);
+ await run('APP.saveCampaignHome()');run('document.getElementById=()=>null;');
+ assert.equal(run('campaignSessionOf(CAMPAIGN_VIEW.campaign)'),2);assert.equal(run('campaignHomeOf(CAMPAIGN_VIEW.campaign).quote'),'New words.');
+ // Back to 0 drops the number; a home holding only a session number doesn't pick the Home hero campaign.
+ await run('APP.stepCampaignSession(-1)');await run('APP.stepCampaignSession(-1)');
+ assert.equal(run('campaignSessionOf(CAMPAIGN_VIEW.campaign)'),0);
+ assert.equal(run('campaignHomeHasHero(normalizedCampaignHome({session:3}))'),false);
+ assert.equal(run('campaignHomeHasHero(normalizedCampaignHome({session:3,nextTitle:"The Ford"}))'),true);
+});
 console.log(passed+' campaign continuity tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

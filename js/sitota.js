@@ -73,7 +73,7 @@ function homeCampaign(){
   }
   return null;
  }
- const withHome=CAMP_CACHE.filter(c=>campaignHomeOf(c)).sort((x,y)=>new Date(y.created_at)-new Date(x.created_at));
+ const withHome=CAMP_CACHE.filter(c=>campaignHomeHasHero(campaignHomeOf(c))).sort((x,y)=>new Date(y.created_at)-new Date(x.created_at));
  return withHome[0]||null;
 }
 function homeNextSessionHTML(home){
@@ -88,7 +88,7 @@ function homeNextSessionHTML(home){
 // Picture: the site admin's upload, else the bundled painting.
 function homeHeroHTML(){
  const camp=homeCampaign(),home=camp?campaignHomeOf(camp):null,site=siteHomeSettings();
- const kicker=camp?'Sit’ota · '+esc(camp.name||'Campaign'):'Sit’ota · Valeshar Campaign';
+ const kicker=camp?'Sit’ota · '+esc(camp.name||'Campaign')+(home&&home.session?' · Session '+home.session:''):'Sit’ota · Valeshar Campaign';
  const q=home&&home.quote?home:site.quote?site:null;
  const words=q
   ?'<blockquote class="st-bd-quote"><p>'+esc(q.quote)+'</p>'+(q.cite?'<cite>'+esc(q.cite)+'</cite>':'')+'</blockquote>'
