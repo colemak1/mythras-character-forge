@@ -47,3 +47,4 @@ documents, and `docs/pits-report-ledger.md` keeps the per-report diagnosis. Link
 | 2026-11-28 (20261128-181347-e04983c9.json) | Track campaign session number and make it visible on the campaign view | `#/campaign/...` |
 | 2026-11-28 (20261128-180837-9d93f42d.json) | Support co-GMs on a campaign | `#/campaign/...` |
 | 2026-11-28 (20261128-180804-93c08182.json) | Combine The Pits "Choose your fighter" and "Difficulty" setup screens into a single page | `#/the-pits` |
+| 2026-11-29 | `20261129-180228-dc38b231.json` | Replace "Total HP" on the campaign view with a compact hit-location body diagram (Total HP is not useful in Mythras) | `#/campaign/...` |
