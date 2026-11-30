@@ -1954,7 +1954,8 @@ window.APP={
    const camp=CAMPAIGN_VIEW&&CAMPAIGN_VIEW.campaign;if(!camp)return;
    if(cloudActive()&&camp.dm_id!==AUTH_USER?.id){CAMP_MSG="Only the GM can change the Home page.";render();return;}
    const val=id=>String(document.getElementById(id)?.value||"");
-   const home={quote:val("cmHomeQuote"),cite:val("cmHomeCite"),nextTitle:val("cmHomeNextTitle"),nextDate:val("cmHomeNextDate"),nextWhere:val("cmHomeNextWhere")};
+   const home={quote:val("cmHomeQuote"),cite:val("cmHomeCite"),nextTitle:val("cmHomeNextTitle"),nextDate:val("cmHomeNextDate"),nextWhere:val("cmHomeNextWhere"),
+     session:campaignSessionOf(camp)}; // AQ-9: the Home form doesn't edit the session number, so keep it
    const before=camp.rules_settings;
    CAMP_HOME_SAVED=false;
    try{
@@ -1962,6 +1963,20 @@ window.APP={
      CAMP_HOME_SAVED=true;
      const listed=Array.isArray(CAMP_CACHE)&&CAMP_CACHE.find(c=>c.id===camp.id);if(listed)listed.rules_settings=camp.rules_settings;
    }catch(e){camp.rules_settings=before;CAMP_MSG="Could not save the Home page: "+(e?.message||"Unknown error");}
+   render();},
+ // AQ-9: the GM steps the session number (Next session / back one). Saved
+ // with the Home settings; shown on the campaign page, list, board and Home.
+ async stepCampaignSession(delta){
+   const camp=CAMPAIGN_VIEW&&CAMPAIGN_VIEW.campaign;if(!camp)return;
+   if(cloudActive()&&camp.dm_id!==AUTH_USER?.id){CAMP_MSG="Only the GM can change the session number.";render();return;}
+   const n=Math.max(0,Math.min(CAMPAIGN_SESSION_MAX,campaignSessionOf(camp)+(delta<0?-1:1)));
+   const before=camp.rules_settings;
+   const next=campaignSettingsWith(before,{home:Object.assign({},campaignHomeOf(camp)||{},{session:n})});
+   camp.rules_settings=next;render(); // optimistic
+   try{
+     camp.rules_settings=await saveCampaignRulesUnified(camp,next);
+     const listed=Array.isArray(CAMP_CACHE)&&CAMP_CACHE.find(c=>c.id===camp.id);if(listed)listed.rules_settings=camp.rules_settings;
+   }catch(e){camp.rules_settings=before;CAMP_MSG="Could not save the session number: "+(e?.message||"Unknown error");}
    render();},
  deleteCampaign(){
    const camp=CAMPAIGN_VIEW&&CAMPAIGN_VIEW.campaign;if(!camp)return;
