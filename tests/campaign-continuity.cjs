@@ -247,5 +247,26 @@ await test('D-S3 the app only ever asks for id and display_name from profiles',(
  for(const cols of reads)assert.equal(cols,'id,display_name');
  assert.doesNotMatch(src,/from\("profiles"\)\.select\(\)|from\("profiles"\)\.select\("\*"\)/);
 });
+await test('AQ-7 a party card shows a hit-location figure, shaded by wound, not a lone HP total',()=>{
+ run(`var bodyState=hero();bodyState.play.hp={"Left Leg":0,"Chest":1}; // blank character: Chest max 3, legs max 1
+ AUTH_USER={id:"gm"};CAMPAIGN_VIEW={campaign:clone(campRow),members:clone(members),unassigned:[],
+  chars:[{id:"c-body",name:"Hero",owner_id:"player",owner_name:"Pat",state:bodyState,updated_at:"2026-11-30T00:00:00Z"}]};`);
+ const st=JSON.parse(run('JSON.stringify(campCardStats(CAMPAIGN_VIEW.chars[0]))'));
+ assert.equal(st.locs.length,7,'seven humanoid locations');
+ const h=run('campaignDetailHTML()');
+ assert.doesNotMatch(h,/st-cm-stat">HP</,'the HP total chip is gone');
+ assert.match(h,/class="st-cm-body" role="img" aria-label="Hit locations: [^"]*Left Leg 0 of 1, Serious Wound/);
+ assert.equal((h.match(/<path class="z /g)||[]).length,7,'one zone per location');
+ assert.match(h,/<path class="z serious"/);assert.match(h,/<path class="z minor"/);
+ assert.match(h,/st-cm-body-t"><span class="serious">L\. Leg 0\/1<\/span><span class="minor">Chest 1\/3/,'worst wound listed first');
+ assert.match(h,/st-cm-stat">AP</);assert.match(h,/st-cm-stat">Luck</);
+ // Unhurt character: every zone ok, one word.
+ const fresh=run('campBodyHTML({locs:["Head","Chest","Abdomen","Right Arm","Left Arm","Right Leg","Left Leg"].map(l=>({loc:l,cur:5,max:5,cls:"ok"}))})');
+ assert.match(fresh,/<span class="ok">Unhurt<\/span>/);assert.doesNotMatch(fresh,/z (minor|serious|major)/);
+ // A creature body falls back to one cell per location.
+ const beast=run('campBodyHTML({locs:[{loc:"Tail",cur:3,max:3,cls:"ok"},{loc:"Head",cur:-6,max:4,cls:"major"}]})');
+ assert.match(beast,/st-cm-cells/);assert.doesNotMatch(beast,/<svg/);assert.match(beast,/<span class="major">Head -6\/4/);
+ assert.equal(run('campBodyHTML(null)'),'');
+});
 console.log(passed+' campaign continuity tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

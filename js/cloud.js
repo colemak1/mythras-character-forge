@@ -1615,9 +1615,37 @@ function campCardStats(c){
  try{
   S=Object.assign(freshState(),JSON.parse(JSON.stringify(c.state)));normalizeState();
   const v=charVitals(S);
-  if(v)out={hp:v.hpCur+'/'+v.hpMax,ap:Number.isFinite(v.baseAP)?v.baseAP:null,luck:v.curLuck+'/'+v.maxLuck};
+  if(v)out={hp:v.hpCur+'/'+v.hpMax,ap:Number.isFinite(v.baseAP)?v.baseAP:null,luck:v.curLuck+'/'+v.maxLuck,
+   locs:v.locs.map(l=>({loc:l.loc,cur:l.cur,max:l.max,cls:l.cls})),worst:v.worst};
  }catch(e){out=null;}finally{S=original;}
  return CAMP_CARD_STATS[key]=out;
+}
+// AQ-7 (site idea 20261129-180228): a small hit-location figure on each party
+// card instead of a lone "HP 23/23" total, which hid which location was hurt.
+// Each zone is shaded by its wound level, the same tiers Play Mode uses
+// (charVitals / CombatRules.woundLevel);
+// non-humanoid bodies get one cell per location instead. Read-only: the
+// numbers stay on the character's own Play Mode sheet.
+const CAMP_WOUND_WORD={ok:'unhurt',minor:'Minor Wound',serious:'Serious Wound',major:'Major Wound'};
+function campBodyHTML(st){
+ if(!st||!Array.isArray(st.locs)||!st.locs.length)return '';
+ const shortName=typeof pmShortName==='function'?pmShortName:(x=>x);
+ const label='Hit locations: '+st.locs.map(l=>l.loc+' '+l.cur+' of '+l.max+(l.cls==='ok'?'':', '+CAMP_WOUND_WORD[l.cls])).join('; ');
+ const zones=typeof PM_FIG_ZONES==='object'&&PM_FIG_ZONES?PM_FIG_ZONES:null;
+ const humanoid=zones&&st.locs.length===7&&st.locs.every(l=>zones[l.loc]);
+ let fig;
+ if(humanoid){
+  fig='<svg class="st-cm-fig" viewBox="0 0 120 232" aria-hidden="true" focusable="false">'
+   +st.locs.map(l=>'<path class="z '+l.cls+'" d="'+zones[l.loc]+'"><title>'+esc(l.loc+': '+l.cur+'/'+l.max+' HP')+'</title></path>').join('')+'</svg>';
+ }else{
+  fig='<span class="st-cm-cells" aria-hidden="true">'+st.locs.map(l=>'<i class="z '+l.cls+'" title="'+esc(l.loc+': '+l.cur+'/'+l.max+' HP')+'"></i>').join('')+'</span>';
+ }
+ const hurt=st.locs.filter(l=>l.cls!=='ok');
+ const rank={minor:1,serious:2,major:3};
+ hurt.sort((a,b)=>rank[b.cls]-rank[a.cls]);
+ const summary=hurt.length?hurt.slice(0,2).map(l=>'<span class="'+l.cls+'">'+esc(shortName(l.loc))+' '+l.cur+'/'+l.max+'</span>').join('')
+   +(hurt.length>2?'<span class="more">+'+(hurt.length-2)+' more</span>':''):'<span class="ok">Unhurt</span>';
+ return '<div class="st-cm-body" role="img" aria-label="'+esc(label)+'">'+fig+'<span class="st-cm-body-t">'+summary+'</span></div>';
 }
 function campRuleChips(rules){
  const chips=[];
@@ -1654,7 +1682,7 @@ function campaignDetailHTML(){
      +'<div class="st-cm-card-id"><h3>'+esc(c.name||'Unnamed')+'</h3>'+(meta?'<p class="st-cm-meta">'+esc(meta)+'</p>':'')
      +(cloud&&c.owner_name?'<p class="st-cm-player">'+campIcon('person')+esc(c.owner_name)+'</p>':'')+'</div>'
      +(cloud&&mine?'<span class="st-tag st-cm-you">You</span>':'')+'</div>'
-     +(st?'<div class="st-cm-stats"><span class="st-cm-stat">HP<b>'+esc(st.hp)+'</b></span>'+(st.ap!=null?'<span class="st-cm-stat">AP<b>'+st.ap+'</b></span>':'')+'<span class="st-cm-stat">Luck<b>'+esc(st.luck)+'</b></span></div>':'')
+     +(st?'<div class="st-cm-stats">'+campBodyHTML(st)+(st.ap!=null?'<span class="st-cm-stat">AP<b>'+st.ap+'</b></span>':'')+'<span class="st-cm-stat">Luck<b>'+esc(st.luck)+'</b></span></div>':'')
      +'<div class="st-cm-card-foot">'+(mine?'<button type="button" class="st-btn st-btn-sm" onclick="APP.openLibChar(\''+jsq(c.id)+'\')">Open</button>'
         :'<button type="button" class="st-btn st-btn-sm" onclick="APP.toBoard(\''+jsq(camp.id)+'\')">View</button>')
      +'<span class="st-grow"></span>'+(unassign?'<button type="button" class="st-btn st-btn-sm st-btn-danger" onclick="'+unassign+'">Unassign</button>':'')+'</div></article>';

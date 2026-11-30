@@ -5,6 +5,22 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Campaign: party cards show a hit-location figure, not total HP (AQ-7)
+
+Site idea 20261129-180228-dc38b231, `docs/auto-queue.md` AQ-7: "total hp on here is useless, maybe a little
+diagram would work better". Each party card on the campaign page now shows a small body figure in place of the
+"HP 23/23" chip. Each of the seven locations is shaded by its wound level (the same tiers as Play Mode: unhurt,
+Minor, Serious, Major), and beside it the two worst locations are named with their HP ("Head -1/5", "+2 more"), or
+"Unhurt". A creature body without the seven human locations gets one small cell per location instead. AP and Luck
+chips stay. Screen readers hear every location's HP and wound level. Read-only: damage is still applied in Play Mode.
+
+- `js/cloud.js`: `campCardStats` keeps the per-location HP; new `campBodyHTML` draws the figure from Play Mode's
+  `PM_FIG_ZONES` outline.
+- `sitota-menus.css`: `.st-cm-body` figure and wound shades from the accent token, light and dark.
+- `tests/campaign-continuity.cjs`: the figure, its shading, worst-first order, the unhurt and creature fallbacks.
+
+---
+
 ## The Pits: one setup page (AQ-6)
 
 Site idea 20261128-180804-93c08182, `docs/auto-queue.md` AQ-6: "Choose your fighter" and the challenge screen are now

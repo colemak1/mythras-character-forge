@@ -307,6 +307,22 @@ body .st-page .mmenu-authgrid .mmenu-authpanel{max-width:none;width:auto;margin:
 .st-cm-stats{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px}
 .st-cm-stat{padding:4px 8px;border:1px solid var(--stm-line);border-radius:2px;font:500 12px var(--stm-sans);color:var(--stm-muted)}
 .st-cm-stat b{margin-left:4px;color:var(--stm-ink);font-weight:600}
+.st-cm-stats{align-items:center}
+/* AQ-7: hit-location figure in place of the HP total. Wound shades use the accent
+   at rising strength, so the figure reads in light and dark alike. */
+.st-cm-body{display:flex;align-items:center;gap:8px;padding:2px 8px 2px 4px;border:1px solid var(--stm-line);border-radius:2px;min-width:0}
+.st-cm-fig{flex:none;width:28px;height:54px;overflow:visible}
+.st-cm-fig .z{stroke:var(--stm-muted);stroke-width:3;stroke-linejoin:round}
+.st-cm-cells{display:flex;flex-wrap:wrap;gap:2px;max-width:66px}
+.st-cm-cells .z{width:10px;height:10px;border:1px solid var(--stm-muted);border-radius:1px}
+.st-cm-body .z.ok{fill:transparent;background:transparent}
+.st-cm-body .z.minor{fill:color-mix(in srgb,var(--accent) 28%,transparent);background:color-mix(in srgb,var(--accent) 28%,transparent)}
+.st-cm-body .z.serious{fill:color-mix(in srgb,var(--accent) 65%,transparent);background:color-mix(in srgb,var(--accent) 65%,transparent);stroke:var(--accent);border-color:var(--accent)}
+.st-cm-body .z.major{fill:var(--accent);background:var(--accent);stroke:var(--accent);border-color:var(--accent)}
+.st-cm-body-t{display:flex;flex-direction:column;gap:1px;min-width:0;font:500 12px/1.25 var(--stm-sans);color:var(--stm-muted)}
+.st-cm-body-t span{white-space:nowrap}
+.st-cm-body-t .serious,.st-cm-body-t .major{color:var(--accent);font-weight:600}
+.st-cm-body-t .minor{color:var(--stm-ink)}
 .st-cm-card-foot{display:flex;gap:8px;align-items:center;margin-top:auto;padding:10px 14px 14px;border-top:1px solid var(--stm-line)}
 .st-cm-add{align-items:center;justify-content:center;gap:6px;min-height:180px;padding:26px 16px;border-style:dashed;background:transparent;
   color:var(--stm-muted);text-align:center;font:400 13.5px var(--stm-sans);cursor:pointer}
