@@ -5,6 +5,22 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Pits: one setup page (AQ-6)
+
+Site idea 20261128-180804-93c08182, `docs/auto-queue.md` AQ-6: "Choose your fighter" and the challenge screen are now
+one page. Signed in with characters, The Pits tab hands every one of your characters to the arena as a disposable
+profile and opens its setup, titled "Set up your bout": challenge cards, then a **Fighter** menu with that fighter's
+Combat Style, weapon and shield, and Enter. Switching fighter stays on the page and survives a reload; a character
+that can't fight yet (unfinished characteristics, a creature) is listed with its reason. "Fight with a ready-made
+fighter instead" sits under the loadout. Signed out, loading and no-character states stay on the site page. The
+page is replaced in history, so Back from the arena does not bounce into it again.
+
+- `js/practice.js`: `pitsRoster`/`pitsLaunch`; the old radio list and summary card are gone.
+- `experiments/practice-character.js`: `readPracticeRoster` (same profile checks as before); `practice-combat.html`
+  fighter menu and switch; `tests/the-pits.cjs` covers the handover and the switch.
+
+---
+
 ## The Pits: a parry that lets damage through says why (AQ-5)
 
 Reports 20261128-185542 and 20261128-185529 ("not sure why i took damage if the parry succeeded"), `docs/auto-queue.md`

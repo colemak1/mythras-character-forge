@@ -509,7 +509,7 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 
 </style>
 <link rel="stylesheet" href="pits-stone.css?v=a495935cd5">
-<link rel="stylesheet" href="practice-combat-ux.css?v=f4c5d092a8">
+<link rel="stylesheet" href="practice-combat-ux.css?v=79161776ec">
 <link rel="stylesheet" href="pits-arena.css?v=847984d6f6">
 <link rel="stylesheet" href="pits-stage.css?v=4b6c786d11">
 <link rel="stylesheet" href="pits-cine.css?v=5f257857a3">
@@ -550,7 +550,7 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 
 <script src="../js/combat-rules.js?v=be30eb515b"></script>
 <script src="../js/data.js?v=e863ceddbb"></script>
-<script src="practice-character.js?v=0c0d2375a0"></script>
+<script src="practice-character.js?v=e3fddc527f"></script>
 <script src="practice-guidance.js?v=cebd250af1"></script>
 <script src="pits-view.js?v=67441672c2"></script>
 <script src="pits-game.js?v=3769cec741"></script>
@@ -938,6 +938,24 @@ let config={mode:'normal',username:'Guest',charname:'Kethan Voss',style:67,evade
  pvpSiz:12,pvpCon:12,pvpDex:12,pvpInt:12,pvpMixedArmour:false,pvpArmourByLocation:{},firstAid:40,willpower:55},S={phase:'setup',lbMode:'normal',mode:'normal'};
 let practiceCharacter=window.readPracticeCharacter?.()||null;
 let practiceStyle=practiceCharacter?.styles?.find(s=>s.weapons.length)?.key||'';
+// AQ-6: the fighters The Pits tab handed over; the setup page switches between them.
+const practiceRoster=practiceCharacter?window.readPracticeRoster?.()||null:null;
+function pickPracticeFighter(id){
+ const f=practiceRoster?.fighters.find(x=>x.id===id);if(!f)return;
+ practiceRoster.pick=f.id;practiceCharacter=f.profile||{error:f.error};
+ practiceStyle=practiceCharacter.styles?.find(s=>s.weapons.length)?.key||'';config.weapon='';config.shield='none';
+ // A reload keeps the fighter you picked.
+ try{if(f.profile)sessionStorage.setItem('sitota-practice-character-v1',JSON.stringify(f.profile));
+  const r=JSON.parse(sessionStorage.getItem('sitota-practice-roster-v1')||'null');
+  if(r){r.pick=f.id;sessionStorage.setItem('sitota-practice-roster-v1',JSON.stringify(r));}}catch(e){}
+}
+function practiceFighterHtml(){
+ if(!practiceRoster)return '';
+ return `<label class="practice-fighter">Fighter<select id="practiceFighter">${practiceRoster.fighters.map(f=>`<option value="${esc(f.id)}" ${
+  f.id===practiceRoster.pick?'selected':''}>${esc(f.name)}${f.profile?'':' · can’t fight here yet'}</option>`).join('')}</select></label>`;
+}
+// The ready-made fighter, for players who'd rather not use a character.
+const PRACTICE_SAMPLE_LINK='<a href="practice-combat.html">Fight with a ready-made fighter instead</a>';
 function selectedPracticeStyle(){return practiceCharacter?.styles?.find(s=>s.key===practiceStyle);}
 function applyPracticeLoadout(){
  if(!practiceCharacter)return true;
@@ -967,11 +985,12 @@ function practiceCoverageHtml(){
 }
 function practiceCharacterHtml(){
  const p=practiceCharacter;
- if(p.error)return `<div class="practice-profile"><h3>Choose your character again</h3><p role="alert">${esc(
+ if(p.error)return practiceRoster?`<div class="practice-profile">${practiceFighterHtml()}<p role="alert">${esc(p.error)}</p>${PRACTICE_SAMPLE_LINK}</div>`:
+  `<div class="practice-profile"><h3>Choose your character again</h3><p role="alert">${esc(
   p.error)}</p><a href="../index.html#/the-pits">Back to The Pits</a></div>`;
  const style=selectedPracticeStyle(),ready=!!style?.weapons.length;
  const traits=style?.traits||[];
- return `<div class="practice-profile"><div class="eyebrow">Your Forge character</div><h3>${esc(p.name)}</h3>
+ return `<div class="practice-profile">${practiceRoster?practiceFighterHtml():`<div class="eyebrow">Your Forge character</div><h3>${esc(p.name)}</h3>`}
  <p>Practice starts rested, using your character’s location HP maximums. Your saved character and campaign wounds stay unchanged.</p>
  <div class="practice-loadout"><label>Combat Style<select id="practiceStyle">${p.styles.map(s=>`<option value="${esc(s.key)}" ${s.key===practiceStyle?
   'selected':''}>${esc(s.name)} · ${s.percent}%${s.weapons.length?'':' · no supported weapon'}</option>`).join('')}</select></label>
@@ -982,7 +1001,7 @@ function practiceCharacterHtml(){
   <label class="check"><input type="checkbox" id="practiceLeft" ${config.leftHanded?'checked':''}> Left-handed</label>`:''}</div>
  ${ready?`<p class="practice-summary">${p.apMax} Action Points · Evade ${p.skills.Evade}% · Endurance ${p.skills.Endurance}%</p>`:
   '<p role="alert">This Combat Style has no weapon The Pits supports. Choose another style, or attach a melee weapon to this style in Forge, then reopen practice.</p>'}
- <a href="../index.html#/the-pits">Choose another character</a></div>`;
+ ${practiceRoster?PRACTICE_SAMPLE_LINK:'<a href="../index.html#/the-pits">Choose another character</a>'}</div>`;
 }
 
 let nextLogId=1;
@@ -2198,7 +2217,8 @@ function setupHtml(){applyPracticeLoadout();let modes=[['tutorial','01','Guided 
  'Same escalating enemies. Wounds and injuries persist between fights.'],['pvp','04','Local PvP',
  'Two players take turns on one screen; online matching comes later.']];if(practiceCharacter)modes=modes.filter(m=>m[0]!=='pvp');
  return (`<div class="setup${practiceCharacter?' forge-setup':
- ''}"><h2>Choose your challenge</h2><p class="intro">Test your character, learn through combat, and face increasingly difficult opponents.</p><div `
+ ''}">${practiceRoster?'<h2>Set up your bout</h2><p class="intro">Choose a challenge and your fighter, then enter.</p>':
+ '<h2>Choose your challenge</h2><p class="intro">Test your character, learn through combat, and face increasingly difficult opponents.</p>'}<div `
  +`class="modes">${modes.map(([k,n,t,d])=>(`<button class="mode ${config.mode===k?'on':
  ''}" data-act="mode" data-val="${k}" aria-pressed="${config.mode===k}"><span class="n">MODE ${n}</span><strong>${t}</strong><small>${d}</small>`
  +`</button>`)).join('')}</div><div class="setup-bottom"><div class="formcard">${practiceCharacter?practiceCharacterHtml():
@@ -4206,6 +4226,7 @@ function decoratedClick(e){
   coreClick(e);
 }
 $('#root').addEventListener('change',e=>{
+ if(e.target.id==='practiceFighter'&&practiceRoster&&S.phase==='setup'){pickPracticeFighter(e.target.value);render();return;}
  if(!practiceCharacter||practiceCharacter.error||S.phase!=='setup')return;
  if(e.target.id==='practiceStyle'){practiceStyle=e.target.value;config.weapon='';config.shield='none';}
  else if(e.target.id==='practiceWeapon')config.weapon=e.target.value;

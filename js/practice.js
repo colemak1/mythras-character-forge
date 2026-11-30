@@ -52,47 +52,51 @@ APP.openCharToPractice=async function(id){
 
 // ---- The Pits (owner, 2026-11-07): Practice Combat as its own top-bar tab ----
 // Pick one of your characters here, instead of a button on every character card.
-let PITS_MSG="",PITS_PICK="";
+let PITS_MSG="";
 APP.toPits=function(){APPVIEW="pits";PITS_MSG="";if(AUTH_USER||MOCK_AUTH){LIB_CACHE=null;render();loadLibraryUnified();}else render();window.scrollTo(0,0);};
-APP.pitsPick=function(id){PITS_PICK=String(id||"");};
-APP.enterPits=function(){
-  const id=PITS_PICK||(LIB_CACHE&&LIB_CACHE[0]&&LIB_CACHE[0].id);
-  if(!id){PITS_MSG="Choose a character first.";render();return;}
-  APP.openCharToPractice(id);
-};
+// AQ-6 (site idea 20261128-180804-93c08182): one setup page. Once your characters load, every one of them goes to the
+// arena as a disposable profile, and the arena's setup picks fighter, loadout and challenge together.
+const PITS_ROSTER_MAX=40;
+function pitsRoster(chars,owner){
+  let prev="";try{prev=String(JSON.parse(sessionStorage.getItem("sitota-practice-roster-v1")||"{}").pick||"");}catch(e){}
+  const fighters=chars.filter(c=>c&&c.id!=null&&c.owner_id===owner).slice(0,PITS_ROSTER_MAX).map(c=>{
+    const id=String(c.id),name=String(c.name||c.state?.concept?.name||"Unnamed Character").slice(0,200);
+    try{return {id,name,profile:practiceSnapshot({state:c.state||{},campaignId:c.campaign_id||null,name:c.name})};}
+    catch(e){return {id,name,error:String(e.message||"This character can't fight here yet.").slice(0,200)};}
+  });
+  const pick=(fighters.find(f=>f.id===prev&&f.profile)||fighters.find(f=>f.profile)||fighters[0]||{}).id||"";
+  return {version:1,pick,fighters};
+}
+let pitsLaunching=false;
+function pitsLaunch(chars){
+  const owner=AUTH_USER?.id||(MOCK_AUTH?"local":null);
+  const roster=pitsRoster(chars,owner);
+  if(!roster.fighters.length)return false;
+  try{
+    const chosen=roster.fighters.find(f=>f.id===roster.pick);
+    sessionStorage.setItem("sitota-practice-roster-v1",JSON.stringify(roster));
+    if(chosen&&chosen.profile)sessionStorage.setItem("sitota-practice-character-v1",JSON.stringify(chosen.profile));
+    else sessionStorage.removeItem?.("sitota-practice-character-v1");
+  }catch(e){PITS_MSG="Could not open The Pits: "+(e.message||"storage is unavailable")+".";return false;}
+  // replace(), not assign(): Back from the arena returns to the page before The Pits instead of bouncing here again.
+  if(!pitsLaunching){pitsLaunching=true;location.replace("experiments/practice-combat.html?forge=1");}
+  return true;
+}
 function renderPitsView(){
   document.body.classList.remove("play-mode","sheet-mode");document.body.classList.add("menu-mode");
   document.title="The Pits — Sit’ota";
   const signedIn=!!(AUTH_USER||MOCK_AUTH),chars=Array.isArray(LIB_CACHE)?LIB_CACHE:null;
   let h='<div class="menuwrap pits-page st-page">'+stPageHead({eyebrow:'Training arena',title:'The Pits',h1Class:'pits-title',
     sub:'Fight your character against escalating opponents to learn Mythras combat before the campaign.'});
+  const fightFree='<p class="st-pits-free"><a class="st-btn" href="experiments/practice-combat.html">Fight without a character</a><span>A ready-made fighter, no character needed.</span></p>';
+  if(signedIn&&chars&&chars.length&&!PITS_MSG&&pitsLaunch(chars)){$("#main").innerHTML=h+'<p class="note" role="status">Opening the arena&hellip;</p></div>';return;}
   if(PITS_MSG)h+='<p class="warn" role="alert">'+esc(PITS_MSG)+'</p>';
   h+=pitsRecordHTML();
-  const fightFree='<p class="st-pits-free"><a class="st-btn" href="experiments/practice-combat.html">Fight without a character</a><span>A ready-made fighter, no character needed.</span></p>';
   if(!signedIn){$("#main").innerHTML=h+stGateHTML('pits')+fightFree+'</div>';return;}
   if(chars===null){$("#main").innerHTML=h+'<p class="note" role="status">Loading your characters&hellip;</p>'+fightFree+'</div>';return;}
   if(!chars.length){$("#main").innerHTML=h+'<div class="st-empty">You have no saved characters yet. <button type="button" class="st-btn st-btn-sm" onclick="APP.fromMenuNew()">Create a character</button></div>'+fightFree+'</div>';return;}
-  if(!chars.some(c=>c.id===PITS_PICK))PITS_PICK=chars[0].id;
-  // Native radios styled as cards (visible focus, 44px+ targets).
-  const list='<fieldset class="st-pick"><legend>Choose your fighter</legend>'+chars.map(c=>{
-    const st=stCharStats(c),line=[st.style?esc(st.style.name)+' '+st.style.pct+'%':null,st.ap!=null?st.ap+' AP':null].filter(Boolean).join(' · ')||[c.culture,c.career].filter(Boolean).map(esc).join(' · ');
-    return '<label class="st-pick-row"><input type="radio" name="pitsPick" value="'+esc(c.id)+'"'+(c.id===PITS_PICK?' checked':'')+' onchange="APP.pitsPick(this.value);pitsSummaryRefresh()">'
-      +stPortrait(c,'st-mono st-mono-sm')+'<span class="st-pick-txt"><b>'+esc(c.name||"Unnamed Character")+'</b><small>'+line+'</small></span><span class="st-pick-mark" aria-hidden="true"></span></label>';
-  }).join('')+'</fieldset>';
-  h+='<div class="st-two st-pits-two"><div>'+list+fightFree+'</div><aside class="st-summary" id="pitsSummary" aria-live="polite">'+pitsSummaryHTML()+'</aside></div></div>';
-  $("#main").innerHTML=h;
+  $("#main").innerHTML=h+fightFree+'</div>';
 }
-// Selected fighter's summary: real stats from the saved character.
-function pitsSummaryHTML(){
-  const c=(LIB_CACHE||[]).find(x=>x.id===PITS_PICK);if(!c)return '';
-  const st=stCharStats(c),meta=[c.culture,c.career].filter(Boolean).map(esc).join(' · ');
-  const row=(k,v)=>v?'<div class="st-sum-row"><span>'+k+'</span><b>'+v+'</b></div>':'';
-  return '<p class="st-eyebrow st-eyebrow-teal">Ready</p><h2>'+esc(c.name||"Unnamed Character")+'</h2>'+(meta?'<p class="st-sum-meta">'+meta+'</p>':'')
-    +'<div class="st-sum-rows">'+row('Combat Style',st.style?esc(st.style.name)+' '+st.style.pct+'%':'')+row('Action Points',st.ap!=null?String(st.ap):'')+row('Campaign',st.campaign?esc(st.campaign):'')+'</div>'
-    +'<button type="button" class="st-btn st-btn-teal" onclick="APP.enterPits()">Enter the Pits <span aria-hidden="true">→</span></button>'
-    +'<p class="st-sum-note">Wounds here never touch your saved character.</p>';
-}
-function pitsSummaryRefresh(){const el=document.getElementById('pitsSummary');if(el)el.innerHTML=pitsSummaryHTML();}
 // Record strip from the arena's local leaderboard (only when runs exist).
 function pitsRecordHTML(){
   let rows=[];try{rows=JSON.parse(localStorage.getItem('sitota-practice-score-v1')||'[]');}catch(e){}
