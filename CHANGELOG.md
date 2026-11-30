@@ -5,6 +5,16 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Printed sheet: values that change at the table are left blank (AQ-8)
+
+Site idea 20261128-181619-edbbb09b, `docs/auto-queue.md` AQ-8: "when i print sheet, dont fill in fields subject to
+change on a in session basis". **Print sheet** (the official Mythras sheet) no longer writes the experience rolls,
+current HP per location, Used MP, the devotional pool's current value, the Fatigue mark or each weapon's current HP;
+they are left blank for pencil. Maximums stay printed: Max HP per location, the Magic Points maximum (ringed), the
+pool's maximum and each weapon's HP. A note under the print buttons says so. The site's own sheet and Play Mode are
+unchanged. Tests: `tests/official-sheet.cjs` (a wounded, Wearied character with spent MP and experience rolls prints
+none of them).
+
 ## Campaign: party cards show a hit-location figure, not total HP (AQ-7)
 
 Site idea 20261129-180228-dc38b231, `docs/auto-queue.md` AQ-7: "total hp on here is useless, maybe a little

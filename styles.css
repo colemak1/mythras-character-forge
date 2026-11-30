@@ -1522,13 +1522,12 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .osheet{display:grid;gap:12px}
 .osheet-page{position:relative;width:100%;aspect-ratio:595.28/841.89;container-type:inline-size;background:var(--sheet-paper);color:var(--sheet-ink);overflow:hidden;box-shadow:var(--card-shadow)}
 .osheet-art{position:absolute;inset:0;width:100%;height:100%;user-select:none;pointer-events:none}
-.osh-t,.osh-c,.osh-b,.osh-x,.osh-ring{position:absolute;font-family:var(--font-display);line-height:1.05;color:var(--sheet-ink)}
+.osh-t,.osh-c,.osh-b,.osh-ring{position:absolute;font-family:var(--font-display);line-height:1.05;color:var(--sheet-ink)}
 .osh-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .osh-t.osh-num{text-align:center}
 .osh-t.osh-more{font-style:italic}
 .osh-c{text-align:center;font-weight:600;white-space:nowrap}
 .osh-b{overflow:hidden;line-height:1.2}
-.osh-x{display:flex;align-items:center;justify-content:center;font-weight:700}
 .osh-ring{border:max(1px,.25cqw) solid var(--sheet-rule);border-radius:50%;box-sizing:border-box}
 .osheet-print{display:none}
 .osheet-preview{margin-top:10px}

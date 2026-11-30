@@ -8,7 +8,7 @@ Read `AGENTS.md`, then this, at the start of every session; update it before end
 **Owner kickoff line for a new Gemini session:**
 > Read AGENTS.md, HANDOFF.md, docs/architecture/README.md and docs/ux/README.md. You are the project architect and UX owner: continue with the next Gemini item.
 
-_Last updated: 2026-11-30 by Claude (AQ-7 campaign hit-location figure)_
+_Last updated: 2026-11-30 by Claude (AQ-8 printed sheet leaves in-session values blank)_
 
 ## Where things stand
 
@@ -18,6 +18,7 @@ _Last updated: 2026-11-30 by Claude (AQ-7 campaign hit-location figure)_
 - **Combat rules** live in `js/combat-rules.js` (`CombatRules`), shared by Play Mode and The Pits; tests in `tests/combat-rules.cjs`. The Pits is melee only (owner, 2026-11-07).
 
 ## Next
+- **Claude, done 2026-11-30 (scheduled run):** AQ-8: Print sheet leaves experience rolls, current HP, Used MP, pool current, Fatigue and weapon current HP blank for pencil (maximums still printed). **Next for Claude:** AQ-9 (likely a migration for Work), AQ-10 (Gemini note first). **ChatGPT (Work), next:** AQ-3, AQ-6, AQ-7 and AQ-8 in `docs/auto-queue.md`.
 - **Claude, done 2026-11-30 (scheduled run):** AQ-7: campaign party cards show a small hit-location figure shaded by wound level (worst locations named beside it) instead of "HP x/y". **Next for Claude:** AQ-8, AQ-9, AQ-10 (Gemini note first). **ChatGPT (Work), next:** AQ-3, AQ-6 and AQ-7 in `docs/auto-queue.md`.
 - **Claude, done 2026-11-30 (owner):** merged #408; `docs/auto-queue.md` Rule 5 now queues `[Site idea]` submissions straight to `QUEUED FOR CLAUDE` (after Sev 1); the five waiting ideas are AQ-6 to AQ-10. AQ-6 built: The Pits tab opens one setup page (challenge + fighter + loadout). **Next for Claude:** AQ-7 (campaign hit-location mini-diagram), AQ-8, AQ-9 (likely a migration for Work), AQ-10 (co-GMs: ask Gemini for an architecture note first, it touches RLS). **ChatGPT (Work), next:** AQ-3 and AQ-6.
 - **Claude, done 2026-11-29 (scheduled run):** merged Work's #405 (AQ-1, AQ-2, AQ-4 passed); Gemini's #404 (AQ-5 and four site Ideas) conflicted with it and is brought in through this PR. AQ-5: a successful parry that lets damage through now says why, with both weapons' Sizes (Core p.95), in the log and the Result tray. **ChatGPT (Work), next:** AQ-3 and AQ-5 in `docs/auto-queue.md`. **ChatGPT (Chat), optional:** confirm Greatsword is Size H in the Core weapons table.

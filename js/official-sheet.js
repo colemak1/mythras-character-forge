@@ -16,7 +16,6 @@ const OSHEET={
     "Insight","Locale","Perception","Ride","Sing","Stealth","Swim","Unarmed"],
   resRows:["Brawn","Endurance","Evade","Willpower"],
   hitRows:["Head","Left Arm","Right Arm","Chest","Abdomen","Left Leg","Right Leg"],
-  fatigueRows:["Fresh","Winded","Tired","Wearied","Exhausted","Debilitated","Incapacitated","Semi-Conscious","Comatose","Dead"],
 };
 // Every length goes out in container-width units, so one layout serves the
 // on-screen preview (any width) and the printed A4 page.
@@ -43,7 +42,6 @@ function oshBlock(x,y,w,h,lines,size=7){
   return '<div class="osh-b" style="left:'+oshU(x)+';top:'+oshU(y)+';width:'+oshU(w)+';height:'+oshU(h)+';font-size:'+oshU(size)+'">'
     +lines.map(l=>'<div>'+esc(l)+'</div>').join("")+'</div>';
 }
-function oshMark(cx,cy){return '<span class="osh-x" style="left:'+oshU(cx-5)+';top:'+oshU(cy-5)+';width:'+oshU(10)+';height:'+oshU(10)+';font-size:'+oshU(9)+'">&#10005;</span>';}
 function oshRing(cx,cy){return '<span class="osh-ring" style="left:'+oshU(cx-7.5)+';top:'+oshU(cy-7.5)+';width:'+oshU(15)+';height:'+oshU(15)+'"></span>';}
 const oshFormula=f=>f?String(f).replace(/x2$/," x2").replace(/\+/g," + "):"";
 // "6/12" → ["6","12"]
@@ -72,7 +70,10 @@ function officialSheetData(){
   }
   (S.cultFormer||[]).forEach(f=>{const a=CULT_ARCHETYPES.find(x=>x.key===f.archetype);cult.push("Former: "+(f.name||(a?a.name:""))+(f.left?" (left "+f.left+")":""));});
   const pools=[];
-  for(let p=0;p<devotionalPoolCount();p++)if(devotionalMax(p)>0)pools.push({label:devotionalPoolLabel(p),cur:devotionalCur(p),max:devotionalMax(p)});
+  // In-session values (current pool, MP used, current HP, Fatigue, experience
+  // rolls) are left blank for pencil (AQ-8): the printed sheet goes to the
+  // table, where they change every session. Maximums are printed.
+  for(let p=0;p<devotionalPoolCount();p++)if(devotionalMax(p)>0)pools.push({label:devotionalPoolLabel(p),max:devotionalMax(p)});
   const community=S.community||{};
   const notes=[
     S.archetype&&S.archetype!=="ordinary"&&ARCHETYPES[S.archetype]?"Tier: "+ARCHETYPES[S.archetype].label:"",
@@ -97,14 +98,12 @@ function officialSheetData(){
       :m.tradition==="animism"?("POW "+(m.pow||0)+", CHA "+(m.cha||0))
       :((m.cost||0)+(t.pool==="devotional"?" pool":" MP"));
     return magicLabel(m)+" — "+t.label+" ("+t.castSkill+"), "+cost;});
-  const fat=(S.play&&S.play.fatigue)||"Fresh";
-  const mpMax=playMaxMagic(),mpCur=playCurMagic();
+  const mpMax=playMaxMagic();
   return {
     name:S.concept.name||"",player:S.concept.player||"",race,gender:S.concept.gender||"",
     frame:S.concept.frame||"",homeland:S.concept.homeland||"",age:S.concept.age||"",
     height:hw?String(hw.ft).replace(/&prime;/g,"\u2032").replace(/&Prime;/g,"\u2033"):"",career:careerName||"",handed:S.concept.handed||"",weight:hw?hw.lb+" lb":"",
     socialClass:(S.money&&S.money.socialClass)||"",
-    xpRolls:xpRollsAvailable(),
     money:S.money&&S.money.dice&&S.money.dice.length?{total:moneyTotal(),spent:moneySpentTotal(),left:moneyRemaining()}:null,
     notes,cult,pools,
     chars:["STR","CON","SIZ","DEX","INT","POW","CHA"].map(k=>c[k]),
@@ -116,11 +115,11 @@ function officialSheetData(){
     native:pct("std:Native Tongue"),
     languages:languages.map(e=>({label:e.label.replace(/^Language\s*\(?|\)$/g,"")||e.label,pct:finalPct(e.key)})),
     magicSkills:magicSkills.map(e=>({label:e.label,formula:oshFormula(e.formula),pct:finalPct(e.key)})),
-    mpMax,mpUsed:Math.max(0,mpMax-mpCur),
+    mpMax,
     passions:(S.passions||[]).map(p=>({label:p.name||"",pct:passionVal(p)})),
-    magic,fatigue:OSHEET.fatigueRows.indexOf(fat),
+    magic,
     hit:(()=>{const rows=playHitLocationRows();const by=Object.fromEntries(rows.map(r=>[r[1],r[2]]));
-      return OSHEET.hitRows.map(l=>{if(!(l in by))return null;const cur=playCurHP(l);return {max:by[l],cur:cur<by[l]?cur:""};});})(),
+      return OSHEET.hitRows.map(l=>l in by?{max:by[l]}:null);})(),
     creatureLocs:sp&&sp.creature?playHitLocationRows().map(r=>r[1]+" ("+r[0]+") "+r[2]+" HP"):null,
     armour:OSHEET.hitRows.map(l=>{const n=armorNameAt(l);return n&&n!=="None"?{name:armorDisplayName(l),ap:armorApAt(l),enc:armorPackedEncAt(l)}:null;}),
     armourEnc:ARMOR_LOCATIONS.reduce((a,l)=>a+armorPackedEncAt(l),0),armourPenalty:initPenalty,
@@ -141,12 +140,11 @@ function officialSheetPage1(d){
    +oshText(59,70,51,d.gender)+oshText(147,70,55,d.frame)+oshText(251,70,123,d.homeland)
    +oshText(47,86,63,d.age)+oshText(151,86,51,d.height)+oshText(239,86,135,d.career)
    +oshText(75,102,35,d.handed)+oshText(151,102,51,d.weight)+oshText(259,102,115,d.socialClass);
-  h+=oshMid(488,129,d.xpRolls,14,60);
   if(d.money)h+=oshBlock(407,166,165,40,["Starting: "+d.money.total+" sp","Spent: "+d.money.spent+" sp","Remaining: "+d.money.left+" sp"],8);
   h+=oshBlock(30,166,346,70,d.notes,6.8);
   h+=oshBlock(407,276,165,128,d.cult,7);
-  if(d.pools.length){const p=d.pools[0];h+=oshMid(522,418,p.cur,8,24)+oshMid(554,418,p.max,8,24);
-    if(d.pools.length>1)h+=oshBlock(407,388,165,14,d.pools.slice(1).map(x=>x.label+": "+x.cur+" / "+x.max),6.5);}
+  if(d.pools.length){const p=d.pools[0];h+=oshMid(554,418,p.max,8,24);
+    if(d.pools.length>1)h+=oshBlock(407,388,165,14,d.pools.slice(1).map(x=>x.label+": ____ / "+x.max),6.5);}
   d.chars.forEach((v,i)=>{h+=oshMid(152,271+i*24,v,11,19);});
   d.attrs.forEach((v,i)=>{h+=oshMid(340,271+i*24,v,10,19);});
   d.std.forEach((v,i)=>{h+=oshText(162,471+i*12,24,v,8.5,"osh-num");});
@@ -167,7 +165,6 @@ function officialSheetPage1(d){
   else if(d.mpMax<=20)h+=oshRing(mpX2[d.mpMax-11],467.5);
   else if(d.mpMax<=30)h+=oshRing(mpX2[d.mpMax-21],479.5);
   else h+=oshText(500,493,40,"Max "+d.mpMax,7);
-  if(d.mpUsed)h+=oshText(542,493,24,d.mpUsed,8.5,"osh-num");
   d.passions.slice(0,6).forEach((p,i)=>{const y=687+i*12;h+=oshText(407,y,128,p.label,7.5)+oshText(542,y,24,p.pct,8.5,"osh-num");});
   h+=oshMore(407,759,d.passions.length-6);
   return h;
@@ -177,9 +174,8 @@ function officialSheetPage2(d){
   const magic=d.magic.slice(0,13);
   magic.forEach((m,i)=>{h+=oshText(30,46+i*16.1,342,m,7.5);});
   h+=oshMore(30,250,d.magic.length-13);
-  if(d.fatigue>=0)h+=oshMark(412,60+d.fatigue*20);
   if(d.creatureLocs){h+=oshBlock(30,456,150,30,d.creatureLocs,5.5);}
-  else d.hit.forEach((r,i)=>{if(!r)return;const y=296+i*24;h+=oshMid(135,y,r.max,11,19)+oshMid(171,y,r.cur,10,19);});
+  else d.hit.forEach((r,i)=>{if(!r)return;const y=296+i*24;h+=oshMid(135,y,r.max,11,19);});
   d.armour.forEach((a,i)=>{if(!a)return;const y=296+i*24;
     h+=oshText(217,y+6,96,a.name,7.5)+oshMid(333,y-2,a.ap,9,16)+oshText(352,y+6,24,a.enc,8,"osh-num");});
   if(d.armourEnc)h+=oshText(352,471,24,d.armourEnc,8.5,"osh-num");
@@ -194,12 +190,12 @@ function officialSheetPage2(d){
   d.melee.slice(0,7).forEach((w,i)=>{const y=627+i*12,[ap,hp]=oshApHp(w.apHp);
     h+=oshText(27,y,96,w.name,7.5)+oshText(128,y,48,w.dmg,7.5)+oshText(181,y,24,w.size,7.5)+oshText(209,y,24,w.reach,7.5)
      +oshText(237,y,88,w.traits,6.5)+oshText(329,y,140,w.effects,6.5)+oshText(475,y,24,ap,7.5,"osh-num")
-     +oshText(503,y,16,hp,7.5,"osh-num")+oshText(523,y,16,hp,7.5,"osh-num")+oshText(544,y,24,w.enc,7.5,"osh-num");});
+     +oshText(523,y,16,hp,7.5,"osh-num")+oshText(544,y,24,w.enc,7.5,"osh-num");});
   d.ranged.slice(0,3).forEach((w,i)=>{const y=723+i*12,[ap,hp]=oshApHp(w.apHp),r=String(w.range||"").split("/");
     h+=oshText(27,y,96,w.name,7.5)+oshText(128,y,48,w.dmg,7.5)+oshText(181,y,24,w.reach,7)+oshText(209,y,24,w.dmgMod,7)
      +oshText(237,y,18,r[0],6.5,"osh-num")+oshText(258,y,18,r[1],6.5,"osh-num")+oshText(279,y,18,r[2],6.5,"osh-num")
      +oshText(299,y,24,typeof w.load==="number"?w.load+" AP":"",7,"osh-num")+oshText(329,y,140,w.effects,6.5)
-     +oshText(475,y,24,ap,7.5,"osh-num")+oshText(503,y,16,hp,7.5,"osh-num")+oshText(523,y,16,hp,7.5,"osh-num")+oshText(544,y,24,w.enc,7.5,"osh-num");});
+     +oshText(475,y,24,ap,7.5,"osh-num")+oshText(523,y,16,hp,7.5,"osh-num")+oshText(544,y,24,w.enc,7.5,"osh-num");});
   h+=oshMore(27,770,d.melee.length-7+Math.max(0,d.ranged.length-3));
   return h;
 }
@@ -223,7 +219,7 @@ function officialSheetControls(){
     +'<button class="nav" onclick="printOfficialSheet(false)">Print sheet</button>'
     +'<button class="nav" onclick="printOfficialSheet(true)">Print blank sheet</button>'
     +'<a class="nav" href="'+OSHEET.blankPdf+'" download>Blank sheet (PDF)</a></div>'
-    +'<p class="note osheet-credit">Prints on the official Mythras character sheet (two A4 pages), filled in from this character. Sheet design and layout by Evelyn H., from the Mythras Character Creation Workbook; used with permission.</p>'
+    +'<p class="note osheet-credit">Prints on the official Mythras character sheet (two A4 pages), filled in from this character. Values that change at the table (experience rolls, current HP, MP used, devotional pool, Fatigue, weapon HP) are left blank for pencil. Sheet design and layout by Evelyn H., from the Mythras Character Creation Workbook; used with permission.</p>'
     +'<details class="osheet-preview"><summary>Preview the printed sheet</summary>'+officialSheetHtml(false)+'</details>';
 }
 function printOfficialSheet(blank){

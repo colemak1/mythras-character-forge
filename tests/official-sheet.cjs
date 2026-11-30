@@ -48,7 +48,22 @@ test('hit locations follow the printed order with Play Mode maximums',()=>{
  assert.equal(d.hit.length,7);
  assert.equal(d.hit[0].max,run('playMaxHP("Head")'));
  assert.equal(d.hit[3].max,run('playMaxHP("Chest")'));
- assert.equal(d.hit[0].cur,'','undamaged: current left for pencil');
+ assert.deepEqual(Object.keys(d.hit[0]),['max'],'current HP is left for pencil');
+});
+test('in-session values are left blank for pencil (AQ-8)',()=>{
+ setup();
+ run(`S.xp.pool=3;S.play.fatigue="Wearied";S.play.hp.Chest=1;S.play.magic=2;`);
+ const d=data();
+ assert(run('playCurHP("Chest")')<d.hit[3].max,'the character is wounded on screen');
+ for(const k of ['xpRolls','mpUsed','fatigue'])assert(!(k in d),k+' not printed');
+ assert(d.pools.every(p=>!('cur' in p)),'devotional pool current not printed');
+ assert.equal(d.mpMax,run('playMaxMagic()'),'the MP maximum is still ringed');
+ const h=run('officialSheetHtml(false)');
+ assert(!h.includes('osh-x'),'no Fatigue mark');
+ const html=run('officialSheetPage2(officialSheetData())');
+ const hpCells=(html.match(/>1<\/span>/g)||[]).length;
+ assert.equal(hpCells,0,'the Chest\'s current 1 HP is not written');
+ assert(run('officialSheetControls()').includes('left blank for pencil'));
 });
 test('weapons split into melee (shields included) and ranged; AP/HP split',()=>{
  setup();const d=data();
