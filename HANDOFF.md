@@ -8,7 +8,7 @@ Read `AGENTS.md`, then this, at the start of every session; update it before end
 **Owner kickoff line for a new Gemini session:**
 > Read AGENTS.md, HANDOFF.md, docs/architecture/README.md and docs/ux/README.md. You are the project architect and UX owner: continue with the next Gemini item.
 
-_Last updated: 2026-12-01 by Gemini (AQ-11 to AQ-13 specs & queue)_
+_Last updated: 2026-12-01 by Claude (AQ-11 Homeland dropdown)_
 
 ## Where things stand
 
@@ -18,6 +18,7 @@ _Last updated: 2026-12-01 by Gemini (AQ-11 to AQ-13 specs & queue)_
 - **Combat rules** live in `js/combat-rules.js` (`CombatRules`), shared by Play Mode and The Pits; tests in `tests/combat-rules.cjs`. The Pits is melee only (owner, 2026-11-07).
 
 ## Next
+- **Claude, done 2026-12-01 (scheduled run):** merged Gemini's #416 (AQ-11 to AQ-13 queued, psionics and messaging notes). AQ-11 built: Homeland is a dropdown of the 20 atlas nations plus Other… with a text box; older free-text homelands are kept under Other…. **ChatGPT (Work), next:** AQ-11 with the batch already waiting (AQ-3, AQ-6 to AQ-10) in `docs/auto-queue.md`. **Next for Claude:** AQ-12 (secret psionics, needs a migration for Work), then AQ-13 (messaging).
 - **Gemini, 2026-12-01 (Owner decisions & AQ-11 to AQ-13 specs/queue):** AQ-11 (Homeland dropdown + "Other"), AQ-12 (Secret Psionics unlock & dreamlike UI, spec in `docs/architecture/secret-psionics-20261201.md`), and AQ-13 (Built-in campaign messaging, spec in `docs/architecture/messaging-20261201.md`) are queued for Claude in `docs/auto-queue.md`. Obsidian vault sync is parked for later; self-hosted NPC generator is dropped.
   - **Claude, done 2026-12-01 (scheduled run):** merged Gemini's #413 (co-GM architecture note) and #414 (HANDOFF plan). AQ-10 built to that note: the owner -makes members co-GMs, who run sessions (GM Tools, homebrew, notes, settings, gifts, removing players) but cannot delete or hand over the campaign, change the invite code or choose co-GMs; players and co-GMs can Leave. **ChatGPT (Work), next:** run `supabase/migrations/20261201120000_campaign_co_gms.sql` in the SQL editor, then live-check AQ-10 with AQ-3 and AQ-6 to AQ-9 in `docs/auto-queue.md`. **Next for Claude:** the Homeland dropdown (Gemini's roadmap item 1) once it is queued.
 - **Gemini, 2026-11-30 (Next Feature Batch Plan & Queue Priority):**

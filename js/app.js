@@ -64,6 +64,14 @@ window.APP={
    S.step=i;render();window.scrollTo(0,0);},
  override(step,v){S.overrides[step]=v;render();},
  set(obj,f,v){S[obj][f]=v;renderLedger();saveAutosave();},
+ // Homeland dropdown (AQ-11): a nation, blank, or "Other" with a text box.
+ setHomeland(v){
+   if(v==="__other"){HOMELAND_OTHER_FOR=S.concept;if(homelandNation(S.concept.homeland))S.concept.homeland="";}
+   else{HOMELAND_OTHER_FOR=null;S.concept.homeland=homelandNation(v)||"";}
+   saveAutosave();render();},
+ setHomelandOther(v){
+   const t=String(v||"").trim();HOMELAND_OTHER_FOR=S.concept;
+   S.concept.homeland=homelandNation(t)||t;saveAutosave();render();},
  async setPortrait(input){
    const file=input.files&&input.files[0];if(!file)return;
    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){showError("Choose a JPEG, PNG, or WebP image under 5 MB.");input.value="";return;}

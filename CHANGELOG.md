@@ -5,6 +5,17 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Character creation: Homeland dropdown (AQ-11)
+
+`docs/auto-queue.md` AQ-11 (owner, 2026-12-01). On the Concept step, **Homeland** is now a dropdown of the 20
+Sit'ota nations (the same list as the World Guide atlas, `assets/atlas/atlas-data.json`) plus **Other…**, which shows a
+text box for a homeland outside the list. The saved value is still the plain text `S.concept.homeland`, so Play Mode,
+the printed sheet and Markdown export show it as before. A character saved earlier with a free-text homeland keeps it:
+the dropdown shows **Other…** with that text in the box. A nation name typed into the box (any case, straight or
+curly apostrophe) selects that nation. Test: `tests/homeland.cjs` (also checks the list matches the atlas data).
+
+---
+
 ## Campaign: co-GMs (AQ-10)
 
 Site idea 20261128-180837-9d93f42d, `docs/auto-queue.md` AQ-10, built to Gemini's architecture note
