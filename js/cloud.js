@@ -216,7 +216,22 @@ function inventoryBlock(){return VIEW_ONLY&&!VIEW_ONLY_IS_DM;}
 async function isDmOfCampaign(campaignId){
   if(!cloudActive()||!campaignId||!AUTH_USER)return false;
   const {data}=await sb.from("campaigns").select("dm_id").eq("id",campaignId).maybeSingle();
-  return !!(data&&data.dm_id===AUTH_USER.id);
+  if(data&&data.dm_id===AUTH_USER.id)return true;
+  return (await cloudMyRole(campaignId))==="co_gm"; // AQ-10: co-GMs send gifts too
+}
+// AQ-10 co-GMs (docs/architecture/co-gms-20261130.md). The owner GM is
+// campaigns.dm_id; a co-GM is a member whose role is "co_gm" and runs
+// sessions alongside them. Owner-only: delete, hand over, new invite code,
+// promoting or demoting co-GMs and removing a co-GM. Without an account you
+// run every campaign in this browser. camp.my_role is filled in when the
+// campaign is loaded (cloudFetchCampaigns, loadCampaignViewUnified,
+// withGmSessionState); the server checks every action again.
+function campIsOwner(camp){return !cloudActive()||!!(camp&&AUTH_USER&&camp.dm_id===AUTH_USER.id);}
+function campIsGm(camp){return campIsOwner(camp)||!!(camp&&camp.my_role==="co_gm");}
+async function cloudMyRole(campaignId){
+  if(!AUTH_USER||!campaignId)return null;
+  const {data,error}=await sb.from("campaign_members").select("role").eq("campaign_id",campaignId).eq("user_id",AUTH_USER.id).maybeSingle();
+  return error||!data?null:(data.role||null);
 }
 
 let AUTH_RECOVERY=false; // true once a password-recovery link has been clicked — shows the "set new password" form
@@ -281,7 +296,14 @@ async function ensureProfile(name){
 /* ---- Cloud CRUD (all async — see CAMP_CACHE/LIB_CACHE refresh pattern below) ---- */
 async function cloudFetchCampaigns(){
   const {data,error}=await sb.from("campaigns").select("*").order("created_at",{ascending:false});
-  return error?[]:data;
+  if(error)return [];
+  // AQ-10: my role in each, so the list can say "Co-GM".
+  if(AUTH_USER&&data&&data.length){
+    const mine=await sb.from("campaign_members").select("campaign_id,role").eq("user_id",AUTH_USER.id);
+    const rows=mine&&!mine.error&&Array.isArray(mine.data)?mine.data:[];
+    for(const c of data){const m=rows.find(r=>r.campaign_id===c.id);c.my_role=m?m.role:null;}
+  }
+  return data;
 }
 async function cloudCreateCampaign(name,rules){
   const fields={name,notes:"",dm_id:AUTH_USER.id,invite_code:genId().toUpperCase()};
@@ -351,6 +373,20 @@ async function cloudTransferCampaign(campaignId,userId){
   const {error}=await sb.rpc("dm_transfer_campaign",{p_campaign:campaignId,p_user:userId});
   if(error)throw error;
 }
+// AQ-10: the owner makes a member a co-GM ("co_gm") or a player again.
+async function cloudSetMemberRole(campaignId,userId,role){
+  const {error}=await sb.rpc("dm_set_member_role",{p_campaign:campaignId,p_user:userId,p_role:role});
+  if(error)throw error;
+}
+// AQ-10: a player or co-GM leaves. Their characters here are unassigned
+// first (they stay theirs), then their membership row goes.
+async function cloudLeaveCampaign(campaignId){
+  if(!AUTH_USER)throw new Error("Sign in first");
+  const un=await sb.from("characters").update({campaign_id:null}).eq("campaign_id",campaignId).eq("owner_id",AUTH_USER.id);
+  if(un&&un.error)throw un.error;
+  const {error}=await sb.from("campaign_members").delete().eq("campaign_id",campaignId).eq("user_id",AUTH_USER.id);
+  if(error)throw error;
+}
 // Only a function the API can't find means the server update is missing.
 // Anything else (a table or column an older trigger can't find, a refusal)
 // is shown as the server said it, so it can be diagnosed (live batch #213).
@@ -371,7 +407,7 @@ async function buildCampaignBackup(campaignId){
     if(error)throw error;
     if(!data)throw new Error("Campaign not found");
     campaign=Object.assign({},data);delete campaign.session_state;
-    if(AUTH_USER&&data.dm_id===AUTH_USER.id){
+    if(AUTH_USER&&(data.dm_id===AUTH_USER.id||(await cloudMyRole(campaignId))==="co_gm")){
       try{gmState=await fetchGmSessionState(campaignId);}catch(e){gmState=null;}
     }
     members=(await cloudFetchMembers(campaignId)).map(m=>({user_id:m.userId,name:m.name,role:m.role,joined_at:m.joinedAt}));
@@ -840,7 +876,9 @@ async function loadCampaignViewUnified(id){
       cloudFetchCharacters({campaignId:id}),
       cloudFetchCharacters({mine:true})
     ]);
-    CAMPAIGN_VIEW={campaign:await withGmSessionState(campRes.data||null),members,chars,unassigned:mine.filter(c=>!c.campaign_id)};
+    const campRow=campRes.data||null,me=members.find(m=>AUTH_USER&&m.userId===AUTH_USER.id);
+    if(campRow)campRow.my_role=me?me.role:null;
+    CAMPAIGN_VIEW={campaign:await withGmSessionState(campRow),members,chars,unassigned:mine.filter(c=>!c.campaign_id)};
   }else{
     const campaign=normalizeLocalCampaign(getCampaignLocal(id));
     // Always an object, even when campaign itself is null (id not found) --
@@ -880,11 +918,13 @@ async function fetchGmSessionState(campaignId){
   if(error)throw error;
   return data?data.session_state:null;
 }
-// Only the campaign's GM ever asks for its session state. Anyone else gets
-// the campaign row without the column, whatever it holds.
+// Only the campaign's GM or a co-GM ever asks for its session state. Anyone
+// else gets the campaign row without the column, whatever it holds.
 async function withGmSessionState(camp){
   if(!camp)return camp;
-  if(!AUTH_USER||camp.dm_id!==AUTH_USER.id){camp.session_state=null;return camp;}
+  if(!AUTH_USER){camp.session_state=null;return camp;}
+  if(camp.dm_id!==AUTH_USER.id&&camp.my_role===undefined)camp.my_role=await cloudMyRole(camp.id);
+  if(camp.dm_id!==AUTH_USER.id&&camp.my_role!=="co_gm"){camp.session_state=null;return camp;}
   camp.session_state=await fetchGmSessionState(camp.id);
   return camp;
 }
@@ -1491,9 +1531,9 @@ function campaignsHTML(){
   // One card per campaign, with "Join with a code" beside them (desktop) or
   // below (phone). Owner menu redesign, 2026-11-07.
   const cards=camps.map(c=>{
-    const gm=!cloudActive()||c.dm_id===(AUTH_USER&&AUTH_USER.id),id=jsq(c.id);
-    return '<article class="st-camp"><div class="st-camp-head"><h3>'+esc(c.name||"Untitled Campaign")+'</h3><span class="st-role'+(gm?' st-role-gm':'')+'">'+(gm?'GM':'Player')+'</span></div>'
-      +'<p class="st-camp-meta">'+(gm?'You run this table':'You play at this table')+(campaignSessionOf(c)?' · session '+campaignSessionOf(c):'')+' · started '+esc(new Date(c.created_at).toLocaleDateString())+'</p>'
+    const owner=campIsOwner(c),gm=campIsGm(c),id=jsq(c.id);
+    return '<article class="st-camp"><div class="st-camp-head"><h3>'+esc(c.name||"Untitled Campaign")+'</h3><span class="st-role'+(gm?' st-role-gm':'')+'">'+(owner?'GM':gm?'Co-GM':'Player')+'</span></div>'
+      +'<p class="st-camp-meta">'+(owner?'You run this table':gm?'You help run this table':'You play at this table')+(campaignSessionOf(c)?' · session '+campaignSessionOf(c):'')+' · started '+esc(new Date(c.created_at).toLocaleDateString())+'</p>'
       +'<div class="st-camp-actions"><button type="button" class="st-btn st-btn-primary st-btn-sm" onclick="APP.openCampaign(\''+id+'\')">Open</button>'
       +'<button type="button" class="st-btn st-btn-sm" onclick="APP.toBoard(\''+id+'\')">Party board</button></div></article>';
   }).join('');
@@ -1684,11 +1724,12 @@ function campaignDetailHTML(){
   const {campaign:camp,members,chars,unassigned}=CAMPAIGN_VIEW;
   if(!camp)return '<div class="menuwrap"><p class="warn">Campaign not found.</p><p><button class="nav" onclick="APP.toCampaigns()">&#8592; Campaigns</button></p></div>';
   const cloud=cloudActive(),me=AUTH_USER&&AUTH_USER.id;
-  const isDM=!cloud||camp.dm_id===me;
+  // AQ-10: isDM is owner or co-GM (runs the session); isOwner is the owner.
+  const isOwner=campIsOwner(camp),isDM=campIsGm(camp);
   const rules=normalizedCampaignRules(camp.rules_settings);
   let h='<div class="menuwrap st-page st-cm">';
   h+='<button type="button" class="st-cm-back" onclick="APP.toCampaigns()">'+campIcon('back')+'Campaigns</button>';
-  h+='<header class="st-pagehead st-cm-head"><div class="st-pagehead-text"><p class="st-eyebrow">Campaign &middot; '+(isDM?'You are the GM':'Player view')+'</p>'
+  h+='<header class="st-pagehead st-cm-head"><div class="st-pagehead-text"><p class="st-eyebrow">Campaign &middot; '+(isOwner?'You are the GM':isDM?'You are a co-GM':'Player view')+'</p>'
    +'<h1>'+esc(camp.name)+'</h1>'+campRuleChips(rules)+campSessionHTML(camp,isDM)+'</div>'
    +'<div class="st-pageaction">'+(isDM?'<button type="button" class="st-btn" onclick="APP.editCampaignRules()">Rules &amp; books</button>':'')
    +'<button type="button" class="st-btn st-btn-primary" onclick="APP.toBoard(\''+jsq(camp.id)+'\')">Live Party Board &rarr;</button></div></header>';
@@ -1735,38 +1776,51 @@ function campaignDetailHTML(){
     h+='<section class="st-cm-panel" aria-labelledby="cmInvite"><h2 id="cmInvite">Invite players</h2><p class="st-cm-fine">Share the code or the link. Anyone with it can join.</p>'
      +'<div class="st-cm-code"><code>'+esc(camp.invite_code)+'</code><button type="button" class="st-btn st-btn-sm" onclick="APP.copyInviteLink(\''+jsq(camp.invite_code)+'\',this)">'+campIcon('copy')+'Copy</button></div>'
      +'<div class="st-cm-row"><button type="button" class="st-btn st-btn-primary" onclick="APP.copyInviteLink(\''+jsq(camp.invite_code)+'\',this)">Copy invite link</button>'
-     +(isDM?'<button type="button" class="st-btn" aria-expanded="false" aria-controls="cmNewCode" onclick="campToggleNewCode(this)">New code</button>':'')+'</div>'
-     +(isDM?'<div class="st-cm-confirm" id="cmNewCode" hidden><p>Replace the code? The old code and link stop working. Players already in the campaign stay.</p>'
+     +(isOwner?'<button type="button" class="st-btn" aria-expanded="false" aria-controls="cmNewCode" onclick="campToggleNewCode(this)">New code</button>':'')+'</div>'
+     +(isOwner?'<div class="st-cm-confirm" id="cmNewCode" hidden><p>Replace the code? The old code and link stop working. Players already in the campaign stay.</p>'
        +'<div class="st-cm-row"><button type="button" class="st-btn st-btn-sm st-btn-danger" onclick="stConfirmNext();APP.rotateInvite()">Replace code</button>'
        +'<button type="button" class="st-btn st-btn-sm" onclick="campToggleNewCode(document.querySelector(\'[aria-controls=cmNewCode]\'))">Keep it</button></div></div>':'')
      +'</section>';
   }
   if(members.length){
-    // D-S4: the GM can remove a player or hand the GM role to them.
+    // D-S4: the GM can remove a player or hand the GM role to them. AQ-10:
+    // the owner also makes co-GMs; a co-GM can remove players only.
+    const roleTag=r=>r==="dm"?'GM':r==="co_gm"?'Co-GM':'Player';
     h+='<section class="st-cm-panel" aria-labelledby="cmMembers"><h2 id="cmMembers">Members <small>'+members.length+'</small></h2><ul class="st-cm-members">'
      +members.map(m=>{
-       const other=cloud&&isDM&&m.userId&&m.userId!==me&&m.role!=="dm";
+       const other=cloud&&m.userId&&m.userId!==me&&m.role!=="dm";
+       const uid=jsq(m.userId);let acts='';
+       if(other&&isOwner){
+        acts='<button type="button" class="st-btn st-btn-sm" onclick="if(stTwoTap(this,\'Confirm\'))APP.transferGm(\''+uid+'\')">Make GM</button>'
+         +(m.role==="co_gm"?'<button type="button" class="st-btn st-btn-sm" onclick="APP.setMemberRole(\''+uid+'\',\'player\')">Make player</button>'
+           :'<button type="button" class="st-btn st-btn-sm" onclick="APP.setMemberRole(\''+uid+'\',\'co_gm\')">Make co-GM</button>')
+         +'<button type="button" class="st-btn st-btn-sm st-btn-danger" onclick="if(stTwoTap(this,\'Sure?\'))APP.removeMember(\''+uid+'\')">Remove</button>';
+       }else if(other&&isDM&&m.role==="player"){
+        acts='<button type="button" class="st-btn st-btn-sm st-btn-danger" onclick="if(stTwoTap(this,\'Sure?\'))APP.removeMember(\''+uid+'\')">Remove</button>';
+       }else if(cloud&&m.userId===me&&!isOwner){
+        acts='<button type="button" class="st-btn st-btn-sm st-btn-danger" onclick="if(stTwoTap(this,\'Sure?\'))APP.leaveCampaign()">Leave</button>';
+       }
        const n=chars.filter(c=>c.owner_id===m.userId).length;
        return '<li class="st-cm-mem"><span class="st-cm-av" aria-hidden="true">'+esc(campInitial(m.name))+'</span>'
         +'<span class="st-cm-mem-n"><b>'+esc(m.name)+(m.userId===me?' <span class="st-cm-dim">(you)</span>':'')+'</b><span>'+n+(n===1?' character':' characters')+'</span></span>'
-        +'<span class="st-tag'+(m.role==="dm"?' st-tag-gm':'')+'">'+(m.role==="dm"?'GM':'Player')+'</span>'
-        +(other?'<span class="st-cm-acts"><button type="button" class="st-btn st-btn-sm" onclick="if(stTwoTap(this,\'Confirm\'))APP.transferGm(\''+jsq(m.userId)+'\')">Make GM</button>'
-          +'<button type="button" class="st-btn st-btn-sm st-btn-danger" onclick="if(stTwoTap(this,\'Sure?\'))APP.removeMember(\''+jsq(m.userId)+'\')">Remove</button></span>':'')
+        +'<span class="st-tag'+(m.role==="dm"||m.role==="co_gm"?' st-tag-gm':'')+'">'+roleTag(m.role)+'</span>'
+        +(acts?'<span class="st-cm-acts">'+acts+'</span>':'')
         +'</li>';
      }).join('')+'</ul>'
-     +(cloud&&isDM&&members.length>1?'<p class="st-cm-fine">Removing a player unassigns their characters here; the characters stay theirs. Making someone GM hands them the campaign, its tracker and notes; you stay on as a player.</p>':'')
+     +(cloud&&isOwner&&members.length>1?'<p class="st-cm-fine">A co-GM helps run sessions: GM tools, homebrew, notes, gifts and removing players. Only you delete or hand over the campaign, change the invite code or choose co-GMs. Removing someone unassigns their characters here; the characters stay theirs. Making someone GM hands them the campaign; you stay on as a player.</p>':'')
+     +(cloud&&!isOwner&&members.length>1?'<p class="st-cm-fine">Leaving unassigns your characters here; they stay in your library. You can rejoin with the invite code.</p>':'')
      +'</section>';
   }
   if(isDM){
     h+='<details class="st-cm-panel st-cm-tools"><summary><h2>GM tools</h2>'+campIcon('chev')+'</summary><div class="st-cm-tools-in">'
      +'<label class="st-cm-label" for="cmName">Campaign name</label><input id="cmName" type="text" value="'+esc(camp.name)+'" onchange="APP.campField(\'name\',this.value)">'
      +'<button type="button" class="st-btn" onclick="APP.downloadCampaignBackup()">Download campaign backup</button>'
-     +'<p class="st-cm-fine">One file with the campaign, members, characters and homebrew, for safekeeping. Campaign page <p class="st-cm-fine">One file with the campaign, members, characters and homebrew, for safekeeping.</p>gt; Restore from backup turns it into a new campaign.</p>'
+     +'<p class="st-cm-fine">One file with the campaign, members, characters and homebrew, for safekeeping. Campaign page &gt; Restore from backup turns it into a new campaign.</p>'
      +'<p class="st-cm-fine">Created '+esc(new Date(camp.created_at).toLocaleString())+'</p>'
-     +'<div class="st-cm-danger"><button type="button" class="st-btn st-btn-danger" aria-expanded="false" aria-controls="cmDelete" onclick="campToggleDelete(this)">Delete campaign&hellip;</button>'
+     +(isOwner?'<div class="st-cm-danger"><button type="button" class="st-btn st-btn-danger" aria-expanded="false" aria-controls="cmDelete" onclick="campToggleDelete(this)">Delete campaign&hellip;</button>'
      +'<div class="st-cm-confirm" id="cmDelete" hidden><p>Linked characters stay, just unassigned. Type <b>'+esc(camp.name)+'</b> to confirm.</p>'
      +'<label class="st-sr" for="cmDeleteName">Campaign name</label><input id="cmDeleteName" type="text" autocomplete="off" oninput="campDeleteCheck(this)">'
-     +'<div class="st-cm-row"><button type="button" class="st-btn st-btn-sm st-btn-dangerfill" id="cmDeleteGo" disabled onclick="stConfirmNext();APP.deleteCampaign()">Delete forever</button></div></div></div>'
+     +'<div class="st-cm-row"><button type="button" class="st-btn st-btn-sm st-btn-dangerfill" id="cmDeleteGo" disabled onclick="stConfirmNext();APP.deleteCampaign()">Delete forever</button></div></div></div>':'')
      +'</div></details>';
   }else{
     h+='<p class="st-cm-fine">Created '+esc(new Date(camp.created_at).toLocaleString())+'</p>';
@@ -1967,7 +2021,7 @@ function boardHTML(){
   // GM Tools (initiative/NPCs/session notes) are DM-only -- same isDM check
   // campaignDetailHTML() uses. Local-only mode has no multiplayer concept,
   // so whoever's driving the browser counts as the DM there.
-  const isDM=!cloudActive()||!!(camp&&camp.dm_id===(AUTH_USER&&AUTH_USER.id));
+  const isDM=!!camp&&campIsGm(camp); // AQ-10: co-GMs too
   let h='<div class="menuwrap pb-wrap">';
   h+='<p><button class="nav" onclick="APP.openCampaign(\''+(CURRENT_CAMPAIGN_ID||"")+'\')">&#8592; '+(camp?esc(camp.name):"Campaign")+'</button> '
    +'<button class="nav" onclick="APP.refreshBoard()">Refresh</button>'

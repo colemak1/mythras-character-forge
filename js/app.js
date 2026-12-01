@@ -1914,12 +1914,12 @@ window.APP={
    if(!AUTH_USER&&!MOCK_AUTH){CAMP_MSG="Sign in first — campaigns need an account.";MENU_MSG=CAMP_MSG;render();return;}
    CAMPAIGN_SETUP_EDIT=false;CAMPAIGN_SETUP_DRAFT=null;CAMP_MSG=null;APPVIEW="campaign-setup";render();window.scrollTo(0,0);},
  editCampaignRules(){
-   const camp=CAMPAIGN_VIEW?.campaign;if(!camp||(cloudActive()&&camp.dm_id!==AUTH_USER?.id))return;
+   const camp=CAMPAIGN_VIEW?.campaign;if(!camp||!campIsGm(camp))return;
    CAMPAIGN_SETUP_EDIT=true;CAMPAIGN_SETUP_DRAFT=null;CAMP_MSG=null;APPVIEW="campaign-setup";render();window.scrollTo(0,0);},
  async saveCampaignSetup(){
    if(CAMPAIGN_SETUP_BUSY)return;
    const camp=CAMPAIGN_SETUP_EDIT?CAMPAIGN_VIEW?.campaign:null;
-   if(CAMPAIGN_SETUP_EDIT&&(!camp||(cloudActive()&&camp.dm_id!==AUTH_USER?.id))){CAMP_MSG="Only the GM can change campaign settings.";render();return;}
+   if(CAMPAIGN_SETUP_EDIT&&(!camp||!campIsGm(camp))){CAMP_MSG="Only the GM can change campaign settings.";render();return;}
    const name=camp?.name||String(document.getElementById("setupCampaignName")?.value||"").trim();
    const choice=document.getElementById("setupImprovement")?.value;
    const selected=Array.from(document.querySelectorAll('input[name="setupBook"]:checked')).map(el=>el.value);
@@ -1952,7 +1952,7 @@ window.APP={
  // Home page quote and next session (GM only, owner 2026-11-09).
  async saveCampaignHome(){
    const camp=CAMPAIGN_VIEW&&CAMPAIGN_VIEW.campaign;if(!camp)return;
-   if(cloudActive()&&camp.dm_id!==AUTH_USER?.id){CAMP_MSG="Only the GM can change the Home page.";render();return;}
+   if(!campIsGm(camp)){CAMP_MSG="Only the GM can change the Home page.";render();return;}
    const val=id=>String(document.getElementById(id)?.value||"");
    const home={quote:val("cmHomeQuote"),cite:val("cmHomeCite"),nextTitle:val("cmHomeNextTitle"),nextDate:val("cmHomeNextDate"),nextWhere:val("cmHomeNextWhere"),
      session:campaignSessionOf(camp)}; // AQ-9: the Home form doesn't edit the session number, so keep it
@@ -1968,7 +1968,7 @@ window.APP={
  // with the Home settings; shown on the campaign page, list, board and Home.
  async stepCampaignSession(delta){
    const camp=CAMPAIGN_VIEW&&CAMPAIGN_VIEW.campaign;if(!camp)return;
-   if(cloudActive()&&camp.dm_id!==AUTH_USER?.id){CAMP_MSG="Only the GM can change the session number.";render();return;}
+   if(!campIsGm(camp)){CAMP_MSG="Only the GM can change the session number.";render();return;}
    const n=Math.max(0,Math.min(CAMPAIGN_SESSION_MAX,campaignSessionOf(camp)+(delta<0?-1:1)));
    const before=camp.rules_settings;
    const next=campaignSettingsWith(before,{home:Object.assign({},campaignHomeOf(camp)||{},{session:n})});
@@ -2031,6 +2031,18 @@ window.APP={
    if(!stTakeConfirmed()&&!confirm("Make "+name+" the GM of \""+camp.name+"\"? They get the campaign settings, Combat Tracker and GM notes. You stay as a player and can't undo this yourself."))return;
    cloudTransferCampaign(camp.id,userId).then(()=>{CAMP_MSG=name+" is now the GM.";CAMP_CACHE=null;return loadCampaignViewUnified(camp.id);})
      .catch(e=>{CAMP_MSG="Could not hand over the campaign: "+campaignActionError(e);render();});},
+ // AQ-10: the owner makes a member a co-GM or a player again.
+ setMemberRole(userId,role){
+   const camp=CAMPAIGN_VIEW&&CAMPAIGN_VIEW.campaign;if(!camp||!campIsOwner(camp))return;
+   const m=(CAMPAIGN_VIEW.members||[]).find(x=>x.userId===userId);const name=m?m.name:"This member";
+   cloudSetMemberRole(camp.id,userId,role).then(()=>{CAMP_MSG=name+(role==="co_gm"?" is now a co-GM.":" is now a player.");return loadCampaignViewUnified(camp.id);})
+     .catch(e=>{CAMP_MSG="Could not change the role: "+campaignActionError(e);render();});},
+ // AQ-10: a player or co-GM leaves; their characters here are unassigned.
+ leaveCampaign(){
+   const camp=CAMPAIGN_VIEW&&CAMPAIGN_VIEW.campaign;if(!camp||campIsOwner(camp))return;
+   if(!stTakeConfirmed()&&!confirm("Leave \""+camp.name+"\"? Your characters here are unassigned but stay in your library. You can rejoin with the invite code."))return;
+   cloudLeaveCampaign(camp.id).then(()=>{CAMP_MSG="You left "+camp.name+".";APPVIEW="campaigns";CAMP_CACHE=null;CAMPAIGN_VIEW=null;render();loadCampaignsUnified();})
+     .catch(e=>{CAMP_MSG="Could not leave the campaign: "+campaignActionError(e);render();});},
  // D-S4: the whole campaign as one backup file.
  downloadCampaignBackup(){
    const camp=CAMPAIGN_VIEW&&CAMPAIGN_VIEW.campaign;if(!camp)return;

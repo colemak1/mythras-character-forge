@@ -5,6 +5,23 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Campaign: co-GMs (AQ-10)
+
+Site idea 20261128-180837-9d93f42d, `docs/auto-queue.md` AQ-10, built to Gemini's architecture note
+`docs/architecture/co-gms-20261130.md`. The campaign owner can make any member a **co-GM** (Members panel: **Make
+co-GM** / **Make player**). A co-GM helps run sessions: the Party Board's GM Tools and Homebrew tabs, Table notes,
+Rules & books, the Home page and session number, the campaign name, the campaign backup, gifts and inventory edits in
+Play Mode, unassigning characters and removing players. Only the owner deletes or hands over the campaign, makes a new
+invite code, chooses co-GMs and removes a co-GM. Co-GMs show as "Co-GM" in the member list and on the campaign list
+("You help run this table"). Players and co-GMs get a **Leave** button: their characters there are unassigned and stay
+in their library. Also fixes the garbled "Campaign page > Restore from backup" line under GM tools.
+
+**Needs a database update before it works on the live site:** `supabase/migrations/20261201120000_campaign_co_gms.sql`
+(a `co_gm` member role, `private.is_campaign_gm`, a trigger so only the owner changes `dm_id` or `invite_code`, the
+owner-only `dm_set_member_role` RPC, and the GM policies and RPCs widened to co-GMs). Until it runs, **Make co-GM**
+reports that the server needs updating and nothing else changes. Tests: `tests/db/permissions.cjs` (10 co-GM cases on
+a real Postgres), `tests/campaign-co-gms.cjs` (new), `tests/campaign-continuity.cjs`.
+
 ## Campaign: session number (AQ-9)
 
 Site idea 20261128-181347-e04983c9, `docs/auto-queue.md` AQ-9: "track session number and have that be visible". The

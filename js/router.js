@@ -158,7 +158,7 @@ async function applyRoute(route,opts){
       if(route.campaignId){
         CURRENT_CAMPAIGN_ID=route.campaignId;CAMPAIGN_VIEW=null;await loadCampaignViewUnified(route.campaignId);
         const camp=CAMPAIGN_VIEW?.campaign;
-        if(!camp||(cloudActive()&&camp.dm_id!==AUTH_USER?.id)){redirectHome("Only the campaign GM can edit these settings.");return;}
+        if(!camp||!campIsGm(camp)){redirectHome("Only the campaign GM can edit these settings.");return;}
       }
       APPVIEW="campaign-setup";render();break;
     }
