@@ -416,9 +416,28 @@ function heightWeightCard(){
   }
   return h+'</div>';
 }
+/* Homeland (AQ-11): the 20 Sit'ota nations of assets/atlas/atlas-data.json
+   (tests/homeland.cjs keeps this list in step with it), or "Other" with a
+   text box. The saved value stays the plain string S.concept.homeland, so
+   Play Mode, the printed sheet and older characters read it unchanged; a
+   value that is not a nation shows under "Other". */
+const SITOTA_NATIONS=["Ba Riggelby", "Buffalo", "Desolice", "Eintritt", "Felindel", "Jazir", "Joda", "Katalli", "Khor", "Kioke", "Leefland", "L’zar", "Marett", "Menesha", "Satilan", "Telesco", "The Hix", "Valeshar", "Vish’ka", "Zhalin"];
+// "Other" chosen with nothing typed yet: remembered for this character only.
+let HOMELAND_OTHER_FOR=null;
+function homelandKey(v){return String(v||"").trim().replace(/[\u2018\u2019'`]/g,"'").toLowerCase();}
+function homelandNation(v){const k=homelandKey(v);return k?SITOTA_NATIONS.find(n=>homelandKey(n)===k)||"":"";}
+function homelandField(c){
+  const nation=homelandNation(c.homeland),other=!nation&&(!!String(c.homeland||"").trim()||HOMELAND_OTHER_FOR===c);
+  const sel=nation||(other?"__other":"");
+  return '<select id="homelandSelect" aria-label="Homeland" onchange="APP.setHomeland(this.value)">'
+   +'<option value=""'+(sel===""?" selected":"")+'>Choose a nation&hellip;</option>'
+   +SITOTA_NATIONS.map(n=>'<option value="'+esc(n)+'"'+(sel===n?" selected":"")+'>'+esc(n)+'</option>').join("")
+   +'<option value="__other"'+(sel==="__other"?" selected":"")+'>Other&hellip;</option></select>'
+   +(other?'<input type="text" id="homelandOther" class="homeland-other" aria-label="Other homeland" value="'+esc(c.homeland||"")+'" placeholder="e.g. a land beyond Sit\u2019ota" onchange="APP.setHomelandOther(this.value)">':"");
+}
 function stepConcept(){
   const c=S.concept;
-  return head("Concept","Who is this character? Keep it simple for now &mdash; the numbers come next, and everything here is free text.")
+  return head("Concept","Who is this character? Keep it simple for now &mdash; the numbers come next.")
   +modeCard()+archetypeCard()+speciesCard()
   +'<div class="card"><div class="grid2">'
   +fld("Character name",tIn("concept","name",c.name,"e.g. Anathaym"))
@@ -430,7 +449,7 @@ function stepConcept(){
   +(c.portrait?'<button type="button" class="chip" onclick="APP.clearPortrait()">Remove portrait</button>':'')+'</div>'
   +fld("Gender",tIn("concept","gender",c.gender,""))
   +fld("Age",'<div class="agemini">'+esc(S.age.years==null?"—":String(S.age.years))+' <span class="note">'+esc(ageBand().label)+' &mdash; set in the Age card below</span></div>')
-  +fld("Homeland",tIn("concept","homeland",c.homeland,"e.g. a region of Sit'ota"))
+  +fld("Homeland",homelandField(c))
   +fld("Handedness",'<select onchange="APP.set(\'concept\',\'handed\',this.value)">'+["Right","Left","Ambidextrous"].map(o=>'<option '+(c.handed===o?"selected":"")+'>'+o+'</option>').join("")+'</select>')
   +fld("Body frame",'<select onchange="APP.set(\'concept\',\'frame\',this.value)">'+["Lithe","Medium","Heavy"].map(o=>'<option '+(c.frame===o?"selected":"")+'>'+o+'</option>').join("")+'</select>')
   +'</div>'+fld("Concept notes",'<textarea rows="3" onchange="APP.set(\'concept\',\'notes\',this.value)">'+esc(c.notes)+'</textarea>')
