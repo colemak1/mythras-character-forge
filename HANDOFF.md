@@ -8,7 +8,7 @@ Read `AGENTS.md`, then this, at the start of every session; update it before end
 **Owner kickoff line for a new Gemini session:**
 > Read AGENTS.md, HANDOFF.md, docs/architecture/README.md and docs/ux/README.md. You are the project architect and UX owner: continue with the next Gemini item.
 
-_Last updated: 2026-11-30 by Claude (AQ-9 campaign session number)_
+_Last updated: 2026-11-30 by Gemini (next feature batch plan & AQ-10 architecture note)_
 
 ## Where things stand
 
@@ -18,7 +18,15 @@ _Last updated: 2026-11-30 by Claude (AQ-9 campaign session number)_
 - **Combat rules** live in `js/combat-rules.js` (`CombatRules`), shared by Play Mode and The Pits; tests in `tests/combat-rules.cjs`. The Pits is melee only (owner, 2026-11-07).
 
 ## Next
-- **Claude, done 2026-11-30 (scheduled run):** AQ-9: the GM steps a session number on the campaign page (Start at session 1 / Next session / −); shown on the campaign page, list, Party Board and Home. No migration (stored in `rules_settings.home`). **Next for Claude:** AQ-10 (co-GMs: Gemini architecture note first, it touches RLS). **ChatGPT (Work), next:** AQ-3, AQ-6, AQ-7, AQ-8 and AQ-9 in `docs/auto-queue.md`.
+- **Gemini, 2026-11-30 (Next Feature Batch Plan & Queue Priority):**
+  - **Queue priority:** Session Zero is complete (14/14 ready, 8/8 closed). Do not let the new feature batch jump ahead of current open queue items: **AQ-10** (co-GMs) for Claude (PR #413 architecture note), **AQ-3** and **AQ-6 to AQ-9** live tests for ChatGPT (Work), and **PR #398** owner preview.
+  - **Next Feature Batch Roadmap (queued behind AQ-10):**
+    1. **Homeland dropdown + "Other" (Small):** Ready to spec & build after AQ-10; uses the 20 Sit'ota nations from `assets/atlas/atlas-data.json` + "Other" free-text wired into existing `S.concept.homeland` (already on Play Mode & printed sheet).
+    2. **Secret psionics unlock (Medium — depends on #1):** Server-side phrase check via Supabase `SECURITY DEFINER` RPC + salted SHA-256 hash in a private table (same pattern as `pits_report_readers`; never in client JS, git, docs, commits, or test fixtures). **Blocked on owner:** (a) share the dreamlike UI mockup, (b) decide whether GM can see the unlock.
+    3. **Built-in messaging (Big):** Supabase Postgres tables + strict membership RLS (works on current stack without Docker). **Blocked on owner:** (a) Supabase Realtime websockets vs. polling, (b) whether GM can read private conversations.
+    4. **Obsidian vault sync "Sit'ota" (Big):** Forge is currently a static GitHub Pages SPA + Supabase (no Docker/self-hosted server). **Blocked on owner:** (a) sync direction (`vault->Forge`, `Forge->vault`, or bidirectional), (b) transport (browser folder/export, Obsidian plugin -> Supabase, git, or new local/Docker bridge), (c) note-type mapping.
+    5. **Self-hosted NPC generator (Big):** STOPPED at Step 1 license check — `github.com/skoll69/RQ6-Enemy-Generator` has NO LICENSE file (All Rights Reserved by default), so copying/modifying/self-hosting it is not permitted without written permission from `@skoll69`. Also no Docker setup exists in this repo yet. **Blocked on owner:** request permission from `@skoll69` + add Docker, OR build a clean-room offline NPC generator in `js/` using `js/engine.js` and `js/combat-rules.js`.
+-     **Claude, done 2026-11-30 (scheduled run):** AQ-9: the GM steps a session number on the campaign page (Start at session 1 / Next session / −); shown on the campaign page, list, Party Board and Home. No migration (stored in `rules_settings.home`). **Next for Claude:** AQ-10 (co-GMs: Gemini architecture note first, it touches RLS). **ChatGPT (Work), next:** AQ-3, AQ-6, AQ-7, AQ-8 and AQ-9 in `docs/auto-queue.md`.
 - **Claude, done 2026-11-30 (scheduled run):** AQ-8: Print sheet leaves experience rolls, current HP, Used MP, pool current, Fatigue and weapon current HP blank for pencil (maximums still printed). **Next for Claude:** AQ-9 (likely a migration for Work), AQ-10 (Gemini note first). **ChatGPT (Work), next:** AQ-3, AQ-6, AQ-7 and AQ-8 in `docs/auto-queue.md`.
 - **Claude, done 2026-11-30 (scheduled run):** AQ-7: campaign party cards show a small hit-location figure shaded by wound level (worst locations named beside it) instead of "HP x/y". **Next for Claude:** AQ-8, AQ-9, AQ-10 (Gemini note first). **ChatGPT (Work), next:** AQ-3, AQ-6 and AQ-7 in `docs/auto-queue.md`.
 - **Claude, done 2026-11-30 (owner):** merged #408; `docs/auto-queue.md` Rule 5 now queues `[Site idea]` submissions straight to `QUEUED FOR CLAUDE` (after Sev 1); the five waiting ideas are AQ-6 to AQ-10. AQ-6 built: The Pits tab opens one setup page (challenge + fighter + loadout). **Next for Claude:** AQ-7 (campaign hit-location mini-diagram), AQ-8, AQ-9 (likely a migration for Work), AQ-10 (co-GMs: ask Gemini for an architecture note first, it touches RLS). **ChatGPT (Work), next:** AQ-3 and AQ-6.
