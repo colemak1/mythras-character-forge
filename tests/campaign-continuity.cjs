@@ -182,7 +182,8 @@ await test('campaign manager (v0, 2026-11-09): party first, rule chips, and on-p
  run('rpcs=[];APP.removeMember("player")');await new Promise(r=>setTimeout(r,0));
  assert.equal(run('rpcs.length'),0,'without it, a cancelled confirm() still does nothing');
  run('confirm=()=>true;AUTH_USER={id:"player"};');h=run('campaignDetailHTML()');
- assert.match(h,/Player view/);assert.doesNotMatch(h,/Rules &amp; books|GM tools|cmNotesText|stTwoTap/);
+ assert.match(h,/Player view/);assert.doesNotMatch(h,/Rules &amp; books|GM tools|cmNotesText|removeMember|transferGm|setMemberRole/);
+ assert.match(h,/stTwoTap\(this,'Sure\?'\)\)APP\.leaveCampaign\(\)/,'AQ-10: a player can leave');
 });
 await test('live batch #213: only a missing function is called a missing update; other server errors are shown as they are',()=>{
  assert.match(run('campaignActionError({code:"PGRST202",message:"Could not find the function"})'),/November 2026 campaign update/);

@@ -140,6 +140,112 @@ await test('S8 step 10 (D-S4): only the GM hands over the campaign, to a member;
  assert.match(denied(await as('A','select rotate_campaign_invite($1)',[RED])),/Only the GM/);
  assert.equal(ok(await as('A',"update campaigns set name='Mine' where id=$1 returning id",[RED])).length,0,'the old GM can no longer edit the campaign');
 });
+// AQ-10 co-GMs (docs/architecture/co-gms-20261130.md), on a fresh campaign:
+// Green, owned by A; B becomes co-GM, C and E are players, D is an outsider.
+const GREEN='10000000-0000-4000-8000-000000000003',GC='20000000-0000-4000-8000-0000000000c3',GE='20000000-0000-4000-8000-0000000000e3',GA='20000000-0000-4000-8000-0000000000a3';
+await db.exec(`
+insert into campaigns(id,name,dm_id,invite_code) values ('${GREEN}','Green','${U.A}','GREENCODE');
+insert into campaign_members values ('${GREEN}','${U.A}','dm'),('${GREEN}','${U.B}','player'),('${GREEN}','${U.C}','player'),('${GREEN}','${U.E}','player');
+select set_config('request.jwt.claim.sub','${U.C}',false);
+insert into characters(id,owner_id,campaign_id,name,state) values ('${GC}','${U.C}','${GREEN}','Cass in Green','{"inventory":[],"hp":8}');
+select set_config('request.jwt.claim.sub','${U.E}',false);
+insert into characters(id,owner_id,campaign_id,name,state) values ('${GE}','${U.E}','${GREEN}','Esk in Green','{"inventory":[],"hp":9}');
+select set_config('request.jwt.claim.sub','${U.A}',false);
+insert into characters(id,owner_id,campaign_id,name,state) values ('${GA}','${U.A}','${GREEN}','Gail in Green','{"inventory":[],"hp":7}');
+select set_config('request.jwt.claim.sub','',false);
+insert into campaign_gm_state(campaign_id,session_state) values ('${GREEN}','{"sessionNotes":"green secret"}');`);
+const SETROLE='select dm_set_member_role($1,$2,$3)';
+const roleOf=async w=>(await db.query('select role from campaign_members where campaign_id=$1 and user_id=$2',[GREEN,U[w]])).rows[0]?.role;
+const gmPowers=async(w,expectOk)=>{
+ const chk=expectOk?ok:denied;
+ const s=await as(w,'select session_state from campaign_gm_state where campaign_id=$1',[GREEN]);
+ assert.equal(ok(s).length,expectOk?1:0,w+' GM state');
+ const ins=await as(w,"insert into campaign_custom_content(campaign_id,type,name,data) values ($1,'weapon','Probe','{}') returning id",[GREEN]);
+ chk(ins);
+ assert.equal(ok(await as(w,"update campaigns set notes='probe' where id=$1 returning id",[GREEN])).length,expectOk?1:0,w+' campaign update');
+ chk(await as(w,`select dm_update_character_inventory($1,'[]'::jsonb)`,[GA]));
+};
+await test('AQ-10 only the owner promotes and demotes; no other way to change a role',async()=>{
+ for(const w of ['B','C','D'])assert.match(denied(await as(w,SETROLE,[GREEN,U.B,'co_gm'])),/Only the campaign owner/);
+ assert.match(denied(await as('A',SETROLE,[GREEN,U.A,'player'])),/cannot change their own role/);
+ for(const r of ['dm','admin',null])assert.match(denied(await as('A',SETROLE,[GREEN,U.B,r])),/Invalid role/);
+ assert.match(denied(await as('A',SETROLE,[GREEN,U.D,'co_gm'])),/Member not found/);
+ for(const w of ['B','C'])assert.equal(ok(await as(w,"update campaign_members set role='co_gm' where campaign_id=$1 and user_id=$2 returning user_id",[GREEN,U[w]])).length,0,w);
+ assert.equal(await roleOf('B'),'player');
+ ok(await as('A',SETROLE,[GREEN,U.B,'co_gm']));
+ assert.equal(await roleOf('B'),'co_gm');
+});
+await test('AQ-10 a co-GM reads and writes GM notes; players and outsiders still cannot',async()=>{
+ assert.equal(ok(await as('B','select session_state->>$2 as n from campaign_gm_state where campaign_id=$1',[GREEN,'sessionNotes']))[0].n,'green secret');
+ assert.equal(ok(await as('B',`update campaign_gm_state set session_state='{"sessionNotes":"co-GM wrote"}' where campaign_id=$1 returning campaign_id`,[GREEN])).length,1);
+ for(const w of ['C','D'])assert.equal(ok(await as(w,'select * from campaign_gm_state where campaign_id=$1',[GREEN])).length,0,w);
+});
+await test('AQ-10 a co-GM adds, changes and deletes homebrew; a player only reads it',async()=>{
+ const id=ok(await as('B',"insert into campaign_custom_content(campaign_id,type,name,data) values ($1,'weapon','Lantern','{}') returning id",[GREEN]))[0].id;
+ assert.equal(ok(await as('B',"update campaign_custom_content set name='Old lantern' where id=$1 returning id",[id])).length,1);
+ assert.equal(ok(await as('C','select name from campaign_custom_content where id=$1',[id]))[0].name,'Old lantern');
+ denied(await as('C',"insert into campaign_custom_content(campaign_id,type,name,data) values ($1,'weapon','Mine','{}')",[GREEN]));
+ assert.equal(ok(await as('C',"update campaign_custom_content set name='x' where id=$1 returning id",[id])).length,0);
+ assert.equal(ok(await as('C','delete from campaign_custom_content where id=$1 returning id',[id])).length,0);
+ assert.equal(ok(await as('B','delete from campaign_custom_content where id=$1 returning id',[id])).length,1);
+});
+await test('AQ-10 a co-GM edits the campaign but cannot take it over or change the invite code',async()=>{
+ assert.equal(ok(await as('B',`update campaigns set notes='From the co-GM', rules_settings='{"home":{"session":2}}' where id=$1 returning id`,[GREEN])).length,1);
+ assert.match(denied(await as('B','update campaigns set dm_id=$2 where id=$1',[GREEN,U.B])),/Only the campaign owner/);
+ assert.match(denied(await as('B',"update campaigns set invite_code='HACKED' where id=$1",[GREEN])),/Only the campaign owner/);
+ const row=(await db.query('select dm_id,invite_code from campaigns where id=$1',[GREEN])).rows[0];
+ assert.deepEqual([row.dm_id,row.invite_code],[U.A,'GREENCODE']);
+ assert.equal(ok(await as('C',"update campaigns set notes='player' where id=$1 returning id",[GREEN])).length,0,'players still cannot');
+});
+await test('AQ-10 a co-GM sends gifts and unassigns characters through the RPCs only',async()=>{
+ const rev=(await db.query('select revision from characters where id=$1',[GE])).rows[0].revision;
+ assert.match(denied(await as('B',`select dm_update_character_inventory($1,'[]'::jsonb,$2::bigint)`,[GE,rev+5])),/conflict/);
+ assert.equal(Number(ok(await as('B',`select dm_update_character_inventory($1,'[{"name":"Gift"}]'::jsonb,$2::bigint) as r`,[GE,rev]))[0].r),rev+1);
+ assert.equal(ok(await as('B',`update characters set state='{}'::jsonb where id=$1 returning id`,[GE])).length,0);
+ assert.equal(ok(await as('B','delete from characters where id=$1 returning id',[GE])).length,0);
+ ok(await as('B','select dm_unassign_character($1)',[GE]));
+ assert.equal((await db.query('select campaign_id from characters where id=$1',[GE])).rows[0].campaign_id,null);
+ ok(await as('E','update characters set campaign_id=$1 where id=$2',[GREEN,GE]));
+});
+await test('AQ-10 owner-only actions stay owner-only for a co-GM',async()=>{
+ assert.equal(ok(await as('B','delete from campaigns where id=$1 returning id',[GREEN])).length,0);
+ assert.match(denied(await as('B','select rotate_campaign_invite($1)',[GREEN])),/Only the GM/);
+ assert.match(denied(await as('B','select dm_transfer_campaign($1,$2)',[GREEN,U.C])),/Only the GM/);
+ assert.match(denied(await as('B',SETROLE,[GREEN,U.C,'co_gm'])),/Only the campaign owner/);
+});
+await test('AQ-10 a co-GM removes players, never the owner or another co-GM',async()=>{
+ ok(await as('A',SETROLE,[GREEN,U.E,'co_gm']));
+ assert.match(denied(await as('B','select dm_remove_member($1,$2)',[GREEN,U.A])),/Only the campaign owner can remove a GM/);
+ assert.match(denied(await as('B','select dm_remove_member($1,$2)',[GREEN,U.E])),/Only the campaign owner can remove a GM/);
+ assert.equal(ok(await as('B','delete from campaign_members where campaign_id=$1 and user_id=$2 returning user_id',[GREEN,U.C])).length,0);
+ ok(await as('B','select dm_remove_member($1,$2)',[GREEN,U.C]));
+ assert.equal(await roleOf('C'),undefined);
+ assert.equal((await db.query('select campaign_id from characters where id=$1',[GC])).rows[0].campaign_id,null,'unassigned, still theirs');
+ ok(await as('A','select dm_remove_member($1,$2)',[GREEN,U.E]));
+ assert.equal(await roleOf('E'),undefined,'the owner removes a co-GM');
+});
+await test('AQ-10 demoting a co-GM takes the GM powers away at once',async()=>{
+ await gmPowers('B',true);
+ ok(await as('A',SETROLE,[GREEN,U.B,'player']));
+ await gmPowers('B',false);
+ assert.match(denied(await as('B','select dm_unassign_character($1)',[GA])),/not the DM/);
+});
+await test('AQ-10 a co-GM can leave, and loses the GM powers when they do',async()=>{
+ ok(await as('A',SETROLE,[GREEN,U.B,'co_gm']));
+ assert.equal(ok(await as('B','delete from campaign_members where campaign_id=$1 and user_id=$2 returning user_id',[GREEN,U.B])).length,1);
+ assert.equal(ok(await as('B','select * from campaign_gm_state where campaign_id=$1',[GREEN])).length,0);
+ denied(await as('B',"insert into campaign_custom_content(campaign_id,type,name,data) values ($1,'weapon','x','{}')",[GREEN]));
+ assert.match(denied(await as('B','select dm_remove_member($1,$2)',[GREEN,U.A])),/Only the GM/);
+});
+await test('AQ-10 the owner can hand the campaign to a co-GM',async()=>{
+ await db.exec(`insert into campaign_members values ('${GREEN}','${U.B}','player')`);
+ ok(await as('A',SETROLE,[GREEN,U.B,'co_gm']));
+ ok(await as('A','select dm_transfer_campaign($1,$2)',[GREEN,U.B]));
+ assert.equal((await db.query('select dm_id from campaigns where id=$1',[GREEN])).rows[0].dm_id,U.B);
+ assert.equal(await roleOf('B'),'dm');assert.equal(await roleOf('A'),'player');
+ assert.match(denied(await as('A',SETROLE,[GREEN,U.B,'player'])),/Only the campaign owner/);
+ ok(await as('B','select rotate_campaign_invite($1)',[GREEN]));
+});
 // Site admin and site-wide Home settings (owner, 2026-11-10). E is made an admin.
 await db.exec(`insert into site_admins(user_id) values ('${U.E}')`);
 await test('Site settings: everyone, signed out too, reads the Home row',async()=>{
