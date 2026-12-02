@@ -1732,6 +1732,7 @@ function campaignDetailHTML(){
   h+='<header class="st-pagehead st-cm-head"><div class="st-pagehead-text"><p class="st-eyebrow">Campaign &middot; '+(isOwner?'You are the GM':isDM?'You are a co-GM':'Player view')+'</p>'
    +'<h1>'+esc(camp.name)+'</h1>'+campRuleChips(rules)+campSessionHTML(camp,isDM)+'</div>'
    +'<div class="st-pageaction">'+(isDM?'<button type="button" class="st-btn" onclick="APP.editCampaignRules()">Rules &amp; books</button>':'')
+   +(cloud&&typeof msgHeadButtonHTML==="function"?msgHeadButtonHTML():'')
    +'<button type="button" class="st-btn st-btn-primary" onclick="APP.toBoard(\''+jsq(camp.id)+'\')">Live Party Board &rarr;</button></div></header>';
   if(CAMP_MSG)h+='<p class="st-cm-msg" role="status">'+esc(CAMP_MSG)+'</p>';
   h+='<div class="st-cm-grid"><div class="st-cm-main">';
@@ -1771,6 +1772,8 @@ function campaignDetailHTML(){
   h+='</div>';
   // Side column
   h+='<aside class="st-cm-side">';
+  // AQ-13: campaign messages (js/messages.js), signed in only.
+  if(cloud&&typeof msgPanelHTML==="function")h+=msgPanelHTML();
   if(cloud&&camp.invite_code){
     // D-S1: members still see the code; only the GM can replace it.
     h+='<section class="st-cm-panel" aria-labelledby="cmInvite"><h2 id="cmInvite">Invite players</h2><p class="st-cm-fine">Share the code or the link. Anyone with it can join.</p>'
@@ -1877,6 +1880,11 @@ function renderCampaignView(){
   const camp=CAMPAIGN_VIEW&&CAMPAIGN_VIEW.campaign;
   document.title=(camp?camp.name+" — ":"")+"Campaigns — Mythras Character Forge";
   $("#main").innerHTML=campaignDetailHTML();
+  // AQ-13: start (or keep) the messages connection for a campaign you are in.
+  if(typeof msgAttach==="function"){
+    const me=AUTH_USER&&AUTH_USER.id,inIt=!!(camp&&me&&(camp.my_role||camp.dm_id===me));
+    if(inIt&&cloudActive())msgAttach(camp.id);else msgDetach();
+  }
 }
 
 /* ================= PARTY BOARD (live DM dashboard) =================

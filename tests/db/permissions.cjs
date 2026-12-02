@@ -385,5 +385,73 @@ await test('AQ-12 after 30 wrong guesses in an hour even the right phrase answer
  assert.equal((await db.query('select count(*)::int as n from user_secret_unlocks where user_id=$1',[U.D])).rows[0].n,0);
  assert.equal(ok(await as('C',UNLOCK,[PHRASE]))[0].ok,true,'other accounts are not affected');
 });
+// AQ-13 campaign messaging (docs/architecture/messaging-20261201.md), on a fresh
+// campaign: Indigo, owned by A; E is co-GM, B and C are players, D is an outsider.
+const INDIGO='10000000-0000-4000-8000-000000000005';
+await db.exec(`insert into campaigns(id,name,dm_id,invite_code) values ('${INDIGO}','Indigo','${U.A}','INDIGOCODE');
+insert into campaign_members values ('${INDIGO}','${U.A}','dm'),('${INDIGO}','${U.E}','co_gm'),('${INDIGO}','${U.B}','player'),('${INDIGO}','${U.C}','player');`);
+const DM='select create_dm_conversation($1,$2) as id',GROUP='select create_group_conversation($1,$2,$3::uuid[]) as id';
+const SEND='insert into messages(conversation_id,sender_id,body) values ($1,$2,$3) returning id';
+let BC,GRP;
+await test('AQ-13 two players start a 1:1 conversation; asking again returns the same one',async()=>{
+ BC=ok(await as('B',DM,[INDIGO,U.C]))[0].id;
+ assert.equal(ok(await as('C',DM,[INDIGO,U.B]))[0].id,BC);
+ assert.equal(ok(await as('B',SEND,[BC,U.B,'Meet at the gate'])).length,1);
+ assert.equal(ok(await as('C',SEND,[BC,U.C,'Bring rope'])).length,1);
+ for(const w of ['B','C'])assert.deepEqual(ok(await as(w,'select body from messages where conversation_id=$1 order by created_at,body',[BC])).map(r=>r.body).sort(),['Bring rope','Meet at the gate'],w);
+});
+await test('AQ-13 strict privacy: the campaign owner, a co-GM and an outsider see nothing of it and cannot write',async()=>{
+ for(const w of ['A','E','D']){
+  for(const t of ['conversations','conversation_members','messages'])assert.equal(ok(await as(w,'select * from '+t)).length,0,w+' '+t);
+  denied(await as(w,SEND,[BC,U[w],'Let me in']));
+  assert.equal(ok(await as(w,'select * from campaign_unread_counts($1)',[INDIGO])).length,0,w);
+ }
+ for(const t of ['conversations','conversation_members','messages'])denied(await as(null,'select * from '+t));
+});
+await test('AQ-13 a member cannot send as someone else, edit or delete messages, or add people directly',async()=>{
+ denied(await as('B',SEND,[BC,U.C,'Forged']));
+ denied(await as('B',`update messages set body='changed' where conversation_id=$1`,[BC]));
+ denied(await as('B','delete from messages where conversation_id=$1',[BC]));
+ denied(await as('B','insert into conversation_members(conversation_id,user_id) values ($1,$2)',[BC,U.A]));
+ denied(await as('B',"insert into conversations(campaign_id,created_by) values ($1,$2)",[INDIGO,U.B]));
+ assert.equal(ok(await as('B',`update conversations set name='x' where id=$1 returning id`,[BC])).length,0,'1:1 conversations have no name to change');
+ denied(await as('B','select create_dm_conversation($1,$2)',[INDIGO,U.D]));
+ denied(await as('D','select create_dm_conversation($1,$2)',[INDIGO,U.B]));
+ denied(await as('B','select create_dm_conversation($1,$2)',[INDIGO,U.B]));
+ denied(await as('B',`insert into messages(conversation_id,sender_id,body) values ($1,$2,'   ')`,[BC,U.B]));
+});
+await test('AQ-13 unread counts others\' messages since the last read; only your own read mark moves',async()=>{
+ assert.equal(ok(await as('C','select unread from campaign_unread_counts($1) where conversation_id=$2',[INDIGO,BC]))[0].unread,1);
+ ok(await as('C','select mark_conversation_read($1)',[BC]));
+ assert.equal(ok(await as('C','select unread from campaign_unread_counts($1) where conversation_id=$2',[INDIGO,BC]))[0].unread,0);
+ assert.equal(ok(await as('B',`update conversation_members set last_read_at=now()+interval '1 day' where conversation_id=$1 and user_id=$2 returning user_id`,[BC,U.C])).length,0,'not another member\'s');
+ denied(await as('B',`update conversation_members set user_id=$2 where conversation_id=$1 and user_id=$3`,[BC,U.A,U.B]));
+});
+await test('AQ-13 a group chat: created with campaign members only, renamed by members, members added and removed',async()=>{
+ denied(await as('B',GROUP,[INDIGO,'Plotters','{'+U.C+','+U.D+'}']));
+ denied(await as('B',GROUP,[INDIGO,'   ','{'+U.C+'}']));
+ denied(await as('D',GROUP,[INDIGO,'Spies','{'+U.B+'}']));
+ GRP=ok(await as('B',GROUP,[INDIGO,'Plotters','{'+U.C+'}']))[0].id;
+ assert.equal(ok(await as('C','select name from conversations where id=$1',[GRP]))[0].name,'Plotters');
+ assert.equal(ok(await as('C',`update conversations set name='The Plot' where id=$1 returning id`,[GRP])).length,1);
+ for(const w of ['A','E','D'])assert.equal(ok(await as(w,`update conversations set name='Mine' where id=$1 returning id`,[GRP])).length,0,w);
+ denied(await as('C',`update conversations set campaign_id=$2 where id=$1`,[GRP,BLUE]));
+ denied(await as('B','select manage_group_member($1,$2,$3)',[GRP,U.D,'add']));
+ denied(await as('A','select manage_group_member($1,$2,$3)',[GRP,U.A,'add']),'a GM outside the group cannot add themselves');
+ denied(await as('B','select manage_group_member($1,$2,$3)',[BC,U.A,'add']),'1:1 conversations never change members');
+ ok(await as('B','select manage_group_member($1,$2,$3)',[GRP,U.E,'add']));
+ ok(await as('E',SEND,[GRP,U.E,'Co-GM here, invited']));
+ assert.equal(ok(await as('E','select * from messages where conversation_id=$1',[BC])).length,0,'still not the 1:1');
+ ok(await as('C','select manage_group_member($1,$2,$3)',[GRP,U.E,'remove']));
+ assert.equal(ok(await as('E','select * from messages where conversation_id=$1',[GRP])).length,0,'removed: reads nothing');
+ denied(await as('E',SEND,[GRP,U.E,'Still here?']));
+});
+await test('AQ-13 leaving the campaign leaves its conversations; the last one out deletes a group',async()=>{
+ ok(await as('C','delete from campaign_members where campaign_id=$1 and user_id=$2 returning user_id',[INDIGO,U.C]));
+ for(const id of [BC,GRP])assert.equal(ok(await as('C','select * from messages where conversation_id=$1',[id])).length,0);
+ assert.equal(ok(await as('B','select * from conversation_members where conversation_id=$1',[BC])).length,1,'B keeps the history');
+ ok(await as('B','select manage_group_member($1,$2,$3)',[GRP,U.B,'remove']));
+ assert.equal((await db.query('select count(*)::int as n from conversations where id=$1',[GRP])).rows[0].n,0);
+});
 console.log(passed+' database permission tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});
