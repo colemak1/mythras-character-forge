@@ -21,12 +21,17 @@
   --atlas-town-paper:#bfbfb5; /* the street maps' own paper (Watabou's export), carried on past their edges */
   /* the clouds the atlas flies through between levels (sitota-atlas.css) */
   --atlas-cloud:#fbf9f4; --atlas-cloud-shade:#d8dce2;
+  /* Psionics dream (AQ-12, sitota-psionics.css): dawn in light mode, night in dark */
+  --psi-sky-1:#efe8fb; --psi-sky-2:#e3f1f4; --psi-violet:#8b5cf6; --psi-pink:#e879b9; --psi-teal:#2bb5b0;
+  --psi-star:#ffffff; --psi-ink:#2a1f4a; --psi-ink-dim:#5d5480; --psi-card:rgba(255,255,255,.72); --psi-line:rgba(139,92,246,.45);
   --font-display:"Fraunces",Georgia,serif;
   --font-ui:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
 html[data-mode="dark"]{
   --atlas-cloud:#4a4f59; --atlas-cloud-shade:#2b2e35;
+  --psi-sky-1:#120d2a; --psi-sky-2:#081d26; --psi-violet:#a78bfa; --psi-pink:#f0a0d0; --psi-teal:#5eead4;
+  --psi-star:#fff7e8; --psi-ink:#efe9ff; --psi-ink-dim:#b9b0d8; --psi-card:rgba(22,16,48,.78); --psi-line:rgba(167,139,250,.5);
   --ink-0:#121313; --ink-1:#1a1b1b; --ink-2:#232424;
   --line:#333536; --line-soft:#262828; --inner:#262828; --btn-line:#3e4041;
   --bone:#ecebe7; --bone-dim:#9d9b96; --prose:#d9d8d4;

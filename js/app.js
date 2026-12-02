@@ -70,8 +70,11 @@ window.APP={
    else{HOMELAND_OTHER_FOR=null;S.concept.homeland=homelandNation(v)||"";}
    saveAutosave();render();},
  setHomelandOther(v){
-   const t=String(v||"").trim();HOMELAND_OTHER_FOR=S.concept;
-   S.concept.homeland=homelandNation(t)||t;saveAutosave();render();},
+   const t=String(v||"").trim(),actor=S;HOMELAND_OTHER_FOR=actor.concept;
+   const store=()=>{actor.concept.homeland=homelandNation(t)||t;if(actor===S){saveAutosave();render();}};
+   // AQ-12: the server checks the text first; the secret phrase is never stored as a homeland (js/psionics.js).
+   if(typeof psiCheckHomeland==="function"&&psiCheckHomeland(t,actor,store))return;
+   store();},
  async setPortrait(input){
    const file=input.files&&input.files[0];if(!file)return;
    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){showError("Choose a JPEG, PNG, or WebP image under 5 MB.");input.value="";return;}

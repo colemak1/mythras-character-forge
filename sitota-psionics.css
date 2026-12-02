@@ -1,0 +1,95 @@
+/* Secret psionics (AQ-12, js/psionics.js). Colours come from the --psi-*
+   tokens in sitota-theme.css. Everything that moves stops under
+   prefers-reduced-motion. */
+
+/* ---- the dreamlike background: the unlocked owner, on their own character ---- */
+/* the page's own opaque layers step aside so the dream shows around the content */
+html body.psi-dream,html body.psi-dream .app{background:transparent!important}
+body.psi-dream[data-sitota-view] #rail,body.psi-dream[data-sitota-view] #ledger{
+  background:color-mix(in srgb,var(--ink-0) 55%,transparent)}
+.psi-dream-layer,.psi-reveal-sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;
+  background:linear-gradient(160deg,var(--psi-sky-1),var(--psi-sky-2));animation:psi-hue 40s linear infinite}
+.psi-dream-layer{z-index:-1}
+.psi-dream-layer[hidden]{display:none}
+.psi-glow{position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(60px);opacity:.38;
+  animation:psi-drift 34s ease-in-out infinite alternate}
+.psi-glow-a{background:radial-gradient(circle,var(--psi-violet),transparent 65%);left:-20vmax;top:-25vmax}
+.psi-glow-b{background:radial-gradient(circle,var(--psi-pink),transparent 65%);right:-25vmax;top:10vmax;animation-duration:41s;animation-delay:-9s}
+.psi-glow-c{background:radial-gradient(circle,var(--psi-teal),transparent 65%);left:10vmax;bottom:-35vmax;animation-duration:47s;animation-delay:-20s}
+.psi-star{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--psi-star);
+  box-shadow:0 0 6px 1px var(--psi-violet);opacity:.2;animation:psi-twinkle 6s ease-in-out infinite}
+.psi-mote{position:absolute;bottom:-12px;width:7px;height:7px;border-radius:50%;
+  background:radial-gradient(circle,var(--psi-star),var(--psi-pink) 45%,transparent 70%);opacity:0;
+  animation:psi-rise 22s linear infinite}
+.psi-ripple{position:absolute;left:50%;top:55%;width:20vmax;height:20vmax;margin:-10vmax 0 0 -10vmax;border-radius:50%;
+  border:1px solid var(--psi-line);opacity:0;animation:psi-ripple 12s ease-out infinite}
+@keyframes psi-hue{to{filter:hue-rotate(360deg)}}
+@keyframes psi-drift{to{transform:translate(12vmax,8vmax) scale(1.15)}}
+@keyframes psi-twinkle{50%{opacity:.95;transform:scale(1.6)}}
+@keyframes psi-rise{0%{transform:translate(0,0);opacity:0}10%{opacity:.85}90%{opacity:.6}
+  100%{transform:translate(6vw,-110vh);opacity:0}}
+@keyframes psi-ripple{0%{transform:scale(.2);opacity:.7}100%{transform:scale(4);opacity:0}}
+
+/* ---- the card (Career step and Play Mode's Spells tab) ---- */
+.psi-card{position:relative;margin:14px 0;padding:16px 18px;border-radius:14px;border:1px solid var(--line);
+  background:var(--pbox);color:var(--bone)}
+.psi-card-dream{border-color:var(--psi-line);color:var(--psi-ink);isolation:isolate;overflow:hidden;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--psi-violet) 16%,var(--psi-card)),
+    var(--psi-card) 45%,color-mix(in srgb,var(--psi-teal) 14%,var(--psi-card)));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--psi-pink) 25%,transparent),0 10px 30px -12px var(--psi-violet)}
+.psi-card-dream::before{content:"";position:absolute;inset:-40%;z-index:-1;pointer-events:none;opacity:.22;
+  background:conic-gradient(from 0deg,var(--psi-violet),var(--psi-pink),var(--psi-teal),var(--psi-violet));
+  filter:blur(40px);animation:psi-spin 30s linear infinite}
+@keyframes psi-spin{to{transform:rotate(360deg)}}
+.psi-card h3.psi-title{margin:0 0 4px;font-family:var(--font-display);font-weight:500;font-size:1.25rem;letter-spacing:.02em}
+.psi-card-dream h3.psi-title{text-shadow:none;-webkit-text-fill-color:transparent;background:linear-gradient(90deg,var(--psi-violet),var(--psi-pink),var(--psi-teal));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.psi-tag{font:600 .7rem/1 var(--font-ui);text-transform:uppercase;letter-spacing:.08em;padding:3px 6px;border-radius:6px;
+  border:1px solid var(--line);color:var(--bone-dim);vertical-align:middle}
+.psi-note{margin:0 0 10px;font-size:.9rem;color:var(--bone-dim)}
+.psi-card-dream .psi-note,.psi-card-dream .psi-status{color:var(--psi-ink-dim)}
+.psi-sub{margin:14px 0 6px;font-size:.95rem;font-weight:600}
+.psi-row{display:grid;grid-template-columns:1fr 7.5rem;gap:10px}
+.psi-field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.psi-field label{font-size:.8rem;font-weight:600;letter-spacing:.03em}
+.psi-card input,.psi-card textarea{width:100%;box-sizing:border-box;font:inherit;color:var(--bone);background:var(--pfield);
+  border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.psi-card-dream input,.psi-card-dream textarea{border-color:var(--psi-line)}
+.psi-card input:focus-visible,.psi-card textarea:focus-visible{outline:2px solid var(--psi-violet);outline-offset:1px}
+.psi-powers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.psi-power{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:start;padding:10px;border-radius:10px;
+  border:1px dashed var(--psi-line);background:color-mix(in srgb,var(--psi-card) 70%,transparent)}
+.psi-power textarea{grid-column:1/-1}
+.psi-remove{justify-self:end}
+.psi-add{margin:10px 0 12px}
+.psi-status{min-height:1.2em;margin:4px 0 0;font-size:.8rem}
+.psi-skill{margin:6px 0}
+.psi-powers-ro{margin:6px 0;padding-left:1.1rem}
+.psi-ro-notes{white-space:pre-wrap;font-size:.9rem;color:var(--bone-dim)}
+@media (max-width:520px){.psi-row{grid-template-columns:1fr 6rem}.psi-card{padding:14px}}
+
+/* ---- the moment of unlocking ---- */
+.psi-reveal{position:fixed;inset:0;z-index:2147483100;display:grid;place-items:center;padding:16px;
+  animation:psi-fade-in 1.6s ease-out both}
+.psi-reveal-sky{position:absolute}
+.psi-reveal-text{position:relative;max-width:30rem;text-align:center;color:var(--psi-ink);padding:28px 24px;border-radius:18px;
+  background:var(--psi-card);border:1px solid var(--psi-line);box-shadow:0 0 60px -10px var(--psi-violet);
+  animation:psi-float 7s ease-in-out infinite alternate}
+.psi-reveal-kicker{margin:0;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--psi-ink-dim)}
+.psi-reveal h2{margin:8px 0 12px;font:500 2rem/1.15 var(--font-display);
+  background:linear-gradient(90deg,var(--psi-violet),var(--psi-pink),var(--psi-teal));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.psi-reveal p{margin:0 0 18px}
+.psi-reveal-btn{font:600 1rem var(--font-ui);padding:10px 26px;border-radius:999px;cursor:pointer;color:var(--psi-ink);
+  background:transparent;border:1px solid var(--psi-violet);box-shadow:0 0 18px -4px var(--psi-pink)}
+.psi-reveal-btn:hover{background:color-mix(in srgb,var(--psi-violet) 15%,transparent)}
+@keyframes psi-fade-in{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:none}}
+@keyframes psi-float{to{transform:translateY(-8px)}}
+
+@media (prefers-reduced-motion:reduce){
+  .psi-dream-layer,.psi-reveal-sky,.psi-glow,.psi-star,.psi-mote,.psi-ripple,.psi-card-dream::before,
+  .psi-reveal,.psi-reveal-text{animation:none!important}
+  .psi-star{opacity:.6}
+  .psi-mote,.psi-ripple{display:none}
+}
+@media print{.psi-dream-layer,.psi-reveal{display:none}}

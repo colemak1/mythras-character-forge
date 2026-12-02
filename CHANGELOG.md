@@ -5,6 +5,33 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Secret psionics unlock and dreamlike UI (AQ-12)
+
+`docs/auto-queue.md` AQ-12 (owner, 2026-12-01), built to Gemini's note `docs/architecture/secret-psionics-20261201.md`.
+A signed-in player who types the secret phrase into the Concept step's Homeland **Other…** box unlocks Psionics for
+their account. The phrase is checked only on the server (`check_secret_unlock`, a salted SHA-256 in a table no site
+role can read; at most 30 wrong guesses an hour per account); the site's code never contains it, and a phrase that
+matched is never saved as the homeland. Once unlocked:
+
+- **Psionics card** on the Career step and at the top of Play Mode's **Spells** tab: skill name and value, a list of
+  powers (name and notes) and notes. It is stored in `character_secret_data`, not in the character itself, because
+  other players in a campaign can read the character. What a power does and costs is GM-handled.
+- **Who sees it:** the owner (editable) and the campaign's owner GM and co-GMs (read-only, marked "GM only"). Other
+  players see nothing; the database returns them no row.
+- **Dreamlike look** for the owner only, on their own character's pages: drifting violet, pink and teal light, a slow
+  hue shift, twinkling stars, rising motes and ripples; a full-screen "Psionics awaken" moment when it unlocks. Light
+  and dark versions; everything stands still under reduced motion.
+
+New: `js/psionics.js`, `sitota-psionics.css` (colours as `--psi-*` tokens in `sitota-theme.css`). Tests:
+`tests/psionics.cjs`, and eight new database cases in `tests/db/permissions.cjs`.
+
+**Needs a database update before it works on the live site:** run
+`supabase/migrations/20261202120000_secret_psionics.sql` in the Supabase SQL editor, then set the phrase there with
+`select private.set_secret_unlock_phrase('psionics', '<the phrase>');` (never written down anywhere else). Until then
+nothing changes for anyone.
+
+---
+
 ## Character creation: Homeland dropdown (AQ-11)
 
 `docs/auto-queue.md` AQ-11 (owner, 2026-12-01). On the Concept step, **Homeland** is now a dropdown of the 20
