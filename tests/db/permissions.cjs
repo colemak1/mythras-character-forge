@@ -310,5 +310,80 @@ await test('Pits reports: at most 200 a day across the site',async()=>{
  await db.exec(`insert into pits_fight_reports(note,record) select 'n'||g,'{}' from generate_series(1,198) g`);
  assert.match(denied(await as(null,REP,['one too many','{}',null])),/too many fight reports today/);
 });
+// AQ-12 secret psionics (docs/architecture/secret-psionics-20261201.md), on a fresh campaign:
+// Violet, owned by A; E is co-GM, B and C are players, D is an outsider. The phrase is a test-only dummy.
+const VIOLET='10000000-0000-4000-8000-000000000004',VB='20000000-0000-4000-8000-0000000000b4',VC='20000000-0000-4000-8000-0000000000c4';
+const PHRASE='test-only dummy phrase';
+await db.exec(`
+insert into campaigns(id,name,dm_id,invite_code) values ('${VIOLET}','Violet','${U.A}','VIOLETCODE');
+insert into campaign_members values ('${VIOLET}','${U.A}','dm'),('${VIOLET}','${U.E}','co_gm'),('${VIOLET}','${U.B}','player'),('${VIOLET}','${U.C}','player');
+select set_config('request.jwt.claim.sub','${U.B}',false);
+insert into characters(id,owner_id,campaign_id,name,state) values ('${VB}','${U.B}','${VIOLET}','Bram in Violet','{"concept":{"homeland":""}}');
+select set_config('request.jwt.claim.sub','${U.C}',false);
+insert into characters(id,owner_id,campaign_id,name,state) values ('${VC}','${U.C}','${VIOLET}','Cass in Violet','{}');
+select set_config('request.jwt.claim.sub','',false);
+select private.set_secret_unlock_phrase('psionics','${PHRASE}');`);
+const UNLOCK='select check_secret_unlock($1) as ok';
+const SECRET="insert into character_secret_data(character_id,data) values ($1,$2) on conflict (character_id) do update set data=excluded.data returning character_id";
+await test('AQ-12 the stored phrase hash and the guess log are unreadable; only a salted hash is kept',async()=>{
+ for(const w of [null,'A','B','E']){
+  denied(await as(w,'select * from secret_unlock_keys'));
+  denied(await as(w,'select * from secret_unlock_attempts'));
+  denied(await as(w,"insert into secret_unlock_keys(feature_key,salt,phrase_hash) values ('psionics',repeat('a',16),repeat('b',64))"));
+ }
+ denied(await as('B',"select private.set_secret_unlock_phrase('psionics','mine now')"));
+ const k=(await db.query("select salt,phrase_hash from secret_unlock_keys where feature_key='psionics'")).rows[0];
+ assert.match(k.phrase_hash,/^[0-9a-f]{64}$/);assert(k.salt.length>=16);
+ assert(!JSON.stringify(k).toLowerCase().includes('dummy'),'no plaintext stored');
+});
+await test('AQ-12 a wrong phrase answers false with no hint; signed out cannot ask',async()=>{
+ denied(await as(null,UNLOCK,[PHRASE]));
+ for(const guess of ['wrong phrase','','test-only dummy','x'.repeat(201)])
+  assert.equal(ok(await as('B',UNLOCK,[guess]))[0].ok,false,guess);
+ assert.equal(ok(await as('B','select * from user_secret_unlocks')).length,0);
+});
+await test('AQ-12 the right phrase (any case, extra spaces) unlocks Psionics for that account only',async()=>{
+ assert.equal(ok(await as('B',UNLOCK,['  Test-Only   DUMMY phrase ']))[0].ok,true);
+ assert.equal(ok(await as('B',UNLOCK,[PHRASE]))[0].ok,true,'asking again is fine');
+ assert.deepEqual(ok(await as('B','select feature_key from user_secret_unlocks')).map(r=>r.feature_key),['psionics']);
+ denied(await as('B',`insert into user_secret_unlocks(user_id,feature_key) values ('${U.C}','psionics')`));
+ denied(await as('C',`insert into user_secret_unlocks(user_id,feature_key) values ('${U.C}','psionics')`));
+ assert.equal(ok(await as('C','select * from user_secret_unlocks where user_id=$1',[U.C])).length,0);
+});
+await test('AQ-12 only an unlocked owner writes a character\'s psionics',async()=>{
+ denied(await as('C',SECRET,[VC,'{"powers":[{"name":"Probe"}]}']));
+ assert.equal(ok(await as('B',SECRET,[VB,'{"pct":40,"powers":[{"name":"Mind Touch"}]}'])).length,1);
+ assert.equal(ok(await as('B',SECRET,[VB,'{"pct":45,"powers":[{"name":"Mind Touch"}]}'])).length,1,'an update');
+ denied(await as('B',SECRET,[VC,'{"pct":1}']));
+ assert.equal(ok(await as('B',"select data->>'pct' as p from character_secret_data where character_id=$1",[VB]))[0].p,'45');
+ denied(await as('B',SECRET,[VB,'[1,2]']));
+});
+await test('AQ-12 the campaign owner and co-GMs read a player\'s psionics and unlock, but cannot change them',async()=>{
+ for(const w of ['A','E']){
+  assert.equal(ok(await as(w,"select data->>'pct' as p from character_secret_data where character_id=$1",[VB]))[0].p,'45',w);
+  assert.equal(ok(await as(w,'select * from user_secret_unlocks where user_id=$1',[U.B])).length,1,w);
+  assert.equal(ok(await as(w,`update character_secret_data set data='{}'::jsonb where character_id=$1 returning character_id`,[VB])).length,0,w);
+  assert.equal(ok(await as(w,'delete from character_secret_data where character_id=$1 returning character_id',[VB])).length,0,w);
+ }
+});
+await test('AQ-12 other players and outsiders see nothing of it',async()=>{
+ for(const w of ['C','D',null]){
+  const r1=await as(w,'select * from character_secret_data'),r2=await as(w,'select * from user_secret_unlocks');
+  if(w===null){denied(r1);denied(r2);continue;}
+  assert.equal(ok(r1).length,0,w);assert.equal(ok(r2).length,0,w);
+ }
+ assert.doesNotMatch(JSON.stringify(ok(await as('C','select state from characters where id=$1',[VB]))),/Mind Touch/);
+});
+await test('AQ-12 a GM stops seeing it once the character leaves the campaign',async()=>{
+ ok(await as('A','select dm_unassign_character($1)',[VB]));
+ assert.equal(ok(await as('E','select * from character_secret_data where character_id=$1',[VB])).length,0);
+ assert.equal(ok(await as('B','select * from character_secret_data where character_id=$1',[VB])).length,1,'still the owner\'s');
+});
+await test('AQ-12 after 30 wrong guesses in an hour even the right phrase answers false',async()=>{
+ for(let i=0;i<30;i++)assert.equal(ok(await as('D',UNLOCK,['guess '+i]))[0].ok,false);
+ assert.equal(ok(await as('D',UNLOCK,[PHRASE]))[0].ok,false);
+ assert.equal((await db.query('select count(*)::int as n from user_secret_unlocks where user_id=$1',[U.D])).rows[0].n,0);
+ assert.equal(ok(await as('C',UNLOCK,[PHRASE]))[0].ok,true,'other accounts are not affected');
+});
 console.log(passed+' database permission tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1668,7 +1668,7 @@ function renderPlayView(){
    +'</nav><div class="pmx-scroll" data-scroll="right-'+tab+'">';
   if(tab==="combat")h+=pmCombatTabHTML();
   else if(tab==="gear")h+=pmGearPanelHTML();
-  else if(tab==="magic")h+='<div class="pm-box">'+magicPanel()+'</div>';
+  else if(tab==="magic")h+=(typeof psiCardHTML==="function"?psiCardHTML("play"):"")+'<div class="pm-box">'+magicPanel()+'</div>';
   else if(tab==="features")h+=pmFeaturesPanelHTML();
   else h+=pmNotesPanelHTML();
   h+='</div></section>'+pmPopupHTML()+'</div>';

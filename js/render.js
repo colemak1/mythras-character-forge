@@ -83,6 +83,7 @@ function renderFrame(){
   // before that would still be reading the old, not-yet-identified state.
   syncRouteFromState();
   updateSaveStatus();
+  if(typeof psiDreamSync==="function")psiDreamSync();
 }
 function renderInner(){
   // Characters, Campaign and The Pits render their own sign-in gate.
@@ -759,6 +760,10 @@ function profPickers(which,offers,slots){
 
 /* ---- step: career ---- */
 function stepCareer(){
+  // AQ-12: the Psionics card (js/psionics.js) follows the career, for an unlocked owner.
+  return stepCareerCore()+(typeof psiCardHTML==="function"?psiCardHTML("career"):"");
+}
+function stepCareerCore(){
   let h=head("Career","Your profession before adventuring: up to three Professional Skills and 100 points, no more than 15 to any one skill. Not every listed skill needs points.");
   h+='<div class="pickgrid">'+Object.keys(CAREERS).map(n=>'<button class="pick '+(S.career===n&&!S.customCareer.isCustom?"on":"")+'" onclick="APP.pickCareer(\''+n+'\')"><span class="pn">'+n+'</span></button>').join("");
   h+='<button class="pick '+(S.customCareer.isCustom?"on":"")+'" onclick="APP.pickCareer(\'__custom__\')"><span class="pn">Custom Career</span><div class="pd">Build your own using the core rules</div></button></div>';
