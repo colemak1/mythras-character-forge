@@ -5,6 +5,30 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Campaign messages: 1:1 and group chats (AQ-13)
+
+`docs/auto-queue.md` AQ-13 (owner, 2026-12-01), built to Gemini's note `docs/architecture/messaging-20261201.md`.
+Signed in, every campaign page has a **Messages** panel (top of the side column; on a phone the **Messages** button in
+the page header jumps to it, with the unread count).
+
+- **1:1 messages** with anyone in the campaign (**New message**; asking again opens the same conversation) and
+  **group chats** with a name (**New group**). Anyone in a group can rename it and add or remove people; **Leave**
+  takes you out, and the last person out deletes it.
+- **Strict privacy (owner's decision):** only the people in a conversation can read or write it. The campaign owner
+  and co-GMs cannot read conversations they are not in. Enforced by the database (row-level security), not the page.
+  Leaving or being removed from a campaign also takes you out of its conversations.
+- **Live:** new messages appear as they are sent (Supabase Realtime). The panel shows Live or Reconnecting; after a
+  dropped connection, a return to the tab or coming back online it fetches what was missed, and without a live
+  connection it checks every 30 seconds.
+- **Unread** counts per conversation and in the header button; opening a conversation marks it read (server time).
+- Enter sends, Shift+Enter starts a new line; messages up to 4,000 characters; messages are never edited or deleted.
+
+**Needs a migration:** `supabase/migrations/20261203120000_campaign_messaging.sql` (ChatGPT (Work) runs it in the
+SQL editor). Until it runs, the panel shows "Could not load messages" and the rest of the campaign page works as before.
+Tests: `tests/messages.cjs` (panel) and six AQ-13 cases in `tests/db/permissions.cjs` (owner GM, co-GM and outsider
+read nothing of a players' 1:1 and cannot write to it; no forged senders, edits or deletes; groups only take campaign
+members; read marks are your own; leaving a campaign leaves its conversations).
+
 ## Secret psionics unlock and dreamlike UI (AQ-12)
 
 `docs/auto-queue.md` AQ-12 (owner, 2026-12-01), built to Gemini's note `docs/architecture/secret-psionics-20261201.md`.

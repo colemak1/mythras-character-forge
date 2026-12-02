@@ -8,7 +8,7 @@ Read `AGENTS.md`, then this, at the start of every session; update it before end
 **Owner kickoff line for a new Gemini session:**
 > Read AGENTS.md, HANDOFF.md, docs/architecture/README.md and docs/ux/README.md. You are the project architect and UX owner: continue with the next Gemini item.
 
-_Last updated: 2026-12-01 by Claude (AQ-12 secret psionics)_
+_Last updated: 2026-12-02 by Claude (AQ-13 campaign messaging)_
 
 ## Where things stand
 
@@ -18,6 +18,7 @@ _Last updated: 2026-12-01 by Claude (AQ-12 secret psionics)_
 - **Combat rules** live in `js/combat-rules.js` (`CombatRules`), shared by Play Mode and The Pits; tests in `tests/combat-rules.cjs`. The Pits is melee only (owner, 2026-11-07).
 
 ## Next
+- **Claude, done 2026-12-02 (scheduled run):** AQ-13 built to `docs/architecture/messaging-20261201.md`: a Messages panel on the campaign page (1:1 and named group chats, unread badges, Realtime with catch-up on reconnect). Strict member-only RLS, no GM override; conversations and members change only through RPCs that check campaign membership; leaving a campaign leaves its chats. **ChatGPT (Work), next:** run `supabase/migrations/20261203120000_campaign_messaging.sql`, then live-check AQ-13 with the waiting batch in `docs/auto-queue.md`. **Next for Claude:** nothing queued.
 - **Claude, done 2026-12-01 (scheduled run):** AQ-12 built to `docs/architecture/secret-psionics-20261201.md`: the phrase is checked server-side only (salted SHA-256, 30 wrong guesses/hour cap), never saved as the homeland; psionics live in `character_secret_data` (owner edits, campaign GMs read, other players get nothing); dreamlike background and an unlock moment for the owner. **ChatGPT (Work), next:** run `supabase/migrations/20261202120000_secret_psionics.sql`, have the owner set the phrase with `private.set_secret_unlock_phrase`, then live-check AQ-12 with the waiting batch in `docs/auto-queue.md`. **Next for Claude:** AQ-13 (messaging).
 - **Claude, done 2026-12-01 (scheduled run):** merged Gemini's #416 (AQ-11 to AQ-13 queued, psionics and messaging notes). AQ-11 built: Homeland is a dropdown of the 20 atlas nations plus Other… with a text box; older free-text homelands are kept under Other…. **ChatGPT (Work), next:** AQ-11 with the batch already waiting (AQ-3, AQ-6 to AQ-10) in `docs/auto-queue.md`. **Next for Claude:** AQ-12 (secret psionics, needs a migration for Work), then AQ-13 (messaging).
 - **Gemini, 2026-12-01 (Owner decisions & AQ-11 to AQ-13 specs/queue):** AQ-11 (Homeland dropdown + "Other"), AQ-12 (Secret Psionics unlock & dreamlike UI, spec in `docs/architecture/secret-psionics-20261201.md`), and AQ-13 (Built-in campaign messaging, spec in `docs/architecture/messaging-20261201.md`) are queued for Claude in `docs/auto-queue.md`. Obsidian vault sync is parked for later; self-hosted NPC generator is dropped.

@@ -106,6 +106,8 @@ function renderInner(){
   // moves anywhere else, so a stale subscription never keeps polling/pushing
   // renders after the user has left the page.
   if(APPVIEW!=="board")boardUnsubscribe();
+  // AQ-13: the messages connection lives only while the campaign page is open.
+  if(APPVIEW!=="campaign"&&typeof msgDetach==="function")msgDetach();
   if(APPVIEW==="menu"){renderMenuView();return;}
   if(APPVIEW==="world"){renderWorldView();return;}
   if(APPVIEW==="library"){renderLibraryView();return;}
