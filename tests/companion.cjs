@@ -87,6 +87,11 @@ test('physical dice: Attack waits for the result tap, then resolves the same way
  assert.match(html(),/You win <b>1 Special Effect<\/b>/);
  run('APP.ccAction("evade");APP.ccCancelPending()');assert.equal(run('S.play.apUsed'),1,'cancel refunds the AP');
 });
+test('a waiting physical roll gives its AP back when the dice mode changes (site audit, 2026-12-07)',()=>{
+ setup();run('APP.ccDice("physical");APP.ccAction("attack")');assert.equal(run('S.play.apUsed'),1);
+ run('APP.ccDice("app")');assert.equal(run('CC_PENDING'),null);assert.equal(run('S.play.apUsed'),0,'AP refunded');
+ run('APP.ccDice("app")');assert.equal(run('S.play.apUsed'),0,'no double refund');
+});
 test('at 0 AP the first tap warns; the second acts anyway',()=>{
  setup();run('S.play.apUsed=charVitals().maxAP;Math.random=()=>0.5');
  run('APP.ccAction("parry")');assert.equal(run('S.rollLog.length'),0);assert.match(html(),/No Action Points left this round/);

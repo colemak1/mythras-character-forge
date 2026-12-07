@@ -186,7 +186,7 @@ await test('campaign manager (v0, 2026-11-09): party first, rule chips, and on-p
  assert.match(h,/stTwoTap\(this,'Sure\?'\)\)APP\.leaveCampaign\(\)/,'AQ-10: a player can leave');
 });
 await test('live batch #213: only a missing function is called a missing update; other server errors are shown as they are',()=>{
- assert.match(run('campaignActionError({code:"PGRST202",message:"Could not find the function"})'),/November 2026 campaign update/);
+ assert.match(run('campaignActionError({code:"PGRST202",message:"Could not find the function"})'),/latest campaign update on the server/);
  const other=run('campaignActionError({code:"42P01",message:"relation \\"campaign_log\\" does not exist"})');
  assert.doesNotMatch(other,/November 2026/);assert.match(other,/The server refused it: relation "campaign_log" does not exist \(code 42P01\)/);
 });

@@ -68,7 +68,7 @@ function parseRoute(hash){
   const path=(hash||"").replace(/^#/,"")||"/";
   let m;
   if(path==="/")return {view:"menu"};
-  if(path==="/world")return {view:"world",chapterId:"atlas"};
+  if(path==="/world")return {view:"world",chapterId:typeof atlasOn==="function"&&atlasOn()?"atlas":"welcome"};
   if((m=path.match(/^\/world\/atlas\/([nse]-[a-z0-9-]+)$/)))return {view:"world",chapterId:"atlas",place:m[1]};
   if((m=path.match(/^\/world\/([a-z-]+)$/)))return {view:"world",chapterId:m[1]};
   if(path==="/account")return {view:"account"};
@@ -141,12 +141,12 @@ async function applyRoute(route,opts){
     case "world":
       // The atlas is its own page (js/atlas.js); a change of selection only
       // (back/forward between places) moves the map instead of rebuilding it.
-      if(route.chapterId==="atlas"&&typeof atlasHTML==="function"){
+      if(route.chapterId==="atlas"&&typeof atlasOn==="function"&&atlasOn()){
         const place=route.place||null;
         if(APPVIEW==="world"&&WORLD_CHAPTER==="atlas"&&atlasRouteTo(place))break;
         WORLD_PLACE=place;WORLD_CHAPTER="atlas";APPVIEW="world";render();window.scrollTo(0,0);break;
       }
-      WORLD_CHAPTER=WORLD_CHAPTERS.some(c=>c.id===route.chapterId)?route.chapterId:"welcome";
+      WORLD_CHAPTER=worldChapters().some(c=>c.id===route.chapterId)?route.chapterId:"welcome";
       APPVIEW="world";render();window.scrollTo(0,0);break;
     case "account": APPVIEW="account";render();break;
     case "library": APPVIEW="library";LIB_CACHE=null;render();loadLibraryUnified();break;

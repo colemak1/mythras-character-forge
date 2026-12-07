@@ -391,7 +391,7 @@ async function cloudLeaveCampaign(campaignId){
 // Anything else (a table or column an older trigger can't find, a refusal)
 // is shown as the server said it, so it can be diagnosed (live batch #213).
 function campaignActionError(e){
-  if(e&&(e.code==="PGRST202"||e.code==="42883"))return "This needs the November 2026 campaign update on the server. Ask the site owner to run it.";
+  if(e&&(e.code==="PGRST202"||e.code==="42883"))return "This needs the latest campaign update on the server. Ask the site owner to run it.";
   const msg=String((e&&e.message)||"Unknown error");
   return "The server refused it: "+msg+(e&&e.code?" (code "+e.code+")":"")+".";
 }
@@ -537,8 +537,10 @@ function takePendingJoin(){
   catch(e){return null;}
 }
 async function cloudFetchMembers(campaignId){
+  // A failed read throws: an empty list would look like "no members" and
+  // drop a co-GM's GM tools without a word (site audit, 2026-12-07).
   const {data,error}=await sb.from("campaign_members").select("user_id,role,joined_at").eq("campaign_id",campaignId);
-  if(error)return [];
+  if(error)throw error;
   const ids=data.map(m=>m.user_id);
   if(!ids.length)return [];
   const {data:profiles}=await sb.from("profiles").select("id,display_name").in("id",ids);
@@ -716,7 +718,8 @@ function saveCurrentToLibraryLocal(){
    created_at}. */
 async function cloudFetchCustomContent(campaignId){
   const {data,error}=await sb.from("campaign_custom_content").select("*").eq("campaign_id",campaignId).order("created_at",{ascending:true});
-  return error?[]:data;
+  if(error)throw error; // never "no homebrew" when the read failed (a backup would drop it)
+  return data||[];
 }
 async function cloudCreateCustomContent(campaignId,type,name,data){
   const {data:row,error}=await sb.from("campaign_custom_content")
@@ -756,10 +759,11 @@ async function deleteCustomContentUnified(id,campaignId){
 // tables (never the only source of a picker's options), so callers treat a
 // still-loading/absent cache entry as "no homebrew yet" rather than
 // blocking the whole picker on it.
-const CUSTOM_CONTENT_CACHE={};
+const CUSTOM_CONTENT_CACHE={},CUSTOM_CONTENT_ERROR={};
 async function refreshCustomContent(campaignId){
   if(!campaignId)return;
-  CUSTOM_CONTENT_CACHE[campaignId]=await fetchCustomContentUnified(campaignId);
+  try{CUSTOM_CONTENT_CACHE[campaignId]=await fetchCustomContentUnified(campaignId);delete CUSTOM_CONTENT_ERROR[campaignId];}
+  catch(e){CUSTOM_CONTENT_CACHE[campaignId]=[];CUSTOM_CONTENT_ERROR[campaignId]="Homebrew could not be loaded: "+((e&&e.message)||"unknown error");}
   render();
 }
 function ensureCustomContentLoaded(campaignId){
@@ -2326,6 +2330,7 @@ function hbSectionHTML(camp,type,title,rulesnote){
 function homebrewHTML(camp){
   ensureCustomContentLoaded(camp.id);
   let h=HB_ERROR?'<p class="warn" style="margin-bottom:10px">'+esc(HB_ERROR)+'</p>':'';
+  if(CUSTOM_CONTENT_ERROR[camp.id])h+='<p class="warn" role="alert" style="margin-bottom:10px">'+esc(CUSTOM_CONTENT_ERROR[camp.id])+' <button type="button" class="chip" onclick="refreshCustomContent(\''+jsq(camp.id)+'\')">Retry</button></p>';
   h+='<p class="note" style="margin-bottom:10px">Homebrew content belongs to this campaign only — every member sees it merged into their own weapon/armour/spell pickers in the Builder; only you can add or remove it here.</p>';
   h+=hbSectionHTML(camp,"weapon","Custom Weapons","Shows up in Money & Gear's weapon picker and the Combat Style weapon list, marked with a ★.");
   h+=hbSectionHTML(camp,"armor","Custom Armour","Shows up as a material option in Money & Gear's armour picker, restricted to whichever locations it covers.");

@@ -57,7 +57,7 @@ async function msgLoadList(){
   MSG.unread=un;
   if(MSG.open&&!msgConv(MSG.open)){MSG.open=null;MSG.mode="list";}
   MSG.err="";
- }catch(e){if(seq===MSG.seq)MSG.err="Could not load messages: "+(e&&e.message||"unknown error");}
+ }catch(e){if(seq===MSG.seq)MSG.err=msgServerMissing(e)?"Messages need an update on the server first. Ask the site owner to run it.":"Could not load messages: "+(e&&e.message||"unknown error");}
  msgRender();
 }
 function msgLoadListSoon(){clearTimeout(MSG.listTimer);MSG.listTimer=setTimeout(msgLoadList,400);}
@@ -114,6 +114,8 @@ function msgSubscribe(){
    if(was!==MSG.live)msgRenderStatus();
   });
 }
+// Before 20261203120000_campaign_messaging.sql runs, the tables and RPCs are missing.
+function msgServerMissing(e){return !!e&&(["42P01","PGRST205","PGRST202","42883"].includes(e.code)||/does not exist|could not find the (table|function)/i.test(String(e.message||"")));}
 function msgUnsubscribeChannel(){if(MSG.sub){try{sb.removeChannel(MSG.sub);}catch(e){}MSG.sub=null;}MSG.live=false;}
 
 /* ---------- lifecycle (render.js calls msgDetach when the campaign page closes) ---------- */
