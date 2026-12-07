@@ -315,13 +315,16 @@ function ccGuard(role){
   if(typeof sorceryCastingGuard==="function"){const g=sorceryCastingGuard(role==="attack"?"attack":"reactive");if(g)return g;}
   return null;
 }
+// A physical-dice action given up before its result (cancelled, dice mode
+// changed, another character opened) gives back the AP it spent.
+function ccRefundPending(){const p=CC_PENDING;CC_PENDING=null;if(p&&p.spent)S.play.apUsed=Math.max(0,(Number(S.play.apUsed)||0)-1);}
 function ccSpendAP(){const v=charVitals();if(v.maxAP-v.apUsed<1)return false;S.play.apUsed=v.apUsed+1;return true;}
 Object.assign(APP,{
   ccEnter(){if(VIEW_ONLY)return;ccSetPref("on","on");CC_TAB="combat";render();if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);},
   ccExit(){ccSetPref("on","off");CC_SWITCH=false;document.body.classList.remove("cc-mode");render();},
   ccTab(t){if(t!=="combat"&&t!=="body")return;CC_TAB=t;render();},
   ccToggleHints(){ccSetPref("hints",ccHints()?"off":"on");render();},
-  ccDice(k){if(k!=="app"&&k!=="physical")return;ccSetPref("dice",k);CC_PENDING=null;render();},
+  ccDice(k){if(k!=="app"&&k!=="physical")return;ccSetPref("dice",k);ccRefundPending();render();},
   ccWeapon(n){if(!ccWeapons().includes(n))return;CC_WEAPON=n;CC_AP_WARN=null;render();},
   ccStyle(n,key){if(!ccStyleFor(n).choices.some(s=>s.key===key))return;CC_STYLE[n]=key;render();},
   ccGrade(g){if(!CC_GRADES.some(x=>x[0]===g))return;APP.setGrade(g);},
@@ -349,7 +352,7 @@ Object.assign(APP,{
     else APP.rollWithWeapon(name,st.key,st.fam,role==="attack"?"attack":"defence");
     if(S.rollLog[0]===before){if(spent)S.play.apUsed=Math.max(0,S.play.apUsed-1);render();return;}
     CC_ROLL=S.rollLog[0];PM_EFFECT_ROLL_REF=CC_ROLL;render();},
-  ccCancelPending(){const p=CC_PENDING;if(!p)return;if(p.spent)S.play.apUsed=Math.max(0,S.play.apUsed-1);CC_PENDING=null;render();},
+  ccCancelPending(){if(!CC_PENDING)return;ccRefundPending();render();},
   // Physical dice: the player rolled at the table and taps the result.
   ccPhysical(tier){
     const p=CC_PENDING;if(!p||!CC_TIERS.includes(tier)||viewOnlyBlock())return;
@@ -373,7 +376,7 @@ Object.assign(APP,{
   ccRawDamage(loc){const el=document.getElementById("playdmg-"+loc.replace(/\s+/g,"_"));const n=el?Number(el.value):NaN;
     if(!Number.isSafeInteger(n)||n<=0)return;PM_DMG_NOTE={loc,raw:n,ap:0,applied:n};APP.playQuickDamage(loc,n);},
   ccSwitcher(open){CC_SWITCH=!!open;render();if(CC_SWITCH&&LIB_CACHE==null&&typeof loadLibraryUnified==="function")loadLibraryUnified();},
-  ccSwitchTo(id){CC_SWITCH=false;CC_ROLL=null;CC_PENDING=null;CC_LOC=null;CC_WEAPON=null;CC_STYLE={};APP.openCharToPlay(id);},
+  ccSwitchTo(id){CC_SWITCH=false;CC_ROLL=null;ccRefundPending();CC_LOC=null;CC_WEAPON=null;CC_STYLE={};APP.openCharToPlay(id);},
   ccWake(){CC_WAKE_WANT=!CC_WAKE_WANT;if(!CC_WAKE_WANT&&CC_WAKE){const w=CC_WAKE;CC_WAKE=null;w.release().catch(()=>{});render();return;}ccWakeTake();}
 });
 // Keep Screen On (Wake Lock API, where the browser has it). The browser drops

@@ -27,6 +27,8 @@ const client={auth:{signOut:async()=>({}),onAuthStateChange:()=>({data:{subscrip
  async rpc(name,args){
   if(name!=='check_secret_unlock')return {data:null,error:null};
   server.asked.push(args.p_phrase);
+  if(args.p_phrase==='Offline Isles')return {data:null,error:{message:'Failed to fetch'}};
+  if(args.p_phrase==='Unmigrated Isles')return {data:null,error:{code:'PGRST202',message:'Could not find the function public.check_secret_unlock'}};
   const ok=String(args.p_phrase).trim().toLowerCase().replace(/\s+/g,' ')===TEST_PHRASE;
   if(ok)server.unlocked.add(who());
   return {data:ok,error:null};}};
@@ -71,6 +73,15 @@ await tick();await tick();
 assert.equal(run('S.concept.homeland'),'The Far Isles');assert.equal(run('PSI.unlocked'),false);
 // A nation is never sent to the server.
 const asked=server.asked.length;run('APP.setHomelandOther("Khor")');assert.equal(server.asked.length,asked);assert.equal(run('S.concept.homeland'),'Khor');
+// No answer from the server (offline, an error): the text might be the phrase,
+// so it is not stored, and the page says why (site audit, 2026-12-07).
+run('BUILDER_MSG=null;APPVIEW="character";APP.setHomelandOther("Offline Isles")');await tick();await tick();
+assert.equal(run('S.concept.homeland'),'Khor','an unchecked text is not stored');
+assert.match(run('BUILDER_MSG'),/Homeland not saved/);
+// Before the migration runs there is no phrase to protect: the text is stored.
+run('APP.setHomelandOther("Unmigrated Isles")');await tick();await tick();
+assert.equal(run('S.concept.homeland'),'Unmigrated Isles');
+run('BUILDER_MSG=null;S.concept.homeland="";');
 
 // The phrase (any case) unlocks, and is never stored as the homeland.
 run('APP.setHomeland("__other")');

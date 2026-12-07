@@ -5,6 +5,29 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Site audit before Session Zero: fixes, and the Atlas shelved
+
+Owner, 2026-12-07: checked Gemini's site-wide audit against the code, then "go ahead with the batch; link #/world to Start here".
+
+- **Errors that threw instead of showing.** Six handlers called a `showError` that was never defined: a portrait of the
+  wrong type or too big, removing a portrait offline, exporting a saved or account character that wasn't loaded, and
+  reloading after a save conflict. Each now shows its message on the page you're on.
+- **Secret phrase never saved as a homeland when the server can't answer.** If the check fails (offline, an error),
+  the Homeland "Other" text is not stored and the page says "Homeland not saved … try again"; a plain "no" still saves it.
+  Before the psionics migration runs there is no phrase, so the text saves as before.
+- **Failed reads no longer look empty.** A failed campaign members read used to show "no members" (and quietly took a
+  co-GM's GM tools away); a failed homebrew read showed "None yet" and a campaign backup left homebrew out. The campaign
+  page and backup now report the error; the Homebrew page says it could not load, with **Retry**.
+- **Combat Companion:** changing dice mode, or switching character, while a physical-dice roll is waiting gives back its AP.
+- **No browser pop-ups for experience rolls or joining.** The five Experience Roll alerts show in Play Mode; **Join a
+  campaign** on Home opens the Campaigns page with the invite-code box ready.
+- **Before the December server updates run**, co-GM actions say "needs the latest campaign update" (it said November) and
+  Messages says the server needs an update instead of a raw database error.
+- **Atlas shelved for Session Zero.** World Guide links go to **Start here**; `#/world` opens it; the empty Peoples & cultures,
+  Faith & belief and History chapters are hidden. The Atlas still opens with `?atlas=1` in the address (for example
+  `…/index.html?atlas=1#/world/atlas`). `assets/atlas/atlas-data.json` stays (AQ-11's nation list is checked against it).
+- Tests: `tests/site-audit-20261207.cjs`; the psionics, companion, atlas and homepage tests cover the new behaviour.
+
 ## Campaign messages: 1:1 and group chats (AQ-13)
 
 `docs/auto-queue.md` AQ-13 (owner, 2026-12-01), built to Gemini's note `docs/architecture/messaging-20261201.md`.

@@ -4,12 +4,19 @@
 const WORLD_CHAPTERS=[
  {id:'welcome',label:'Start here',heading:'A book of the world',deck:'The places, people, and history around our story.',body:'<p>Use this guide when a name or place comes up at the table. These pages contain information intended for players, and will grow with the campaign.</p>'},
  {id:'places',label:'Lands & places',heading:'Lands & places',deck:'The map begins here.',body:'<span class="st-kind">Nation</span><h3>Valeshar</h3><p>A country in Sit’ota.</p><span class="st-kind">Capital</span><h3>Shamur</h3><p>The capital of Valeshar.</p>'},
- {id:'cultures',label:'Peoples & cultures',heading:'Peoples & cultures',deck:'The lives and customs of the world.',body:'<p>This chapter is awaiting its first entries.</p>'},
- {id:'faith',label:'Faith & belief',heading:'Faith & belief',deck:'Beliefs and sacred traditions.',body:'<p>This chapter is awaiting its first entries.</p>'},
- {id:'history',label:'History',heading:'History',deck:'Events that shaped Sit’ota.',body:'<p>This chapter is awaiting its first entries.</p>'},
+ {id:'cultures',hidden:true,label:'Peoples & cultures',heading:'Peoples & cultures',deck:'The lives and customs of the world.',body:'<p>This chapter is awaiting its first entries.</p>'},
+ {id:'faith',hidden:true,label:'Faith & belief',heading:'Faith & belief',deck:'Beliefs and sacred traditions.',body:'<p>This chapter is awaiting its first entries.</p>'},
+ {id:'history',hidden:true,label:'History',heading:'History',deck:'Events that shaped Sit’ota.',body:'<p>This chapter is awaiting its first entries.</p>'},
  {id:'names',label:'Names & terms',heading:'Names & terms',deck:'A short index.',body:'<p>Sit’ota — the world.<br>Valeshar — a country.<br>Shamur — its capital.</p>'}
 ];
 let WORLD_CHAPTER='welcome',WORLD_SEARCH='';
+// Shelved for Session Zero (owner, 2026-12-07): the Atlas is reached only
+// with ?atlas=1 in the address, and chapters with no entries yet are hidden.
+// assets/atlas/atlas-data.json stays: tests/homeland.cjs checks AQ-11 against it.
+function atlasOn(){return typeof atlasHTML==='function'&&typeof location!=='undefined'&&/[?&]atlas=1(&|$)/.test(location.search||'');}
+function worldChapters(){return WORLD_CHAPTERS.filter(c=>!c.hidden);}
+function worldStartHref(){return atlasOn()?'#/world/atlas':'#/world/welcome';}
+function worldAtlasNavHTML(){return atlasOn()?'<a href="#/world/atlas" class="st-chapter-atlas">Atlas &amp; timeline</a>':'';}
 let HOME_CHARACTERS=null,HOME_CHARACTERS_OWNER=null,HOME_CHARACTERS_ERROR='',HOME_CHARACTERS_PENDING=null,SITE_HOME_ACTIVE=false;
 
 function homeCharacterOwner(){return AUTH_USER?AUTH_USER.id:(MOCK_AUTH?'local':null);}
@@ -98,7 +105,7 @@ function homeHeroHTML(){
   :'<picture><source srcset="assets/sitota-hero.avif" type="image/avif"><img class="st-bd-img" src="assets/sitota-hero.webp" alt=""></picture>';
  return '<section class="st-bd-hero">'+img
   +'<div class="st-frame st-bd-inner"><div class="st-bd-copy"><p class="st-bd-kicker">'+kicker+'</p>'+words+homeNextSessionHTML(home)
-  +'<div class="st-bd-links"><a class="st-bd-world" href="#/world/atlas">Explore Sit’ota <span aria-hidden="true">→</span></a></div>'
+  +'<div class="st-bd-links"><a class="st-bd-world" href="'+worldStartHref()+'">Explore Sit’ota <span aria-hidden="true">→</span></a></div>'
   +'</div></div></section>';
 }
 
@@ -116,7 +123,7 @@ function sitotaHomeHTML(){
  +tile('#/my-campaigns',svg('<path d="M6 21V3M6 4h11l-2 4 2 4H6"/>'),'Campaign','Party board, sessions and shared notes.','')
  +tile('#/the-pits',svg('<path d="M4 4l10 10M14 14l-2 2 4 4 2-2zM20 4L10 14M10 14l2 2-4 4-2-2z"/>'),'The Pits','Practise Mythras combat. Wounds never touch your character.',pits,'st-dest-pits')
  +tile('#/wiki',svg('<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/>'),'Rules','Search the Mythras rules by chapter.','')
- +tile('#/world/atlas',svg('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'),'World Guide','People, places and history of Sit’ota.','')
+ +tile(worldStartHref(),svg('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'),'World Guide','People, places and history of Sit’ota.','')
  +'</div>'+(homeCharacterOwner()?'<div class="st-table-actions"><span>Starting a table?</span><button type="button" class="st-btn st-btn-sm" onclick="APP.newCampaign()">Create campaign</button><button type="button" class="st-btn st-btn-sm" onclick="APP.homeJoinCampaign()">Join a campaign</button></div>':'')+'</div></section>'
  +'<div class="st-frame st-orc"><p>'+homeArtCreditHTML()+'Rules text is drawn from Mythras Imperative and Classic Fantasy Imperative by The Design Mechanism, used under the ORC licence. Mythras and Classic Fantasy are Reserved Material.</p></div>'
  +'</div>';
@@ -124,24 +131,24 @@ function sitotaHomeHTML(){
 
 function worldChapterNavHTML(){
  const q=WORLD_SEARCH.toLowerCase().trim();
- return WORLD_CHAPTERS.filter(c=>(c.label+' '+c.heading+' '+c.deck+' '+c.body.replace(/<[^>]*>/g,' ')).toLowerCase().includes(q))
+ return worldChapters().filter(c=>(c.label+' '+c.heading+' '+c.deck+' '+c.body.replace(/<[^>]*>/g,' ')).toLowerCase().includes(q))
   .map(c=>'<a href="#/world/'+c.id+'" '+(c.id===WORLD_CHAPTER?'aria-current="page"':'')+'>'+esc(c.label)+'</a>').join('')||'<p>No chapters found.</p>';
 }
 function worldHTML(){
- if(WORLD_CHAPTER==='atlas'&&typeof atlasHTML==='function')return atlasHTML();
- const c=WORLD_CHAPTERS.find(c=>c.id===WORLD_CHAPTER)||WORLD_CHAPTERS[0];
- return '<section class="sitota-public st-world"><div class="st-frame"><div class="st-world-intro"><div class="st-eyebrow">A guide for the players</div><h1>Sit’ota</h1><p>Places, people, and history as we discover them.</p></div><div class="st-guide"><aside><label for="worldSearch">Search the guide</label><input id="worldSearch" type="search" autocomplete="off" placeholder="Search chapters" value="'+esc(WORLD_SEARCH)+'" oninput="siteSearchWorld(this.value)"><nav class="st-chapters" id="worldChapterNav" aria-label="Guide chapters"><a href="#/world/atlas" class="st-chapter-atlas">Atlas &amp; timeline</a>'+worldChapterNavHTML()+'</nav></aside><article aria-live="polite" id="worldArticle"><div class="st-eyebrow">The Sit’ota world guide</div><h2>'+c.heading+'</h2><p class="st-deck">'+c.deck+'</p><div class="st-copy">'+c.body+'</div></article></div></div></section>';
+ if(WORLD_CHAPTER==='atlas'&&atlasOn())return atlasHTML();
+ const c=worldChapters().find(c=>c.id===WORLD_CHAPTER)||WORLD_CHAPTERS[0];
+ return '<section class="sitota-public st-world"><div class="st-frame"><div class="st-world-intro"><div class="st-eyebrow">A guide for the players</div><h1>Sit’ota</h1><p>Places, people, and history as we discover them.</p></div><div class="st-guide"><aside><label for="worldSearch">Search the guide</label><input id="worldSearch" type="search" autocomplete="off" placeholder="Search chapters" value="'+esc(WORLD_SEARCH)+'" oninput="siteSearchWorld(this.value)"><nav class="st-chapters" id="worldChapterNav" aria-label="Guide chapters">'+worldAtlasNavHTML()+worldChapterNavHTML()+'</nav></aside><article aria-live="polite" id="worldArticle"><div class="st-eyebrow">The Sit’ota world guide</div><h2>'+c.heading+'</h2><p class="st-deck">'+c.deck+'</p><div class="st-copy">'+c.body+'</div></article></div></div></section>';
 }
 function siteSearchWorld(value){
  WORLD_SEARCH=value;
- document.getElementById('worldChapterNav').innerHTML='<a href="#/world/atlas" class="st-chapter-atlas">Atlas &amp; timeline</a>'+worldChapterNavHTML();
+ document.getElementById('worldChapterNav').innerHTML=''+worldAtlasNavHTML()+worldChapterNavHTML();
 }
 function renderWorldView(){
  document.body.classList.remove('play-mode','sheet-mode');
  document.body.classList.add('menu-mode');
- const atlas=WORLD_CHAPTER==='atlas'&&typeof atlasHTML==='function';
+ const atlas=WORLD_CHAPTER==='atlas'&&atlasOn();
  document.body.classList.toggle('atlas-mode',atlas);
- document.title=(atlas?'Atlas':(WORLD_CHAPTERS.find(c=>c.id===WORLD_CHAPTER)||WORLD_CHAPTERS[0]).heading)+' — Sit’ota';
+ document.title=(atlas?'Atlas':(worldChapters().find(c=>c.id===WORLD_CHAPTER)||WORLD_CHAPTERS[0]).heading)+' — Sit’ota';
  $('#main').innerHTML=worldHTML();
  if(atlas)atlasMount();
 }

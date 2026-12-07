@@ -18,7 +18,7 @@ for(const name of ['combat-rules','data','engine','cloud','wiki-data','wiki','si
 const run=s=>vm.runInContext(s,ctx);
 run('render=()=>{};window.alert=m=>{__alerts.push(m)};var __alerts=[];var __realRandom=Math.random;');
 let passed=0;const test=(name,fn)=>{fn();passed++;console.log('PASS '+name);};
-const setup=()=>run('S=freshState();S.chars={STR:13,CON:12,SIZ:13,DEX:14,INT:13,POW:11,CHA:10};APPVIEW="play";VIEW_ONLY=false;normalizeState();__alerts=[];');
+const setup=()=>run('S=freshState();S.chars={STR:13,CON:12,SIZ:13,DEX:14,INT:13,POW:11,CHA:10};APPVIEW="play";VIEW_ONLY=false;normalizeState();__alerts=[];PM_MSG=null;');
 const dice=vals=>{ctx.__q=vals.slice();run('Math.random=()=>__q.length?__q.shift():0;');};
 const A='std:Athletics';
 
@@ -45,7 +45,7 @@ test('while campaign rules are loading, nothing is spent or changed',()=>{
  setup();run(`S.campaignId="c1";CHARACTER_CAMPAIGN_RULES={id:null,status:"none",rules:null};S.xp.pool=1;APP.xpToggleFumble("${A}");`);
  const base=run(`finalPct("${A}")`);run(`APP.xpSpend("${A}")`);
  assert.equal(run('S.xp.pool'),1);assert.equal(run(`finalPct("${A}")`),base);assert.equal(run(`S.xp.fumbled.includes("${A}")`),true);
- assert.match(run('__alerts[0]'),/still loading/);
+ assert.match(run('PM_MSG'),/still loading/);assert.equal(run('__alerts.length'),0,'shown on the page, not in a browser alert');
 });
 test('Passion shift: Weak 1d10, Moderate 1d10+5, Strong 1d10+10; waning stops at 0 (Core p.82)',()=>{
  setup();run('S.passions=[{name:"Love",type:"loyalty",startingOverride:40}];');
@@ -72,8 +72,8 @@ test('Improve skills help names the same die the roll uses, and never guesses 1d
  h=run('xpModalHtml()');assert.doesNotMatch(h,/\+1d4\+1%/,'loading: no guessed die');assert.match(h,/loading this campaign/);
  run('CHARACTER_CAMPAIGN_RULES={id:"c1",status:"error",rules:null};');
  h=run('xpModalHtml()');assert.doesNotMatch(h,/\+1d4\+1%/,'failed: no guessed die');assert.match(h,/could not be loaded/);assert.match(h,/APP\.openXP\(\)/,'offers Retry');
- run('__alerts=[];');run(`APP.xpSpend("${A}")`);
- assert.equal(run('S.xp.pool'),1,'nothing spent after a failed load');assert.match(run('__alerts[0]'),/could not be loaded/);
+ run('__alerts=[];PM_MSG=null;');run(`APP.xpSpend("${A}")`);
+ assert.equal(run('S.xp.pool'),1,'nothing spent after a failed load');assert.match(run('PM_MSG'),/could not be loaded/);assert.equal(run('__alerts.length'),0);
  run('S.campaignId=null;');assert.match(run('xpModalHtml()'),/\+1d4\+1%/,'standalone: Core 1d4+1');
 });
 console.log(passed+' advancement option tests passed');

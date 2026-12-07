@@ -85,7 +85,10 @@ function psiCheckHomeland(text,actor,store){
   const uid=PSI.user;
   psiAsk(text).then(ok=>{
     if(PSI.user!==uid)return;
-    if(ok){
+    // No answer from the server: the text might be the phrase, so it is not
+    // stored as the homeland (site audit, 2026-12-07). The box keeps it to retry.
+    if(ok===null){if(actor===S&&typeof builderNote==="function")builderNote("Homeland not saved: the server could not be reached to check it. Try again in a moment.");return;}
+    if(ok===true){
       PSI.unlocked=true;PSI.checked=true;
       const box=typeof document!=="undefined"&&document.getElementById("homelandOther");
       if(box&&actor===S)box.value=actor.concept.homeland||"";
@@ -94,9 +97,13 @@ function psiCheckHomeland(text,actor,store){
   });
   return true;
 }
+// true: the phrase. false: not the phrase (or the server has no unlock yet,
+// so there is no phrase to leak). null: no answer, so nothing is stored.
 async function psiAsk(text){
-  try{const {data,error}=await sb.rpc("check_secret_unlock",{p_phrase:String(text)});return !error&&data===true;}
-  catch(e){return false;}
+  try{const {data,error}=await sb.rpc("check_secret_unlock",{p_phrase:String(text)});
+    if(error)return typeof isMissingFunctionError==="function"&&isMissingFunctionError(error)?false:null;
+    return data===true;}
+  catch(e){return null;}
 }
 
 // ----- editing (owner only; the database refuses anyone else) -----

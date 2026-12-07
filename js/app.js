@@ -11,6 +11,18 @@ function debounceFire(key,fn){const now=Date.now();if(now-(_lastFireAt[key]||0)<
 // campaign file and campaign restore (D-S6). The import never reuses an id
 // from the file, so it can't overwrite another character.
 let CHAR_PICK=null,CAMP_RESTORE=null;
+// Builder steps show problems inline (BUILDER_MSG), never in a browser alert.
+function builderNote(msg){BUILDER_MSG=msg;render();}
+// Shows a problem inline on the page in view. Several handlers called this
+// before it existed, so their errors threw instead (site audit, 2026-12-07).
+function showError(msg){
+  if(APPVIEW==="account")AUTH_MSG={level:"warn",text:msg};
+  else if(APPVIEW==="library"||APPVIEW==="campaign")CAMP_MSG=msg;
+  else if(APPVIEW==="play")PM_MSG=msg;
+  else if(APPVIEW==="character")BUILDER_MSG=msg;
+  else MENU_MSG=msg;
+  render();
+}
 function importErrorShower(){
   const fromLibrary=APPVIEW==="library",fromAccount=APPVIEW==="account";
   return msg=>{if(fromAccount)AUTH_MSG={level:"warn",text:msg};else if(fromLibrary)CAMP_MSG=msg;else MENU_MSG=msg;render();};
@@ -77,7 +89,7 @@ window.APP={
    store();},
  async setPortrait(input){
    const file=input.files&&input.files[0];if(!file)return;
-   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){showError("Choose a JPEG, PNG, or WebP image under 5 MB.");input.value="";return;}
+   if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){builderNote("Choose a JPEG, PNG, or WebP image under 5 MB.");input.value="";return;}
    const actor=S;
    try{
      const image=await createImageBitmap(file);
@@ -87,9 +99,9 @@ window.APP={
      const portrait=canvas.toDataURL("image/jpeg",.76);
      if(portrait.length>200024)throw Error("Image is too large after resizing. Try a smaller image.");
      if(actor!==S)return;
-     S.concept.portrait=portrait;saveAutosave();render();
+     S.concept.portrait=portrait;BUILDER_MSG=null;saveAutosave();render();
      if(cloudActive())await flushCloudSaves();
-   }catch(e){showError("Portrait could not be saved: "+e.message);input.value="";}
+   }catch(e){builderNote("Portrait could not be saved: "+e.message);input.value="";}
  },
  async clearPortrait(){
    S.concept.portrait="";saveAutosave();render();
@@ -1386,7 +1398,7 @@ window.APP={
  // roll happens to also be spent on that skill).
  xpApplyFumble(key){if(VIEW_ONLY||!S.xp.fumbled.includes(key))return;
    const e=entryMap()[key];if(!e)return;
-   if(literacyHeadroom(key)<=0){window.alert("Literacy is at its spoken language limit. Improve that language first.");return;}
+   if(literacyHeadroom(key)<=0){showError("Literacy is at its spoken language limit. Improve that language first.");return;}
    S.xp.bonus[key]=(S.xp.bonus[key]||0)+1;
    S.xp.fumbled=S.xp.fumbled.filter(k=>k!==key);
    S.xp.history.unshift({type:"fumble",key,label:e.label,newPct:finalPct(key)});
@@ -1396,11 +1408,11 @@ window.APP={
  xpSpend(key){if(VIEW_ONLY||xpRollsAvailable()<=0)return;
    const e=entryMap()[key];if(!e)return;
    const die=skillImprovementDie();
-   if(!die){window.alert(xpRulesWaitText());return;}
+   if(!die){showError(xpRulesWaitText());return;}
    // Resolve a free fumble improvement separately if it would consume the
    // last point of headroom; do not also spend a roll for a zero gain.
-   if(literacyHeadroom(key)<=0){window.alert("Literacy is at its spoken language limit. Improve that language first; no Experience Roll was spent.");return;}
-   if(S.xp.fumbled.includes(key)&&literacyHeadroom(key)===1){this.xpApplyFumble(key);window.alert("The free fumble improvement reached the language limit; no Experience Roll was spent.");return;}
+   if(literacyHeadroom(key)<=0){showError("Literacy is at its spoken language limit. Improve that language first; no Experience Roll was spent.");return;}
+   if(S.xp.fumbled.includes(key)&&literacyHeadroom(key)===1){this.xpApplyFumble(key);showError("The free fumble improvement reached the language limit; no Experience Roll was spent.");return;}
    let fumbleApplied=false;
    if(S.xp.fumbled.includes(key)){
      S.xp.bonus[key]=(S.xp.bonus[key]||0)+1;
@@ -1429,7 +1441,7 @@ window.APP={
  xpSpendPassion(i){if(VIEW_ONLY||xpRollsAvailable()<=0||!Number.isInteger(i))return;
    const p=S.passions[i];if(!p)return;
    const target=passionVal(p);if(typeof target!=="number"||!Number.isFinite(target))return;
-   const die=skillImprovementDie();if(!die){window.alert(xpRulesWaitText());return;}
+   const die=skillImprovementDie();if(!die){showError(xpRulesWaitText());return;}
    const r=d100(),total=r+effectiveChars().INT,success=total>=target,gain=success?(d(die)+1):1;
    p.xpBonus=(Number(p.xpBonus)||0)+gain;
    S.xp.pool=Math.max(0,S.xp.pool-1);
@@ -2405,8 +2417,9 @@ window.APP={
    }).catch(e=>{MENU_MSG="Could not join campaign: "+e.message;render();});},
  homeJoinCampaign(){
    if(!AUTH_USER&&!MOCK_AUTH){MENU_MSG="Sign in first — joining a campaign needs an account.";render();return;}
-   const code=prompt("Enter the campaign's invite code:");
-   if(code)APP.joinCampaign(code);},
+   // The Campaigns page has the invite-code form; no browser prompt.
+   APP.toCampaigns();
+   setTimeout(()=>{const el=document.getElementById("stJoinCode");if(el)el.focus();},0);},
  // Builds the same #/join/<code> URL the router's "join" case parses (see
  // router.js), so a clicked link lands a player directly on the join flow
  // instead of them having to copy/retype the bare invite code. btnEl gets

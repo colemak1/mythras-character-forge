@@ -263,10 +263,13 @@ test('the map layer draws every nation and every settlement that belongs to one'
  assert.match(svg,/data-sel="s-golshehr"[^>]*>.*?<text[^>]*>Shamur</);
  for(const g of ['sea','rivers','roads','nations','places'])assert(svg.includes('atlas-g-'+g),g);
 });
-test('routes: #/world opens the atlas, a selection is part of the link, chapters still work',()=>{
+test('routes: #/world opens Start here while the atlas is shelved, the atlas with ?atlas=1; selections and chapters still work',()=>{
  const r={window:{addEventListener(){}},addEventListener(){},location:{hash:''}};vm.createContext(r);
  vm.runInContext(fs.readFileSync(path.join(root,'js/router.js'),'utf8'),r);
  const parse=h=>JSON.parse(JSON.stringify(vm.runInContext('parseRoute('+JSON.stringify(h)+')',r)));
+ vm.runInContext('var __atlas=false;function atlasOn(){return __atlas;}',r);
+ assert.deepEqual(parse('#/world'),{view:'world',chapterId:'welcome'});
+ vm.runInContext('__atlas=true',r);
  assert.deepEqual(parse('#/world'),{view:'world',chapterId:'atlas'});
  assert.deepEqual(parse('#/world/atlas'),{view:'world',chapterId:'atlas'});
  assert.deepEqual(parse('#/world/atlas/s-golshehr'),{view:'world',chapterId:'atlas',place:'s-golshehr'});
