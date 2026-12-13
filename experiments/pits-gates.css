@@ -1,0 +1,124 @@
+/* The arena poster uses the same fixed light and shade as the cinematic stage. */
+body.pits-stone #root.gates-home .mast{display:block;margin:0;padding:0}
+body #root.gates-home{max-width:1200px;padding-top:0}
+.gates-banner,.gates-book{--sun:#ffda94;--ash:#211d25;color:#fff3d7;background:#241924;font-family:var(--st-body,system-ui)}
+.gates-banner{isolation:isolate;position:relative;display:flex;align-items:end;justify-content:space-between;overflow:hidden;padding:28px 4%;gap:10px}
+.gates-art,.gates-art:after{position:absolute;inset:0;z-index:-1}
+.gates-art{background:url(pits-sunset.svg) center 48%/cover}
+.gates-art:after{content:'';background:linear-gradient(90deg,#161320 0%,#191421ed 17%,transparent 65%),linear-gradient(0deg,#16131fd6,transparent 50%)}
+.gates-cap{display:block;font:bold 11px/1.5 var(--st-body,system-ui);letter-spacing:.17em;text-transform:uppercase;color:var(--sun)}
+body.pits-stone #root.gates-home .mast h1{font:normal clamp(60px,7vw,93px)/1 Georgia,serif;letter-spacing:-.055em;color:#fff3d7;margin:5px 0 18px}
+.gates-banner button,.gates-book button{font:inherit;color:inherit;cursor:pointer;text-align:left;border:0;background:none;padding:0}
+.gates-banner button:hover b{text-decoration:underline;text-underline-offset:4px}
+.gates-banner .gates-rank{display:flex;align-items:center;gap:14px;color:var(--sun);font-size:13px}
+.gates-rank b,.gates-day b{display:block;color:#fff3d7;font:normal 21px/1.2 Georgia,serif}
+.gates-track{display:flex;gap:4px;margin:7px 0}
+.gates-track i{width:13px;height:6px;transform:skew(-18deg);background:#574148;border:1px solid #886957}
+.gates-track .lit{background:var(--sun);box-shadow:0 0 8px #ffb44d66}
+.gates-banner .gates-day{background:#19141eeb;padding:14px 22px;border-left:3px solid var(--sun);max-width:325px}
+.gates-day b{font-size:19px;margin-top:4px}
+.gates-book{box-sizing:border-box;padding:26px;width:min(670px,94vw);max-height:88dvh;border:1px solid #c39d62;box-shadow:0 20px 80px #09061080;font-size:14px;line-height:1.55}
+.gates-book::backdrop{background:#100d18b8}
+.gates-book h2{font:normal 36px Georgia,serif;margin:6px 0;color:inherit}
+.gates-book p{margin:12px 0;color:#e5d6c3}
+.gates-book form{float:right}
+.gates-book form button{font-size:26px;height:40px;width:40px;text-align:center}
+.gates-list,.gates-halls{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.gates-halls{grid-template-columns:repeat(4,1fr)}
+.gates-halls button,.gates-list div{border:1px solid #57434a;background:#322732;padding:10px 12px;color:#dbc9bd;font-size:13px}
+.gates-halls button{text-align:center;min-height:44px}
+.gates-halls button:disabled{cursor:default;color:#b2a5aa}
+.gates-halls button[aria-pressed=true],.gates-list .earned{border-color:var(--sun);color:var(--sun);background:#49312b}
+.gates-list b{font:normal 18px Georgia,serif;color:#fff2d5}
+.gate-reward{font-size:13px;font-weight:700;color:var(--pa-gold);padding:4px 0}
+html body[data-hall="Saffron"] .ps-cine{--pc-wall-top:#e9a36b;--pc-wall-bot:#8c4942;--pc-pillar:#643238;--pc-pillar-lit:#b86645;--pc-floor-top:#ffd398;--pc-floor-bot:#b47052}
+html body[data-hall="Jade"] .ps-cine{--pc-wall-top:#91c8aa;--pc-wall-bot:#456964;--pc-pillar:#234743;--pc-pillar-lit:#508778;--pc-floor-top:#d9e1ba;--pc-floor-bot:#6d9084}
+html body[data-hall="Moonrise"] .ps-cine{--pc-wall-top:#a999ce;--pc-wall-bot:#514779;--pc-pillar:#352b59;--pc-pillar-lit:#665695;--pc-floor-top:#e1dcff;--pc-floor-bot:#8278b0}
+body.pits-stone #root.gates-home .setup{margin:0;padding:22px 3%}
+body.pits-stone #root.gates-home .setup h2{font-size:25px;letter-spacing:0;margin:0 0 14px}
+body.pits-stone #root.gates-home .setup>.intro{display:none}
+body #root.gates-home .modes{display:flex;gap:9px;margin:0 0 16px}
+body.pits-stone #root.gates-home .modes .mode{flex:1;min-width:0;padding:15px;border:1px solid var(--p-line-strong);min-height:0;transition:transform .18s}
+body.pits-stone #root.gates-home .modes .mode.on{border-color:var(--p-accent);box-shadow:inset 0 -4px var(--p-accent);background:var(--p-surface-2)}
+body #root.gates-home .mode.on .n:after{content:'   ✓';white-space:pre}
+body #root.gates-home .mode strong{font-size:19px;margin:6px 0}
+body #root.gates-home .mode small{font-size:13px;line-height:1.4}
+body #root.gates-home .setup-bottom{align-items:start}
+body #root.gates-home .cta{min-height:48px}
+body #root.gates-intro .opponent-intro{background:linear-gradient(90deg,#19141dfc 10%,#19141eaa 60%,#19141e10),url(pits-sunset.svg) center/cover;padding:clamp(24px,5vw,64px);text-align:left;border:0;max-width:1060px}
+body.pits-stone #root.gates-intro .opponent-intro :is(h2,p,.eyebrow){color:#fff1db;max-width:460px;margin-left:0}
+body.pits-stone #root.gates-intro .opponent-intro .eyebrow{color:#ffda94}
+@media(prefers-reduced-motion:no-preference){
+ .gates-art{animation:gates-arrive 7s ease-out both}
+ @keyframes gates-arrive{from{transform:scale(1.045)}to{transform:scale(1)}}
+ body #root.gates-home .mode:hover{transform:translateY(-3px)}
+ .gate-reward{animation:gates-win .45s ease-out}
+ @keyframes gates-win{from{transform:translateY(6px);opacity:.25}}
+}
+@media(max-width:900px){
+ body.pa-on #pitsStage .ps-stage{height:clamp(400px,55dvh,535px)}
+ body.pa-on #pitsStage .pa-bar{gap:4px;min-height:0}
+ body.pa-on #pitsStage .pa-title{display:none}
+ body.pa-on #pitsStage .pa-tools{overflow-x:auto;flex-wrap:nowrap;max-width:100%;padding:3px 0}
+ body.pa-on #pitsStage .pa-tools button{flex:none;min-height:38px}
+ body.pa-on #pitsStage .top{top:118px}
+ body.pa-on #root .deck .mid{display:contents}
+ body.pa-on #root .deck .prompt{order:-2}
+ body.pa-on #root .deck .acts{order:-1}
+ body.pa-on #root .deck:has(.pa-end) .acts{display:none}
+ body.pa-on #root .deck .prompt button{min-height:44px}
+ body #root.gates-home .modes{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(max-width:650px){
+ .gates-banner{display:block;padding:20px 16px 12px}
+ .gates-cap{font-size:10px;letter-spacing:.11em}
+ .gates-art{background-position:69% center}
+ .gates-art:after{background:linear-gradient(90deg,#17111eeb,transparent 100%),linear-gradient(0deg,#161321 2%,transparent 80%)}
+ .gates-banner .gates-day{margin-top:16px;padding:8px 12px;width:100%;max-width:none;background:#36232a}
+ .gates-day b{font-size:16px}
+ .gates-banner .gates-rank svg{width:43px}
+ .gates-book{padding:16px}
+ .gates-halls{grid-template-columns:repeat(2,1fr)}
+ .gates-list div{padding:9px}
+ body.pits-stone #root.gates-home .setup{padding:14px 10px}
+ body.pits-stone #root.gates-home .modes .mode{padding:10px}
+ body #root.gates-home .mode strong{font-size:16px;line-height:1.18}
+ body #root.gates-home .mode small{font-size:12px}
+ body #root.gates-home .setup-bottom{display:block}
+ body #root.gates-home .setup-right{margin-top:14px}
+}
+.gates-tools{display:none}
+.gates-path{display:flex;gap:10px;margin:15px 0}
+.gates-path span{border-top:2px solid #947167;color:#decbb9;padding:6px 14px 0}
+.gates-path span.current{color:#ffda94;border-color:currentColor}
+body #root.gates-intro q{display:block;color:#fff3d7;font:italic 19px/1.4 Georgia,serif;letter-spacing:0;text-transform:none;margin:18px 0}
+html body[data-hall="Eclipse"] .ps-cine{--pc-wall-top:#fd8e52;--pc-wall-bot:#934360;--pc-pillar:#35172e;--pc-pillar-lit:#723451;--pc-floor-top:#f9b58c;--pc-floor-bot:#ab5671}
+@media(min-width:901px){
+ .gates-halls{grid-template-columns:repeat(5,1fr)}
+ body #root.gates-home .mode small{font-size:12.5px}
+ body #root.gates-home .mode strong{font-size:clamp(16px,1.45vw,20px)}
+ body.pa-on #root .pa-end{overflow:auto}
+}
+@media(max-width:900px){
+ body.pa-on #pitsStage .gates-tools{display:block;min-height:40px}
+ body.pa-on #pitsStage .pa-tools{order:3;width:100%;flex-wrap:wrap}
+ body.pa-on #pitsStage .gates-tools[aria-expanded=false]~.pa-tools{display:none}
+ body.pa-on #pitsStage .top{top:139px}
+ body.pa-on #pitsStage .ps-stage{height:clamp(460px,58dvh,550px)}
+ body #root.gates-home .mode:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pg-fire{transform-origin:bottom center;transform-box:fill-box;animation:pg-flame .54s ease-in-out infinite alternate}
+ @keyframes pg-flame{0%{transform:skewX(-6deg) scaleY(.87)}45%{transform:skewX(4deg) scaleY(1.08)}100%{transform:skewX(-2deg) scaleY(.96)}}
+}
+body.pa-on #root .gate-score{background:linear-gradient(145deg,#342630,#171620);padding:16px 14px;gap:15px;color:#ffedda}
+.gate-score strong{font:normal 21px Georgia,serif;color:#ffda94}
+.gate-summary{display:grid;gap:4px;grid-template-columns:1fr auto;font-size:12px;align-items:center}
+.gate-summary b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gate-summary small,.gate-summary meter{grid-column:1/-1;width:100%;font-size:12px;color:#c5b2aa}
+.gate-summary meter::-webkit-meter-bar{background:#57434a;border:0}
+.gate-summary meter::-webkit-meter-optimum-value{background:#eb9165}
+.gate-summary:last-child meter::-webkit-meter-optimum-value{background:#7ac8d7}
+body #pitsStage .pg-gallery{opacity:.65}
+body.pa-on #pitsStage .roll.end.won{background:linear-gradient(115deg,#2a1c25,#422834);border-color:#dca556;color:#ffda94}
+body.pa-on #pitsStage .roll.end.won :is(.r-t,.r-s,.r-cause){color:#ffda94}

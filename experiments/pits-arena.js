@@ -388,20 +388,20 @@ function paActionsHtml(){
 function paEndHtml(){
   const r=resultParts(),next=r.next,mode=S.mode;
   const primary=next?`<button type="button" class="cta" data-act="next">Face Opponent ${S.wave+1} →</button>`
-    :`<button type="button" class="cta" data-act="retry">${mode==='pvp'?'Rematch':mode==='tutorial'?'Try Lesson Again':'Run Again'}</button>`;
+    :`<button type="button" class="cta" data-act="retry">${mode==='pvp'?'Rematch':mode==='tutorial'?'Try Lesson Again':mode==='crown'?'Restart Circuit':'Run Again'}</button>`;
   const back=`<button type="button" class="cta alt" data-act="reset">${next?'Finish Run':'Back to Modes'}</button>`;
-  const carry=next?`<p class="pa-end-note">${mode==='normal'?'You are restored to full health for the next opponent.':'Your wounds carry into the next encounter; Action Points refresh.'} The next opponent is stronger.</p>`:'';
+  const carry=next?`<p class="pa-end-note">${mode!=='hardcore'?'You are restored to full health for the next opponent.':'Your wounds carry into the next encounter; Action Points refresh.'} The next opponent is stronger.</p>`:'';
   return `<div class="prompt end pa-end ${r.draw?'draw':r.victory?'won':'lost'}" aria-label="Result">
     <header><h4>${esc(r.winnerLine)}</h4><span class="result-eyebrow">${r.eyebrow}</span></header>
     ${r.finish}<div class="result-meta">${r.meta}</div>${carry}
-    <div class="endbuttons">${primary}${replayButtonHtml('cta alt')}${back}</div>${fieldDressingHtml()}</div>`;
+    <div class="endbuttons">${primary}${replayButtonHtml('cta alt')}${back}</div>${typeof PitsGates!=="undefined"?PitsGates.result():""}${fieldDressingHtml()}</div>`;
 }
 function paPromptHtml(){
   const phase=pitsPhase(),f=S.fighters[S.order?.[S.turnIndex]]||S.fighters.a;
   if(V.busy)return `<div class="prompt"><h4>${V.replaying?'Replaying the fight':'Resolving the exchange'}</h4>${presentationControlsHtml()}</div>`;
   if(S.phase==='between'||S.phase==='over')return paEndHtml();
   if(phase==='rolling')return `<div class="prompt"><h4>Roll the dice</h4><p>Press <b>Roll</b> in the dice tray (or Space). The target is shown there.</p></div>`;
-  if(phase==='action')return `<div class="prompt"><h4>${S.mode==='pvp'?esc(f.name)+', your move':'Your move'}</h4><p>You have <b>${f.ap} AP</b>. Choose an action on the left.</p>${paHelp()}</div>`;
+  if(phase==='action')return `<div class="prompt"><h4>${S.mode==='pvp'?esc(f.name)+', your move':'Your move'}</h4><p>You have <b>${f.ap} AP</b>. Choose a move under Actions.</p>${paHelp()}</div>`;
   if(phase==='opponent')return `<div class="prompt"><h4>${esc(f.name)} acts</h4><p>The opponent's dice resolve automatically; you will be asked to react when it matters.</p></div>`;
   if(phase==='effects'&&['effect','location'].includes(S.pending?.kind))return `<div class="prompt"><h4>Choose in the window</h4><p>A decision is waiting in the window over the arena.</p></div>`;
   return `<div class="prompt">${actionHtml()}</div>`;
@@ -425,7 +425,7 @@ function pitsArenaDeckHtml(){
 }
 function pitsArenaBarHtml(){
   const bout=typeof pitsBoutBarHtml==='function'?pitsBoutBarHtml():'';
-  return `<div class="pa-title"><h1>The Pits</h1><span class="pill">${esc(modeName(S.mode))}</span></div>
+  return `<button type="button" class="toolbutton gates-tools" aria-expanded="false">Fight menu ▾</button><div class="pa-title"><h1>The Pits</h1><span class="pill">${esc(modeName(S.mode))}</span></div>
     <div class="pa-tools">${guidanceToggleHtml()}<button type="button" class="toolbutton" data-pa="auto" aria-pressed="${PA.auto}">Auto-roll ${PA.auto?'on':'off'}</button>
     <button type="button" class="toolbutton" data-act="help">Rules</button>
     <button type="button" class="toolbutton pacebutton" data-act="speed" aria-label="Toggle combat presentation pace" aria-pressed="${V.quick}">${V.quick?'Quick pace':'Standard pace'}</button>
@@ -436,6 +436,8 @@ function pitsArenaBarHtml(){
     <button type="button" class="toolbutton" data-act="reset">Exit battle</button></div>${bout}`;
 }
 function pitsArenaBarWire(){
+  const menu=document.querySelector('.gates-tools');
+  if(menu)menu.onclick=()=>menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded')!=='true'));
   const b=document.querySelector('[data-pa="auto"]');
   if(b&&!b.dataset.wired){b.dataset.wired='1';b.addEventListener('click',()=>{PA.auto=!PA.auto;render();});}
   // Report fight (owner, 2026-11-14): replaces Copy fight record; copying stays inside the report window

@@ -36,6 +36,12 @@ function mount(section,svgEl,ps,ground){
   for(let i=0;i<10;i++){const g=mk('g',{},L.mid);
     mk('rect',{class:'pc-pillar',x:-26,y:G-2400,width:52,height:2400,fill:'url(#pcPillar)'},g);
     mk('rect',{class:'pc-pillar-foot',x:-36,y:G-22,width:72,height:22},g);L.midEls.push(g);}
+  if(typeof PitsGates!=='undefined'){
+    const fire=mk('radialGradient',{id:'pgFire'},defs);
+    mk('stop',{offset:0,'stop-color':'#ffab44','stop-opacity':.66},fire);
+    mk('stop',{offset:1,'stop-color':'#fe923e','stop-opacity':0},fire);
+    PitsGates.gallery(mk,L.farEls,L.midEls,G);
+  }
   mk('rect',{class:'pc-floor',x:-60000,y:G,width:120000,height:900,fill:'url(#pcFloor)'},back);
   mk('rect',{class:'pc-floor-edge',x:-60000,y:G,width:120000,height:5},back);
   // under the figures: the black of an impact frame, dust, afterimages, smears, headbands

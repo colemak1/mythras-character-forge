@@ -507,7 +507,7 @@ function pitsBottomDeckHtml(){
   if(!pbOn())return '';
   const c=pbCtx();
   // the result dialog is appended once, by render() in practice-combat.html
-  return `<div class="bdeck bE" aria-label="Command deck">${pbLeft(c)}${pbMiddle(c)}${pbRight(c)}</div>`;
+  return `<div class="bdeck bE" aria-label="Command deck">${(typeof PitsGates!=="undefined"&&PitsGates.recap())||pbLeft(c)}${pbMiddle(c)}${pbRight(c)}</div>`;
 }
 function pbPaintInfo(){
   const el=typeof document!=='undefined'&&document.querySelector('#root .binfo-body');
