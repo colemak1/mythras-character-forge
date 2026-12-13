@@ -1,0 +1,107 @@
+/* Desktop arena, scoped to the live stage. The setup and character sheet keep their own themes. */
+@media(min-width:901px){
+ body.pa-on[data-bottom="E"]{
+  --rs-ink:#15141d;--rs-panel:#22202b;--rs-line:#494350;--rs-type:#fff2dc;--rs-soft:#c7bbc1;
+  --rs-sun:#f5c379;--rs-rust:#ff8d6c;--rs-ice:#7cd9eb;background:var(--rs-ink);
+ }
+ body.pa-on[data-bottom="E"] :is(#root .bdeck,#pitsStage .ps-hud,#pitsStage .pa-bar){
+  --st-text:var(--rs-type);--st-text-dim:var(--rs-soft);--st-surface:var(--rs-panel);--st-surface-2:#312d39;
+  --st-line:var(--rs-line);--st-line-strong:#67596a;--st-accent:var(--rs-sun);--st-on-accent:#19151c;
+  --st-accent-2:var(--rs-sun);--st-success:#96dbbb;--st-fumble:var(--rs-rust);
+  --p-surface:var(--rs-panel);--p-surface-2:#312d39;--p-text:var(--rs-type);--p-dim:var(--rs-soft);
+  --pa-surface:var(--rs-panel);--pa-surface2:#312d39;--pa-dim:var(--rs-soft);--pa-line:var(--rs-line);
+  --pa-line2:#67596a;--pa-gold:var(--rs-sun);--pa-vd:var(--rs-type);--pa-bad:var(--rs-rust);
+  --accent:var(--rs-rust);--accent-deep:#fc6045;--pb-accent:var(--rs-sun);--pb-ok:#92e1b7;--pb-no:var(--rs-rust);
+  color:var(--rs-type);font-variant-numeric:tabular-nums;
+ }
+ body.pa-on[data-bottom="E"] #pitsStage .pa-bar{gap:8px;overflow-x:auto;scrollbar-width:thin}
+ body.pa-on #pitsStage .pa-title h1{font:normal 23px Georgia,serif;color:var(--rs-type);letter-spacing:.03em}
+ body.pa-on #pitsStage .pa-bar .pill{border:none;color:var(--rs-sun);background:none}
+ body.pa-on #pitsStage .pa-tools{gap:4px}
+ body.pa-on #pitsStage .pa-bar :is(.toolbutton,.pits-tgl),body.pa-on #root .bdeck .toolbutton{
+  border:1px solid var(--rs-line);background:var(--rs-panel);color:var(--rs-soft);padding:0 9px;min-height:31px;
+  font:600 12px var(--st-body,system-ui);text-transform:none;letter-spacing:0;border-radius:4px}
+ body.pa-on #pitsStage .pa-bar .pits-bout{padding:0;background:none;border:none}
+ body.pa-on #pitsStage .pa-bar :is(button:hover,button[aria-pressed=true]),body.pa-on #root .bdeck .toolbutton:hover{
+  color:var(--rs-sun);border-color:#a68255;background:#392d27}
+ body.pa-on #pitsStage .pa-bar [data-pa=flow][aria-pressed=true]{background:var(--rs-sun);color:var(--rs-ink)}
+ body.pa-on #pitsStage .pa-bar [data-pa=auto]:disabled{display:none}
+ body.pa-on #pitsStage .ps-stage{border:1px solid var(--rs-line)}
+ body.pa-on #pitsStage .plate{
+  --side:var(--rs-rust);background:linear-gradient(135deg,#1b1925fa,#211e28ec);border-radius:0 0 10px 0;
+  border-color:var(--rs-line);box-shadow:inset 0 3px var(--side);opacity:1}
+ body.pa-on #pitsStage .plate.foe{--side:var(--rs-ice);border-radius:0 0 0 10px}
+ body.pa-on #pitsStage .plate.acting{box-shadow:inset 0 3px var(--side),0 0 0 1px var(--side)}
+ body.pa-on #pitsStage .plate :is(.p-dot,.pip.on){background:var(--side);border-color:var(--side)}
+ body.pa-on #pitsStage .plate .p-name{color:var(--rs-type);font-weight:600}
+ body.pa-on #pitsStage .rs-hp{height:4px;background:#4d4651;margin:7px 0 3px}
+ body.pa-on #pitsStage .rs-hp i{display:block;height:100%;background:var(--side)}
+ body.pa-on #pitsStage .foe .rs-hp i{margin-left:auto}
+ body.pa-on #pitsStage .plate .body-svg{max-height:135px}
+ body.pa-on #pitsStage .plate .p-body{align-items:center}
+ body.pa-on #pitsStage .strip{background:#13121cf2;color:var(--rs-type);border-color:var(--rs-line);border-radius:4px}
+ body.pa-on #pitsStage .strip .ph{color:var(--rs-sun)}
+ body.pa-on #pitsStage .roll{background:#1e1b26f7;color:var(--rs-type);border:1px solid #625967;
+   border-top:3px solid var(--rs-sun);box-shadow:0 6px 22px #15131b30;border-radius:4px}
+ body.pa-on #pitsStage .roll .rbtn,body.pa-on #root .bdeck :is(.bgo,.cta:not(.alt)){
+  color:#241918;background:linear-gradient(#ffda94,#e8ad65);border:1px solid #ffe3ad;font-weight:750;border-radius:3px}
+ body.pa-on #root .bdeck :is(.cta.alt,.choice){color:var(--rs-type);background:#332e3a;border-color:#796679}
+ body.pa-on #pitsStage .roll .rbtn:hover,body.pa-on #root .bdeck :is(.bgo,.cta,.choice):hover{filter:brightness(1.15)}
+ body.pa-on #root .bdeck .bgo kbd,body.pa-on #pitsStage .rbtn kbd{color:#251b22;background:transparent;border-color:#976939}
+ body.pa-on #root .bdeck.bE{gap:9px;grid-template-columns:minmax(254px,.93fr) minmax(0,1.85fr) minmax(258px,1.14fr)}
+ body.pa-on #root .bdeck.bE>:is(.blist,.binfo,.bmid){background:var(--rs-panel);border:1px solid var(--rs-line);border-radius:5px;min-width:0;padding:10px 12px}
+ body.pa-on #root .bdeck.bE .bmid{border-top:2px solid var(--rs-sun);overflow:auto}
+ body.pa-on #root .bdeck .brow{gap:6px;padding:0 4px}
+ body.pa-on #root .bdeck .brow .brec{display:none}
+ body.pa-on #root .bdeck .brow.sel{background:#44362f;color:var(--rs-sun)}
+ body.pa-on #root .bdeck .brow.def{max-height:48px;min-height:40px}
+ body.pa-on #root .bdeck .brow.def .nm{white-space:normal;font-size:13px}
+ body.pa-on #root .bdeck .brow.off{opacity:.59}
+ body.pa-on #root .bdeck .bkick{font-size:14px;color:var(--rs-type);white-space:normal}
+ body.pa-on #root .bdeck .bkick span{color:var(--rs-sun)}
+ body.pa-on #root .bdeck .brecbox{background:#2d2a36;border-width:1px;flex-wrap:wrap;gap:10px}
+ body.pa-on #root .bdeck .brecwhy{min-width:min(200px,100%)}
+ body.pa-on #root .bdeck .brecwhy p{font-size:14px}
+ body.pa-on #root .bdeck .bstory.short{font-size:14px}
+ body.pa-on #root .bdeck .bprompt .prompt{color:var(--rs-type);background:#2d2a36}
+ body.pa-on #root .bdeck .bprompt .prompt :is(p,h4,h3,.playback-status){color:var(--rs-type)}
+ body.pa-on #root .bdeck .binfo{overflow:auto}
+ body.pa-on #root .bdeck .bfx{color:var(--rs-type)}
+ body.pa-on #root .bdeck :focus-visible,body.pa-on #pitsStage :focus-visible{outline:2px solid var(--rs-ice);outline-offset:-2px}
+ .rs-events{list-style:none;padding:0;margin:8px 0}
+ .rs-events li{display:grid;gap:3px;border-left:3px solid var(--rs-rust);padding:5px 10px;margin:6px 0;background:#302d39}
+ .rs-events .rs-b{border-color:var(--rs-ice)}
+ .rs-events li+li{opacity:.76}
+ .rs-events small{font:13px var(--st-body,system-ui);color:var(--rs-soft)}
+ .rs-events b{font:18px Georgia,serif}
+ .rs-events:empty:before{content:'The first exchange will appear here.';color:var(--rs-soft);font-size:14px}
+ body.pa-on.rs-replay[data-bottom=E]{--pa-deck:74px!important}
+ body.pa-on.rs-replay #pitsStage .ps-hud{visibility:hidden}
+ .rs-film{display:flex;align-items:center;gap:24px;padding:0 2%;color:var(--rs-sun);height:100%}
+ .rs-film progress{flex:1;accent-color:var(--rs-sun);height:7px}
+ .rs-film .presentation-controls{display:flex;gap:10px;align-items:center;margin:0}
+ .rs-film .playback-status{display:none}
+ body.pa-on .rs-film .toolbutton{background:var(--rs-panel);color:var(--rs-type);border:1px solid var(--rs-line)}
+}
+@media(min-width:901px) and (max-width:1190px){
+ body.pa-on #pitsStage .pa-title{display:none}
+ body.pa-on #pitsStage .pa-bar :is(.toolbutton,.pits-tgl){padding:0 6px;font-size:11px}
+ body.pa-on #root .bdeck .brecbox .bgo{min-height:34px}
+}
+@media(min-width:901px){
+ body.pa-on #root .bdeck .bmid header h4{white-space:normal;font-size:17px}
+ body.pa-on #root .bdeck :is(.turnline span,.result-eyebrow,.pa-end-note){color:var(--rs-sun)}
+ body.pa-on #root .bdeck .rs-wait{padding:12px 10px;color:var(--rs-soft);font-size:14px;background:#2d2a36;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ .rs-wait .presentation-controls{margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+ .rs-wait .playback-status{display:none}
+ body.pa-on #root .bdeck .rs-wait .cta{min-height:36px;padding:0 14px}
+ body.pa-on #pitsStage .plate .p-name{gap:7px}
+ body.pa-on #pitsStage .plate.acting .p-dot{box-shadow:0 0 10px var(--side)}
+ body.pa-on #pitsStage .ps-num.dmg{font-weight:800;-webkit-text-stroke:1px #301722}
+ body.pa-on #pitsStage .ps-num:is(.blk,.miss){text-shadow:0 2px 3px #15141d,0 0 6px #15141d}
+}
+@media(min-width:901px){
+ body.pa-on #root .bdeck .binfo-body header{flex-wrap:wrap;gap:5px;overflow-wrap:anywhere}
+ body.pa-on #pitsStage .strip .io{display:none}
+ body.pa-on #root .bdeck .binfo-body h4{min-width:0}
+}

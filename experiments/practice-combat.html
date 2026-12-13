@@ -517,6 +517,7 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 <link rel="stylesheet" href="../sitota-feedback.css?v=6aca1e830d">
 <link rel="stylesheet" href="../sitota-theme.css?v=13615056e6">
 <link rel="stylesheet" href="pits-gates.css?v=3441c37817">
+<link rel="stylesheet" href="pits-ringside.css?v=4ab0256055">
 </head>
 <body class="pits-page">
 <header class="sitota-header"><div class="sitota-header-inner"><a class="sitota-brand" href="../index.html#/"><img class="sitota-logo sitota-logo-light" src="../icons/logo.png" alt="" width="20" height="46"><img class="sitota-logo sitota-logo-dark" src="../icons/logo-light.png" alt="" width="20" height="46"><span class="sitota-brand-text">Sit’ota<small>Valeshar Campaign</small></span></a>
@@ -554,11 +555,12 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 <script src="practice-character.js?v=e3fddc527f"></script>
 <script src="practice-guidance.js?v=cebd250af1"></script>
 <script src="pits-view.js?v=67441672c2"></script>
-<script src="pits-game.js?v=3769cec741"></script>
+<script src="pits-ringside.js?v=a9fa1900b0"></script>
+<script src="pits-game.js?v=308a8a95c9"></script>
 <script src="pits-report.js?v=78c28f1bb3"></script>
 <script src="pits-gates.js?v=8264ea4626"></script>
-<script src="pits-arena.js?v=c1f8eb0b91"></script>
-<script src="pits-bottom.js?v=ba17e9556f"></script>
+<script src="pits-arena.js?v=74162a1c51"></script>
+<script src="pits-bottom.js?v=269cf72a93"></script>
 <script src="pits-lost.js?v=f385014ea5"></script>
 <script src="pits-idea.js?v=e1791930b7"></script>
 <script src="pits-motion.js?v=5c6cf25c54"></script>
@@ -568,7 +570,7 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 <script src="pits-cine.js?v=ae6398a050"></script>
 <script src="pits-cine-fx.js?v=c357c2f4c8"></script>
 <script src="pits-flex.js?v=dff1553db0"></script>
-<script src="pits-stage.js?v=26a1067db6"></script>
+<script src="pits-stage.js?v=6531f1ec47"></script>
 <script src="../js/feedback.js?v=c27915cc87"></script>
 <script>
 'use strict';
@@ -1707,7 +1709,7 @@ function playDiceBeat(roll){
     clearTimeout(V.timer);
     if(!engine){done(true);return;}
     try{
-      const duration=fixed||V.reduced?0:V.quick?350:1100;
+      const duration=fixed||V.reduced?0:V.quick?350:typeof Ringside!=='undefined'&&Ringside.active()?520:1100;
       V.timer=setTimeout(()=>done(true),duration+800);
       active.cancel=engine.animateDice(tray.querySelector('canvas'),roll.defs,roll.values,duration,()=>done());
     }catch{done(true);}
@@ -1768,7 +1770,7 @@ function schedulePresentation(delay){
 }
 // How long settled dice stay before the fight moves on (Fast keeps it short).
 const DICE_HOLD_MS=1400,DICE_HOLD_QUICK_MS=300,INITIATIVE_HOLD_MS=2200;
-function diceHoldMs(){return V.quick?DICE_HOLD_QUICK_MS:DICE_HOLD_MS;}
+function diceHoldMs(){return V.quick?DICE_HOLD_QUICK_MS:typeof Ringside!=='undefined'&&Ringside.active()?680:DICE_HOLD_MS;}
 function advancePresentation(){
   if(!V.busy)return;
   const wait=(V.diceHoldUntil||0)-Date.now();
@@ -1788,7 +1790,7 @@ function pausePresentation(quickDelay){
   render();
   // Continue only stops the flow when Guidance is on; otherwise the next automatic action follows after a short read.
   if(V.quick)V.timer=setTimeout(continuePresentation,quickDelay);
-  else if(!guidanceEnabled())V.timer=setTimeout(continuePresentation,500);
+  else if(!guidanceEnabled()||(typeof Ringside!=='undefined'&&Ringside.active()))V.timer=setTimeout(continuePresentation,500);
 }
 function continuePresentation(){
   if(!V.busy||!V.awaitingContinue)return;

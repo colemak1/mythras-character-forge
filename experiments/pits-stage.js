@@ -467,10 +467,11 @@ const psSvg=(tag,attrs,parent)=>{const e=document.createElementNS('http://www.w3
 const psReduced=()=>typeof V!=='undefined'&&V.reduced;
 const psSpeed=()=>typeof V!=='undefined'&&V.quick?2.2:1;
 const psSleep=ms=>{const e=PS.epoch;return new Promise((res,rej)=>setTimeout(()=>e===PS.epoch?res():rej(0),ms/psSpeed()));};
-const psSfx=k=>{try{if(typeof pitsSfx==='function')pitsSfx(k);}catch(e){}};
+const psSfx=k=>{if(PS_CINE&&typeof Ringside!=='undefined')return;try{if(typeof pitsSfx==='function')pitsSfx(k);}catch(e){}};
 const psLayer=c=>document.querySelector('#pitsStage .'+c);
 // Test and review hook: every stage event is recorded when a page asks for it.
 function psEmit(type,data){
+  if(PS_CINE&&typeof Ringside!=='undefined')try{Ringside.note(type,data);}catch{}
   // (the spring trial keeps its own record for the Report fight button (pits-report.js): what was drawn, in order, on the stage clock)
   try{if((PS_SPRING||PS_CINE)&&!window.__psRecord)window.__psRecord=[];}catch(e){}
   try{if(window.__psRecord){window.__psRecord.push({t:Math.round(performance.now()),c:Math.round(PS.clock),type,...data});

@@ -89,14 +89,14 @@ function paConditions(f){
 function paPlateHtml(id){
   const f=paView()[id],w=ARENA_WEAPONS[f.weapon]||{};
   const total=HIT_LOCS.reduce((n,l)=>n+Math.max(0,f.hp[l]),0),max=HIT_LOCS.reduce((n,l)=>n+f.maxHp[l],0);
-  const acting=!V.busy&&S.order?.[S.turnIndex]===id&&S.phase==='fight';
+  const acting=!V.busy&&(typeof currentDecisionOwner==='function'?currentDecisionOwner():S.order?.[S.turnIndex])===id&&S.phase==='fight';
   const pips=Array.from({length:f.apMax},(_,i)=>`<span class="pip${i<f.ap?' on':''}"></span>`).join('');
   const label=id==='a'?(S.mode==='pvp'?'Player one':'You'):(S.mode==='pvp'?'Player two':'Opponent');
   return `<aside class="plate ${id==='a'?'you':'foe'}${acting?' acting':''}" aria-label="${esc(label)}: ${esc(f.name)}">
     <div class="p-head"><div class="p-name"><i class="p-dot"></i>${esc(f.name)}</div>
       <div class="p-wp">${esc(f.disarmed?'Unarmed':(w.name||f.weapon))}${f.shield!=='none'?' · '+esc(SHIELDS[f.shield].name):''} · Reach ${esc(reachName(f))}</div>
       <div class="p-sk">Combat Style ${f.style}% · Evade ${f.evade}% · Init ${f.initiative??'—'}</div></div>
-    <div class="p-body"><svg class="body-svg" viewBox="0 0 120 200" role="group" aria-label="${esc(f.name)} hit locations">${paZonesSvg(f)}</svg>
+    <div class="rs-hp" aria-hidden="true"><i style="width:${100*total/Math.max(1,max)}%"></i></div><div class="p-body"><svg class="body-svg" viewBox="0 0 120 200" role="group" aria-label="${esc(f.name)} hit locations">${paZonesSvg(f)}</svg>
       <div class="p-r"><div class="row"><span class="lab">AP</span>${pips}</div>
         <div class="chips" aria-label="Conditions">${paConditions(f)}</div>
         <div class="tot"><b>${total}</b>/${max} HP total</div></div></div></aside>`;
@@ -329,6 +329,7 @@ function pitsArenaHud(){
   const on=paOn()&&['fight','between','over'].includes(S.phase);
   document.body.classList.toggle('pa-on',on);
   document.body.dataset.bottom=typeof pitsBottomLayout==='function'?pitsBottomLayout():'current';
+  document.body.classList.toggle('rs-replay',!!(on&&V.replaying&&typeof Ringside!=='undefined'&&document.body.dataset.bottom==='E'));
   if(!on){hud.innerHTML='';if(bar){bar.innerHTML='';delete bar.dataset.html;}return;}
   if(bar){const bh=pitsArenaBarHtml();if(bar.dataset.html!==bh){bar.innerHTML=bh;bar.dataset.html=bh;pitsArenaBarWire();}}
   paPatch(hud,paPlateHtml('a')+paPlateHtml('b')+paStripHtml()+paTrayHtml()+paModalHtml());
@@ -349,7 +350,9 @@ function pitsArenaHud(){
   paFocus();
   // Auto-roll: press the Roll button for the player after a short beat.
   clearTimeout(PA.autoTimer);
-  if(PA.auto&&R&&!V.busy)PA.autoTimer=setTimeout(()=>{if(PA.auto&&R&&!V.busy)decoratedClick({target:document.querySelector('#pitsStage [data-act="roll"]')||document.body});},350);
+  const flow=()=>typeof Ringside!=='undefined'&&Ringside.active();
+  const request=R;
+  if((PA.auto||flow())&&R&&!V.busy)PA.autoTimer=setTimeout(()=>{if((PA.auto||flow())&&R===request&&!V.busy)decoratedClick({target:document.querySelector('#pitsStage [data-act="roll"]')||document.body});},350);
 }
 
 // Move focus (and, if needed, the page) to the decision only when it changes, as the engine does.
@@ -426,7 +429,7 @@ function pitsArenaDeckHtml(){
 function pitsArenaBarHtml(){
   const bout=typeof pitsBoutBarHtml==='function'?pitsBoutBarHtml():'';
   return `<button type="button" class="toolbutton gates-tools" aria-expanded="false">Fight menu ▾</button><div class="pa-title"><h1>The Pits</h1><span class="pill">${esc(modeName(S.mode))}</span></div>
-    <div class="pa-tools">${guidanceToggleHtml()}<button type="button" class="toolbutton" data-pa="auto" aria-pressed="${PA.auto}">Auto-roll ${PA.auto?'on':'off'}</button>
+    <div class="pa-tools">${typeof Ringside!=='undefined'?Ringside.controls():''}${guidanceToggleHtml()}<button type="button" class="toolbutton" data-pa="auto" ${typeof Ringside!=='undefined'&&Ringside.active()?'disabled title="Flow rolls automatically"':''} aria-pressed="${PA.auto}">Auto-roll ${PA.auto||(typeof Ringside!=='undefined'&&Ringside.active())?'on':'off'}</button>
     <button type="button" class="toolbutton" data-act="help">Rules</button>
     <button type="button" class="toolbutton pacebutton" data-act="speed" aria-label="Toggle combat presentation pace" aria-pressed="${V.quick}">${V.quick?'Quick pace':'Standard pace'}</button>
     ${typeof pitsLostButtonHtml==='function'?pitsLostButtonHtml():''}
@@ -436,6 +439,9 @@ function pitsArenaBarHtml(){
     <button type="button" class="toolbutton" data-act="reset">Exit battle</button></div>${bout}`;
 }
 function pitsArenaBarWire(){
+  if(typeof pitsSoundWire==='function')pitsSoundWire();
+  const flow=document.querySelector('[data-pa="flow"]');
+  if(flow)flow.onclick=()=>Ringside.toggle();
   const menu=document.querySelector('.gates-tools');
   if(menu)menu.onclick=()=>menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded')!=='true'));
   const b=document.querySelector('[data-pa="auto"]');

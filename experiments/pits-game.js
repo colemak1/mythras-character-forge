@@ -18,6 +18,7 @@ function pitsGameState(){
 function pitsGameOnRoll(actor,label,pct,result){
   const g=pitsGameState();if(!g||actor!=='a')return;
   const what=String(label).split(' · ')[0],ok=result.grade>=2,crit=result.grade===3;
+  if(typeof Ringside!=='undefined'&&typeof PS_CINE!=='undefined'&&PS_CINE)return;
   if(/^(Attack|Shield strike)$/i.test(what))pitsSfx(crit?'crit':ok?'pick':'miss');
 }
 
@@ -30,7 +31,7 @@ function pitsGameOnLogs(){
     const hit=e.meta?.impact;if(!hit||!S.fighters[hit.target])continue;
     const lost=hit.hpLost||0;
     g.impacts.push({target:hit.target,loc:hit.location,lost});
-    if(hit.target!=='a'&&lost>0)pitsSfx('hit');
+    if(hit.target!=='a'&&lost>0&&!(typeof Ringside!=='undefined'&&typeof PS_CINE!=='undefined'&&PS_CINE))pitsSfx('hit');
   }
 }
 
@@ -60,16 +61,20 @@ function pitsBoutBarHtml(){
 }
 
 // ---- After each render: wire buttons, play hit feel for new damage. ----
-function pitsGameAfterRender(){
+function pitsSoundWire(){
   const g=pitsGameState();if(!g||typeof document==='undefined'||!document.querySelectorAll)return;
   document.querySelectorAll('[data-pits]').forEach(b=>{
     if(b.dataset.pitsWired)return;b.dataset.pitsWired='1';
     b.addEventListener('click',()=>{
       const k=b.dataset.pits;
-      if(k==='sound'){g.sound=!g.sound;try{localStorage.setItem('pits-sound',g.sound?'on':'off');}catch(e){}if(g.sound)pitsSfx('pick');}
+      if(k==='sound'){g.sound=!g.sound;try{localStorage.setItem('pits-sound',g.sound?'on':'off');}catch(e){}if(g.sound)pitsSfx('pick');if(typeof Ringside!=='undefined'){if(g.sound)Ringside.arm();else Ringside.mute();}}
       render();
     });
   });
+}
+function pitsGameAfterRender(){
+  const g=pitsGameState();if(!g||typeof document==='undefined'||!document.querySelectorAll)return;
+  pitsSoundWire();
   const fx=g.impacts.splice(0);
   for(const hit of fx){
     const panel=document.querySelector(hit.target==='a'?'.fighter.player':'.fighter.enemy');if(!panel)continue;

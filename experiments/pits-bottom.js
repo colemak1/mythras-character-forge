@@ -66,7 +66,7 @@ function pbCtx(){
   const live=phase==='action'&&!V.busy&&!p&&!R;
   const list=pbOrder(pitsLegalActions(id)),defs=pbDefences(id,!!reacting);
   const key=[S.round,S.cycle,S.turnIndex,id,p?.kind||'',p?.effectsLeft??''].join(':');
-  if(PB.key!==key){PB.key=key;PB.sel=null;PB.def=null;PB.fx=null;}
+  if(PB.key!==key){PB.key=key;PB.hover=null;PB.sel=null;PB.def=null;PB.fx=null;}
   const on=list.filter(a=>a.enabled);
   // the recommended move starts selected; the player can pick another before confirming
   const rec=live?pitsRecommendedAction(id):null,recD=reacting?pitsRecommendedDefence(id,defs):null;
@@ -270,6 +270,10 @@ function pbHeadline(c){
   if(p?.kind==='location')return `${who(S.fighters[p.owner])}: choose where the blow lands`;
   if(p?.kind==='footingDefendChoice')return pbHuman(p.target)?`${who(S.fighters[p.actor])} tries to stand: resist with Brawn or Athletics`:`${who(S.fighters[p.target])} is resisting`;
   if(p?.kind==='footingSkillChoice')return pbHuman(p.actor)?`Regain Footing: beat ${who(S.fighters[p.target])} to stand`:`${who(S.fighters[p.actor])} tries to stand`;
+  if(p&&['tripResistChoice','blindResistChoice','impaleResist'].includes(p.kind)){
+    const id=p.kind==='impaleResist'?p.target:p.other;
+    return pbHuman(id)?who(S.fighters[id])+': choose your response':who(S.fighters[id])+' is responding';
+  }
   if(p)return pbHuman(p.owner||p.other||p.def)?'A decision is waiting':'The opponent is deciding';
   return pbHuman(turn?.id)?`${who(turn)}'s turn: ${turn.ap} AP to spend`:`${who(turn)} is acting`;
 }
@@ -310,6 +314,7 @@ function pbDecision(c){
       <p>Click a location on ${esc(t.name)}. Each shows its hit points and armour (A). Point at one for details.</p></div>`;
   }
   if(c.phase==='opponent'&&!V.busy&&!R&&!p)return `<div class="bdo"><p class="bnone">${esc(S.fighters[S.order?.[S.turnIndex]]?.name||'The opponent')} is choosing. If they attack, your defences light up on the left.</p></div>`;
+  if((R||V.busy)&&typeof Ringside!=='undefined')return Ringside.wait();
   return `<div class="bdo bprompt">${paPromptHtml()}</div>`;
 }
 // this bout's initiative result, once it has been shown (null before it, or from an earlier bout)
@@ -505,9 +510,10 @@ function pbRight(c){
 // The deck, drawn in place of the older one. Returns '' when the older deck is in use.
 function pitsBottomDeckHtml(){
   if(!pbOn())return '';
+  if(V.replaying&&typeof Ringside!=='undefined')return Ringside.playback();
   const c=pbCtx();
   // the result dialog is appended once, by render() in practice-combat.html
-  return `<div class="bdeck bE" aria-label="Command deck">${(typeof PitsGates!=="undefined"&&PitsGates.recap())||pbLeft(c)}${pbMiddle(c)}${pbRight(c)}</div>`;
+  return `<div class="bdeck bE" aria-label="Command deck">${(typeof PitsGates!=="undefined"&&PitsGates.recap())||(typeof Ringside!=='undefined'&&Ringside.side(c))||pbLeft(c)}${pbMiddle(c)}${pbRight(c)}</div>`;
 }
 function pbPaintInfo(){
   const el=typeof document!=='undefined'&&document.querySelector('#root .binfo-body');
@@ -560,7 +566,9 @@ function pbWire(){
       else if(c.choosingFx&&c.fxList[i]){PB.fx=c.fxList[i][0];}
       else return;
       e.preventDefault();PB.hover=null;render();
-    }else if(e.key==='Enter'&&!/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName||'')){
+    }else if(e.key==='Enter'&&(!/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName||'')||
+      e.target.matches?.('.brow.sel,.bfx.sel'))){
+      if(e.repeat){e.preventDefault();return;}
       const go=document.querySelector('#root .bdeck .bgo[data-act]:not(:disabled)');
       if(go){e.preventDefault();go.click();}
     }
