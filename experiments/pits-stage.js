@@ -683,7 +683,6 @@ function psPaint(f,L,g,w1,dx,lift,pose,now,blen){
     const cls='ps-part ps-w-'+L.parts[key]+(f.flash===key&&now<f.flashUntil?' ps-flash':'');
     if(f.classes[key]!==cls){f.classes[key]=cls;e[key].setAttribute('class',cls);}
   }
-  if(PS.cine&&typeof PitsLegend!=="undefined"&&PitsLegend.enabled)PitsLegend.paint(f,L,g);
   const oLimp=L.swap?L.limp.rarm:L.limp.larm;
   e.shield.style.display=L.shield&&!oLimp?'':'none';
   if(L.shield){e.shield.setAttribute('cx',g.bHn[0]);e.shield.setAttribute('cy',g.bHn[1]);

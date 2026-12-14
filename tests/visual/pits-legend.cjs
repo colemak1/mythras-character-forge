@@ -12,20 +12,29 @@ const {chromium}=require('playwright');
     for(const sel of ['[data-val=crown]','[data-act=start]','[data-act=beginFight]'])await p.locator(sel).first().click();
     await p.waitForSelector('.lg-tray .rbtn');
     assert.equal(await p.locator('.ps-hud .rbtn').count(),0);
-    await p.waitForSelector('[data-look=sun] .lg-head');
-    assert.equal(await p.locator('[data-look=wind] .lg-head').count(),1);
+    const checkFigures=async()=>{
+      await p.waitForSelector('.ps-figs circle.ps-part');
+      assert.equal(await p.locator('.ps-figs .ps-fig').count(),2);
+      for(const side of ['left','right']){
+        const fig=p.locator('.ps-figs .ps-'+side);
+        assert.equal(await fig.locator('circle.ps-part:visible').count(),1);
+        assert.equal(await fig.locator('polyline.ps-part:visible').count(),4);
+        assert.equal(await fig.locator('line.ps-part:visible').count(),2);
+      }
+      assert.equal(await p.locator('.lg-part,[data-look]').count(),0);
+    };
+    await checkFigures();
     await p.keyboard.press('Space');
     await p.waitForSelector('.lg-tray .inline-dice canvas');
     await p.waitForSelector('.continue-combat');
     await p.keyboard.press('Space');
     await p.waitForSelector('.bgo[data-act=react]');
     assert.equal(await p.locator('.lg-tray').count(),0);
-    for(const [wave,kind] of [[2,'stone'],[3,'crown']]){
+    for(const wave of [2,3]){
       await p.evaluate(i=>{S.fighters.b=PitsGates.rival(i);render();},wave);
-      await p.waitForSelector('[data-look='+kind+'] .lg-head');
-      assert.equal(await p.locator('.ps-figs .lg-head').count(),2);
+      await checkFigures();
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS manual roll, checkpoint, defence and all three rivals without duplicate layers');
+    console.log('PASS manual roll, checkpoint, defence and all three rivals as stick figures');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

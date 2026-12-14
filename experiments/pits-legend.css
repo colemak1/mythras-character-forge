@@ -1,10 +1,3 @@
-/* Illustrated figures keep the same joints and incoming wound classes as the original silhouettes. */
-.legend .lg-part.ps-w-minor{filter:sepia(.55) saturate(2)}
-.legend .lg-part:is(.ps-w-serious,.ps-w-major){filter:sepia(1) saturate(6) hue-rotate(-42deg)}
-.legend .lg-part.ps-w-major{opacity:.78}
-.legend .lg-part.ps-flash{filter:brightness(4)}
-.legend .pc-scarf{opacity:.76}
-.legend .ps-cine .ps-shadow{filter:blur(1.6px)}
 @media(min-width:901px){
  .legend body.pa-on[data-bottom=E] #pitsStage .rs-summary{display:none}
  .legend body.pa-on[data-bottom=E] #pitsStage .ps-banner{top:26%;text-shadow:0 2px 3px #371825,0 2px 12px #371825}
