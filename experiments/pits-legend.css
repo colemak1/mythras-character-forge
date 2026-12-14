@@ -60,3 +60,18 @@
  .legend body.pa-on #root .bdeck .lg-tray:has(.continue-combat) .inline-dice-tray{height:clamp(76px,11vh,133px)}
  .legend body.pa-on #root .bdeck .lg-tray:has(.continue-combat) .inline-dice-tray.multirow{height:125px}
 }
+.lg-impact{display:none}
+@media(min-width:901px){
+ .legend body.pa-on[data-bottom=E] #pitsStage .lg-impact{
+  display:block;position:absolute;bottom:10%;z-index:7;pointer-events:none;
+  font:600 clamp(15px,1.22vw,21px) Georgia,serif;color:#ffebbf;
+  padding:9px 15px;background:#1d1521ed;border-bottom:2px solid #ddb575;
+  box-shadow:0 4px 12px #15081850;animation:lg-call 2.5s both}
+ .lg-impact.you{left:2%}
+ .lg-impact.foe{right:2%;text-align:right}
+ .lg-impact small{display:block;font:500 13px system-ui;color:#eee0d1;margin-top:4px}
+ .legend body.pa-on[data-bottom=E] #pitsStage .lg-impact.wound{color:#ffa48d;border-color:currentColor}
+ .legend body.pa-on[data-bottom=E] #pitsStage .lg-impact.quiet{animation-name:lg-fade}
+}
+@keyframes lg-call{from{opacity:0;transform:translateY(7px)}6%,82%{opacity:1;transform:none}to{opacity:0}}
+@keyframes lg-fade{0%,85%{opacity:1}to{opacity:0}}

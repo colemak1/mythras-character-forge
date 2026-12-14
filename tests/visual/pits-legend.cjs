@@ -24,12 +24,41 @@ const {chromium}=require('playwright');
       assert.equal(await p.locator('.lg-part,[data-look]').count(),0);
     };
     await checkFigures();
+    // The idle layer must leave the timeline and feet alone while the roll waits.
+    await p.waitForFunction(()=>PS.fig.a.restWorld&&PS.fig.b.restWorld);
+    const snapshot=()=>p.evaluate(()=>['a','b'].map(id=>{
+      const {Hd,F,bF}=PS.fig[id].restWorld;
+      return {head:Hd,feet:[F,bF],clock:PS.clock};
+    }));
+    const first=await snapshot();
+    await p.waitForTimeout(540);
+    const next=await snapshot();
+    for(const i of [0,1]){
+      assert.equal(first[i].clock,next[i].clock);
+      assert.deepEqual(first[i].feet,next[i].feet);
+      assert.notDeepEqual(first[i].head,next[i].head);
+    }
+    await p.evaluate(()=>{V.reduced=true;});
+    await p.waitForFunction(()=>!PS.fig.a.restWorld&&!PS.fig.b.restWorld);
+    await p.evaluate(()=>{V.reduced=false;});
+    await p.waitForFunction(()=>PS.fig.a.restWorld&&PS.fig.b.restWorld);
     await p.keyboard.press('Space');
     await p.waitForSelector('.lg-tray .inline-dice canvas');
     await p.waitForSelector('.continue-combat');
     await p.keyboard.press('Space');
     await p.waitForSelector('.bgo[data-act=react]');
     assert.equal(await p.locator('.lg-tray').count(),0);
+    const feedback=await p.evaluate(()=>{
+      const e={target:'b',kind:'partial-parry',loc:'rarm',lost:3,blocked:2,armour:1};
+      PitsLegend.note('resolve',e);
+      const early=!!document.querySelector('.lg-impact');
+      PitsLegend.note('contact',e);
+      const card=document.querySelector('.lg-impact.foe');
+      const text=card?.innerText;
+      PitsLegend.note('settle',{});
+      return [early,text,!!document.querySelector('.lg-impact')];
+    });
+    assert.deepEqual(feedback,[false,'Right arm −3 HP\n2 blocked · 1 armour',false]);
     for(const wave of [2,3]){
       await p.evaluate(i=>{S.fighters.b=PitsGates.rival(i);render();},wave);
       await checkFigures();
