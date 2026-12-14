@@ -110,7 +110,14 @@ const Ringside=(()=>{
         vol.gain.setValueAtTime(.0001,t);vol.gain.linearRampToValueAtTime(gain,t+rise);vol.gain.exponentialRampToValueAtTime(.0001,t+len);
         src.connect(filter).connect(vol).connect(bus);src.start(t);src.stop(t+len);
       };
-      if(kind==='air')noise(1900,180,.27,.31,.055);
+      if(kind==='dice'){
+        noise(3500,950,.045,.19,.001);
+        [.08,.24,.39,.5,.57].forEach((offset,i)=>{
+          const f=[920,656,1210,806,1030][i],at=offset*power/1000;
+          tone(f,f*.67,.042,.064/(1+i*.45),at);
+          tone(f*2.4,f*1.9,.025,.026/(1+i*.45),at+.003);
+        });
+      }else if(kind==='air')noise(1900,180,.27,.31,.055);
       else if(kind==='clash'){
         noise(6800,1100,.12,.24);
         [618,943,1411,2347].forEach((f,i)=>tone(f,f*.99,.51-i*.075,.055/(i+1)));
@@ -127,5 +134,6 @@ const Ringside=(()=>{
     document.addEventListener('pointerdown',arm,true);
     document.addEventListener('keydown',arm,true);
   }
-  return {wait,note,side,active,controls,toggle,playback,arm,mute,describe};
+  function rattle(ms){sound('dice',ms);}
+  return {wait,note,side,active,controls,toggle,playback,arm,mute,describe,rattle};
 })();

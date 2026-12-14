@@ -482,6 +482,15 @@ function pbLocInfo(loc,c){
     <p class="bsmall">Damage beyond the armour comes off these hit points. At 0 or less it is a Serious Wound; at minus its starting hit points, a Major Wound.</p>`;
 }
 function pbDefaultInfo(c){
+  const roll=V.busy?V.roll:R;
+  if(roll?.defs?.length===1&&roll.defs[0].sides===100){
+    const pct=roll.pct??paPct(roll.label);
+    const result=roll.settled&&pct!=null?PITS_ZONE_WORD[PA_GRADE_NAME[paGradeOf(roll.values[0],pct)]]:'';
+    return '<header><h4>Reading the d100</h4></header>'
+      +'<p>Read the double-digit die as tens and the other as ones. <b>40 + 7</b> gives <b>47</b>. Two zero faces mean <b>100</b>.</p>'
+      +(pct==null?'':'<p>'+esc(S.fighters[roll.actor]?.name||'')+' · Target <b>'+pct+'%</b>'
+        +(result?' · Rolled <b>'+roll.values[0]+'</b> · '+esc(result):'')+'</p>');
+  }
   const g=pbExchange(),res=g?paExchangeResult(g):null;
   if(c.choosingFx&&c.p.kind==='location')return `<header><h4>Choose Location</h4></header><p>Point at a location to see its hit points and armour, then click it.</p>`;
   if(c.choosingFx)return `<header><h4>Special Effects</h4></header><p>Point at an effect to see what it does and, if it needs a roll, the chance it works.</p>`;

@@ -1,5 +1,7 @@
 /* Desktop arena, scoped to the live stage. The setup and character sheet keep their own themes. */
 @media(min-width:901px){
+ body.pa-on[data-bottom="E"] #pitsStage .ps-banner{top:45%;font-size:clamp(24px,3vw,42px)}
+ body.pa-on[data-bottom="E"] #pitsStage:has(.roll.live) .ps-banner{top:86%}
  body.pa-on[data-bottom="E"]{
   --rs-ink:#15141d;--rs-panel:#22202b;--rs-line:#494350;--rs-type:#fff2dc;--rs-soft:#c7bbc1;
   --rs-sun:#f5c379;--rs-rust:#ff8d6c;--rs-ice:#7cd9eb;background:var(--rs-ink);

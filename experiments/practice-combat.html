@@ -517,7 +517,7 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 <link rel="stylesheet" href="../sitota-feedback.css?v=6aca1e830d">
 <link rel="stylesheet" href="../sitota-theme.css?v=13615056e6">
 <link rel="stylesheet" href="pits-gates.css?v=3441c37817">
-<link rel="stylesheet" href="pits-ringside.css?v=4ab0256055">
+<link rel="stylesheet" href="pits-ringside.css?v=64f66ffe6a">
 </head>
 <body class="pits-page">
 <header class="sitota-header"><div class="sitota-header-inner"><a class="sitota-brand" href="../index.html#/"><img class="sitota-logo sitota-logo-light" src="../icons/logo.png" alt="" width="20" height="46"><img class="sitota-logo sitota-logo-dark" src="../icons/logo-light.png" alt="" width="20" height="46"><span class="sitota-brand-text">Sit’ota<small>Valeshar Campaign</small></span></a>
@@ -555,12 +555,12 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 <script src="practice-character.js?v=e3fddc527f"></script>
 <script src="practice-guidance.js?v=cebd250af1"></script>
 <script src="pits-view.js?v=67441672c2"></script>
-<script src="pits-ringside.js?v=a9fa1900b0"></script>
+<script src="pits-ringside.js?v=9b31ac2581"></script>
 <script src="pits-game.js?v=308a8a95c9"></script>
 <script src="pits-report.js?v=78c28f1bb3"></script>
 <script src="pits-gates.js?v=8264ea4626"></script>
 <script src="pits-arena.js?v=74162a1c51"></script>
-<script src="pits-bottom.js?v=269cf72a93"></script>
+<script src="pits-bottom.js?v=753fc3b6ce"></script>
 <script src="pits-lost.js?v=f385014ea5"></script>
 <script src="pits-idea.js?v=e1791930b7"></script>
 <script src="pits-motion.js?v=5c6cf25c54"></script>
@@ -1676,6 +1676,10 @@ function playDiceBeat(roll){
   view.className='inline-dice';
   view.innerHTML=`<div class="inline-dice-heading"><span>${esc(rollHeading(roll.label))}</span><span class="inline-dice-result" role="status">${fixed?
    'Maximized':'Rolling…'}</span></div><div class="inline-dice-tray${count>2?' multirow':''}"><canvas aria-hidden="true"></canvas></div>`;
+  if(typeof pbOn==='function'&&pbOn()){
+    const actor=S.fighters[roll.actor]?.name;
+    if(actor)view.querySelector('.inline-dice-heading span').textContent=actor;
+  }
   active.view=view;
   render();
   const tray=view.querySelector('.inline-dice-tray');
@@ -1694,6 +1698,12 @@ function playDiceBeat(roll){
       status.classList.add('percentile-total');
       status.textContent=String(roll.values[0]);
       status.setAttribute('aria-label',values[0]);
+      if(typeof pbOn==='function'&&pbOn()){
+        const n=roll.values[0],faces=String(n%100).padStart(2,'0');
+        const sum=faces[0]+'0 + '+faces[1]+' = ';
+        status.textContent=sum+n;
+        status.setAttribute('aria-label','Percentile dice '+sum+n);
+      }
     }
     // The dice sit still for a moment once they settle, so the player can take the roll in (owner, 2026-11-16:
     // "everything moves too quickly to process anything"). The result explains the die, so it is shown with the
@@ -1709,9 +1719,10 @@ function playDiceBeat(roll){
     clearTimeout(V.timer);
     if(!engine){done(true);return;}
     try{
-      const duration=fixed||V.reduced?0:V.quick?350:typeof Ringside!=='undefined'&&Ringside.active()?520:1100;
+      const duration=fixed||V.reduced?0:V.quick?350:typeof Ringside!=='undefined'&&Ringside.active()?760:1100;
       V.timer=setTimeout(()=>done(true),duration+800);
       active.cancel=engine.animateDice(tray.querySelector('canvas'),roll.defs,roll.values,duration,()=>done());
+      if(duration&&typeof Ringside!=='undefined')Ringside.rattle?.(duration);
     }catch{done(true);}
   });
 }
