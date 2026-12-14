@@ -61,8 +61,79 @@ const Ringside=(()=>{
   function events(){
     return hits.map(h=>'<li class="'+(h.target==='a'?'rs-a':'rs-b')+'"><small>'+esc(h.name)+'</small><b>'+esc(h.label)+'</b></li>').join('');
   }
+  // Only read the revealed log. S may already contain the outcome of a pending roll.
+  function comparison(g){
+    if(!g)return '';
+    const rows=g.entries.map(l=>{
+      const r=pbRollOf(l);if(!r)return '';
+      return '<div class="rs-grade" data-grade="'+r.grade+'"><span>'+esc(l.title)+'</span><strong>'+r.roll+
+        '<small> / '+r.pct+'%</small></strong><b>'+esc(PB_GRADE_WORD[r.grade])+'</b></div>';
+    }).join('');
+    return rows?'<div class="rs-grades">'+rows+'</div>':'';
+  }
+  function reviewButton(){
+    return !V.busy&&!R&&paExchanges().length?'<button type="button" class="toolbutton" data-pa="review">Review exchange</button>':'';
+  }
+  function review(){
+    const groups=paExchanges();
+    if(!groups.length||V.busy||R||document.querySelector('#rs-review'))return;
+    let i=groups.length-1;
+    const box=document.createElement('dialog');
+    box.id='rs-review';box.className='modal';box.setAttribute('aria-labelledby','rs-title');
+    box.innerHTML='<header><span id="rs-title"></span><button type="button" data-close>Back to fight <kbd>Esc</kbd></button></header>'+
+      '<section aria-live="polite"></section><footer><button type="button" data-prev>← Earlier</button><span></span><button type="button" data-next>Later →</button></footer>';
+    const q=s=>box.querySelector(s),area=q('section');
+    function paint(){
+      const g=groups[i],result=paExchangeResult(g);
+      const lines=pbStory(g).filter(l=>l.cls!=='roll');
+      const end=lines.map(l=>l.cls.startsWith('end')).lastIndexOf(true);
+      if(end!==-1)lines.splice(end,1);
+      const pending=i===groups.length-1&&S.phase==='fight'&&S.pending;
+      const next=pending?({reaction:'Choose a defence',effect:'Choose a Special Effect',location:'Choose a location'}[pending.kind]||
+        'Waiting for a response'):'No damage roll recorded';
+      const winner=pending?.kind==='effect'?S.fighters[pending.owner]:null;
+      const reason=winner?esc(winner.name)+' has '+pending.effectsLeft+' Special Effect'+(pending.effectsLeft===1?'':'s')+' to spend.':'';
+      q('footer').hidden=groups.length===1;
+      q('header span').textContent='Exchange '+(i+1)+' of '+groups.length;
+      q('footer span').textContent='Use ← and → to browse';
+      q('[data-prev]').disabled=!i;q('[data-next]').disabled=i===groups.length-1;
+      area.innerHTML='<h2>'+esc(g.entries[0].title)+'</h2>'+comparison(g)+
+        (lines.length?'<ol>'+lines.map(l=>'<li>'+l.html+'</li>').join('')+'</ol>':'')+
+        '<div class="rs-outcome"><b>'+esc(result?.head||next)+'</b>'+
+        (result?'<p>'+esc(result.math)+'</p>':reason?'<p>'+reason+'</p>':'')+'</div>';
+      area.scrollTop=0;
+    }
+    function move(n){i=Math.max(0,Math.min(groups.length-1,i+n));paint();}
+    q('[data-prev]').onclick=()=>move(-1);q('[data-next]').onclick=()=>move(1);
+    q('[data-close]').onclick=()=>box.close();
+    box.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);}
+    };
+    box.onclose=()=>box.remove();
+    document.body.append(box);paint();box.showModal();
+  }
+  function preview(c){
+    const pick=c.live?c.sel:c.reacting?c.def:null;
+    if(!pick||pick.act==='yield')return '';
+    if(pick.act==='delay')return '<div class="rs-budget"><b>Delay</b> Hold an AP for a reaction.</div>';
+    const cost=Number(pick.ap)||0,after=Math.max(0,c.me.ap-cost);
+    const dots=Array.from({length:c.me.apMax},(_,i)=>'<i class="'+(i<after?'kept':i<c.me.ap?'spent':'')+'"></i>').join('');
+    return '<div class="rs-budget"><span>Action points</span><span class="rs-dots" aria-hidden="true">'+dots+'</span>'+
+      '<b>'+c.me.ap+' → '+after+'</b><span>'+(cost===0?'Free action':after===0?'Last AP':'After this move')+'</span></div>';
+  }
   function side(c){
+    if(c?.choosingFx){
+      const g=pbExchange();
+      return '<section class="blist rs-award"><div class="lbl">This exchange</div>'+comparison(g)+
+        '<strong>'+(c.p.kind==='location'?'Choose Location':c.p.effectsLeft+' Special Effect'+(c.p.effectsLeft===1?'':'s')+' remaining')+'</strong></section>';
+    }
     if(!V.busy&&!R)return '';
+    if(!V.replaying&&/Initiative/i.test((V.busy?V.roll:R)?.label||'')){
+      return '<section class="blist rs-award"><div class="lbl">Initiative</div>'+['a','b'].map(id=>{
+        const f=paView()[id];return '<div class="rs-grade"><span>'+esc(f.name)+'</span><strong>'+(f.initiative??'…')+'</strong></div>';
+      }).join('')+'</section>';
+    }
     sync();
     return '<section class="blist rs-log"><div class="lbl">On the sand</div><ol class="rs-events">'+events()+'</ol></section>';
   }
@@ -135,5 +206,5 @@ const Ringside=(()=>{
     document.addEventListener('keydown',arm,true);
   }
   function rattle(ms){sound('dice',ms);}
-  return {wait,note,side,active,controls,toggle,playback,arm,mute,describe,rattle};
+  return {wait,note,side,preview,reviewButton,review,active,controls,toggle,playback,arm,mute,describe,rattle};
 })();

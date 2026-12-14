@@ -107,3 +107,104 @@
  body.pa-on #pitsStage .strip .io{display:none}
  body.pa-on #root .bdeck .binfo-body h4{min-width:0}
 }
+
+/* Desktop practice. Keep the result above the action and let the dice take centre stage only while rolling. */
+@media(min-width:901px){
+ body.pa-on[data-bottom=E] #pitsStage .ps-stage{
+  --pc-floor-top:#ffca87;--pc-floor-bot:#8e493b;--pc-pillar:#66323c;--pc-pillar-lit:#ae583f;
+  --pc-ink-a:#21141f;--pc-ink-b:#122037;--pc-acc-a:#ff583d;--pc-acc-b:#57e2ff;
+  background:radial-gradient(circle at 50% 45%,#fff0b5 0 8%,#ffce75 8.2% 8.8%,transparent 9%),
+   radial-gradient(ellipse at 50% 55%,#ffe19c 0%,#e2784d 45%,transparent 75%),linear-gradient(#552344,#e56843 52%,#f29d58);
+ }
+ body.pa-on[data-bottom=E] #pitsStage .pc-wall{fill:transparent}
+ body.pa-on[data-bottom=E] #pitsStage .pc-window{fill:#ffda8a;opacity:.8}
+ body.pa-on[data-bottom=E] #pitsStage .pc-s-glow-in{stop-color:#ffbb62}
+ body.pa-on[data-bottom=E] #pitsStage .pg-gallery{opacity:.54}
+ body.pa-on[data-bottom=E] #pitsStage .pc-floor-edge{fill:#ffe0a7}
+ body.pa-on #pitsStage .roll.rs-summary{width:fit-content;max-width:100%;margin:3px auto;
+  background:#211927e8;border:none;border-radius:4px;box-shadow:none;padding:7px 14px}
+ body.pa-on #pitsStage .rs-summary :is(.r-t,.sbar,.r-init){display:none}
+ body.pa-on #pitsStage .rs-summary :is(.r-s,.r-res){font-size:14px;line-height:1.35;margin:0}
+ body.pa-on #pitsStage .roll.live .inline-dice-tray{border-radius:5px;background:radial-gradient(ellipse,#48303a,#1a1520);box-shadow:inset 0 2px 12px #110f17}
+ body.pa-on #pitsStage .roll.live .inline-dice-heading{font-size:14px;gap:8px;margin:4px 0 6px}
+ body.pa-on #pitsStage .inline-dice-heading>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ body.pa-on #pitsStage .inline-dice-result.percentile-total{font:600 20px Georgia,serif;color:var(--rs-sun)}
+ body.pa-on #root .bdeck .binfo>.lbl{gap:5px;flex-wrap:wrap;letter-spacing:.08em}
+ body.pa-on #root .bdeck .binfo>.lbl>span{margin-right:auto}
+ body.pa-on #root .bdeck .binfo .toolbutton{padding:0 7px;min-height:28px}
+ body.pa-on #root .bdeck [data-pa=review]{border-color:#826445;color:var(--rs-sun)}
+ body.pa-on #root .bdeck .brow.rec:not(.sel),body.pa-on #root .bdeck .bfx.rec:not(.sel){outline:none;border:1px solid #74614a}
+ body.pa-on #root .bdeck .bfx.sel{color:#ffe6ba;background:#49362f;border:1px solid var(--rs-sun);box-shadow:inset 3px 0 var(--rs-sun)}
+ body.pa-on #root .bdeck .brow.sel{outline:none;border:1px solid var(--rs-sun);box-shadow:inset 3px 0 var(--rs-sun)}
+ body.pa-on #root .bdeck .bgrp:not(.shut){flex-shrink:0}
+ body.pa-on #root .bdeck .brow{min-height:28px}
+ body.pa-on #root .bdeck .brecbox .bgo{max-width:100%;white-space:normal;min-height:42px;letter-spacing:.025em}
+ body.pa-on #root .bdeck .bfxgo{max-width:100%;min-width:0}
+ body.pa-on #root .bdeck .bfxgo .bgo{min-width:0}
+ body.pa-on #root .bdeck .brecbox{padding:8px 10px}
+ body.pa-on #root .bdeck .brecbox.is-rec{border-color:#846449}
+ body.pa-on #root .bdeck .bmid:has(.bfxgo) .bdo.fx{min-height:80px}
+ body.pa-on #root .bdeck .rs-award>strong{color:var(--rs-sun);font:600 16px Georgia,serif;padding:5px 0}
+ body.pa-on #root .bdeck .rs-budget{flex:none;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--rs-soft)}
+ .rs-budget b{color:var(--rs-type);white-space:nowrap}
+ .rs-budget span:last-child{margin-left:auto}
+ .rs-dots{display:flex;gap:5px}
+ .rs-dots i{width:11px;height:11px;border-radius:50%;border:1px solid #827383}
+ .rs-dots .kept{background:var(--rs-sun);border-color:var(--rs-sun)}
+ .rs-dots .spent{border-color:var(--rs-sun);background:linear-gradient(135deg,transparent 42%,var(--rs-sun) 45% 55%,transparent 58%)}
+}
+.rs-grades{display:grid;gap:7px}
+.rs-grade{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;padding:9px 11px;
+ border-left:3px solid #ad8e7a;background:#322b38;font:14px system-ui;color:#fff2dc}
+.rs-grade span{overflow-wrap:anywhere}
+.rs-grade strong{grid-area:1/2/3;font:600 24px Georgia,serif}
+.rs-grade small{font:14px system-ui;color:#d4c4c9}
+.rs-grade b{font-size:13px;color:#ff9684}
+.rs-grade:is([data-grade=success],[data-grade=critical]){border-color:#92e1b7}
+.rs-grade:is([data-grade=success],[data-grade=critical]) b{color:#92e1b7}
+#rs-review{display:flex;flex-direction:column;align-items:stretch;justify-content:start;color:#ffefd9;
+ padding:0;margin:auto;width:min(650px,90vw);height:fit-content;max-height:86vh;overflow:hidden;
+ border:1px solid #85674f;border-radius:9px;background:#211e29;font:16px/1.45 system-ui}
+#rs-review:not([open]){display:none}
+#rs-review::backdrop{background:#0a0912c9;backdrop-filter:blur(4px)}
+#rs-review :is(header,footer){display:flex;gap:10px;justify-content:space-between;align-items:center;background:#191621;padding:14px 22px;font:600 14px system-ui;color:#efbd82}
+#rs-review section{overflow:auto;padding:22px}
+#rs-review h2{font:normal 28px Georgia,serif;color:#ffefd9;margin:0 0 16px}
+#rs-review button{background:#342e3d;color:#fff2dc;border:1px solid #806b67;font:600 14px system-ui;cursor:pointer;padding:9px 14px;border-radius:4px}
+#rs-review button:disabled{opacity:.4;cursor:default}
+#rs-review button:hover:not(:disabled){border-color:#ffda94}
+#rs-review li{margin:9px 0}
+#rs-review .rs-outcome{padding:14px;margin-top:14px;background:#372a2b;border-left:3px solid #ffcf88}
+#rs-review .rs-outcome b{color:#ffcf88}
+#rs-review p{margin:5px 0 0}
+#rs-review footer[hidden]{display:none}
+@media(min-width:901px){
+ body.pa-on[data-bottom=E]:not(.rs-replay),body.pa-on[data-bottom=E]:not(.rs-replay):has(.bdo.fx){--pa-deck:clamp(272px,39vh,370px)}
+ body.pa-on #pitsStage .plate .zone:is(:hover,:focus) :is(rect,circle){stroke:var(--rs-sun);stroke-width:3}
+ body.pa-on #pitsStage .plate .zone{cursor:help}
+ body.pa-on #pitsStage .plate .zone[data-act]{cursor:crosshair}
+ body.pa-on #pitsStage .plate .zone[data-act] :is(rect,circle){stroke:var(--rs-sun)}
+ body.pa-on #pitsStage .plate .zone[data-act]:hover :is(rect,circle){fill:#85452f}
+ body.pa-on #root .bdeck .bfxs .bfx{padding:6px 8px;align-items:center;min-height:40px}
+ body.pa-on #root .bdeck .bfxs .bfx kbd{grid-row:1;align-self:center}
+ body.pa-on #root .bdeck .bfxs .bfx small{display:none}
+ body.pa-on #root .bdeck .bfxs .bfxn{white-space:normal;line-height:1.2}
+ body.pa-on #root .bdeck .bstory.short{min-height:20px}
+ body.pa-on #root .bdeck .blist{scrollbar-width:thin;scrollbar-color:#957958 transparent}
+ body.pa-on #root .bdeck .brow{min-height:26px}
+ body.pa-on #root .bdeck .brow.def{min-height:40px}
+ body.pa-on #root .bdeck .bgrp.shut{display:none}
+ body.pa-on #root .bdeck .bgrp .brow.off{min-height:23px}
+ body.pa-on #root .bdeck .bgrp .brow[data-val=yield]{color:#ffaaa0}
+ body.pa-on #root .bdeck .binfo-body{scrollbar-width:thin;scrollbar-color:#957958 transparent}
+ body.pa-on #root .bdeck .bmid.bdecide .bstory li:nth-child(n+3){display:none}
+}
+#rs-options{position:fixed;inset:51px 8vw auto auto;background:#211d2b;padding:9px;border:1px solid #796476;
+ border-radius:6px;margin:0;box-shadow:0 12px 30px #16131b88}
+#rs-options:popover-open{display:grid;gap:6px;min-width:175px}
+body.pa-on #pitsStage .pa-bar #rs-options button{text-align:left;min-height:38px}
+@media(min-width:901px) and (max-height:780px){
+ body.pa-on #root .bdeck .bgrp .brow:not(.def){min-height:23px}
+ body.pa-on #root .bdeck .bgrp{gap:1px}
+ body.pa-on #root .bdeck .binfo-body p{margin-block:4px}
+}
