@@ -467,10 +467,14 @@ const psSvg=(tag,attrs,parent)=>{const e=document.createElementNS('http://www.w3
 const psReduced=()=>typeof V!=='undefined'&&V.reduced;
 const psSpeed=()=>typeof V!=='undefined'&&V.quick?2.2:1;
 const psSleep=ms=>{const e=PS.epoch;return new Promise((res,rej)=>setTimeout(()=>e===PS.epoch?res():rej(0),ms/psSpeed()));};
-const psSfx=k=>{try{if(typeof pitsSfx==='function')pitsSfx(k);}catch(e){}};
+const psSfx=k=>{if(PS_CINE&&typeof Ringside!=='undefined')return;try{if(typeof pitsSfx==='function')pitsSfx(k);}catch(e){}};
 const psLayer=c=>document.querySelector('#pitsStage .'+c);
 // Test and review hook: every stage event is recorded when a page asks for it.
 function psEmit(type,data){
+  if(PS_CINE&&typeof Ringside!=='undefined')try{
+    Ringside.note(type,data);
+    if(typeof PitsLegend!=='undefined'&&PitsLegend.enabled)PitsLegend.note(type,data);
+  }catch{}
   // (the spring trial keeps its own record for the Report fight button (pits-report.js): what was drawn, in order, on the stage clock)
   try{if((PS_SPRING||PS_CINE)&&!window.__psRecord)window.__psRecord=[];}catch(e){}
   try{if(window.__psRecord){window.__psRecord.push({t:Math.round(performance.now()),c:Math.round(PS.clock),type,...data});
@@ -573,7 +577,10 @@ const PS_ARM_TO=280;
 function psDrawMotion(f,L,now){
   const m=PS.M[f.id],wLimp=L.swap?L.limp.larm:L.limp.rarm,oLimp=L.swap?L.limp.rarm:L.limp.larm;
   // (unarmed: a two-handed grip lets go too)
-  const j=PL().pose(m,PS.clock,psPoseOpt(f,L)),q=p=>[p[0],-p[1]];
+  const opt=psPoseOpt(f,L);
+  if(PS.cine&&typeof PitsLegend!=='undefined'&&PitsLegend.enabled)opt.rest=PitsLegend.rest(f,m,L,now);
+  const j=PL().pose(m,PS.clock,opt),q=p=>[p[0],-p[1]];
+  f.restWorld=opt.rest?j.world:null;
   const g={Sh:q(j.S),wSh:q(j.wS),oSh:q(j.oS),M:q(j.M),H:q(j.P),hd:q(j.Hd),E:q(j.E),Hn:q(j.Hn),bE:q(j.oE),bHn:q(j.oHn),K:q(j.K),bK:q(j.bK),F:q(j.F),bF:q(j.bF)};
   f.scale=1;f.hx=m.hx;if(PS.cine)f.face=m.face;
   // Impale, "Keep hold": the weapon is in the other's wound and still in this hand. It is drawn once, as the lodged
@@ -1691,7 +1698,7 @@ async function psMotionBlow(cue){
       psDom(w,'Weapon struck','blk');await psHitStop(PS.cine?100:60);
     }else if(c.kind==='clash'){
       const full=out==='parried'||out==='full-parry'||out==='full-ward';
-      psEmit('contact',{kind:full?out:'deflect',actor:atk.id,target:def.id,point:w.map(Math.round),tip:psOnBlade(atk,w).map(Math.round)});
+      psEmit('contact',{kind:full?out:'deflect',blocked:px.blocked,actor:atk.id,target:def.id,point:w.map(Math.round),tip:psOnBlade(atk,w).map(Math.round)});
       psBurst(w,'spark',full?16:12);psRing(w);psSfx('pick');
       if(psFx())psFx().impact(w,'clash',full?1:.7,atk.face);
       if(full){psShake();psDom(w,out.endsWith('ward')?'Shield ward':'Parried','blk');if(cue.type==='hit'&&px.blocked)psDom([w[0],w[1]+26],'−'+px.blocked,'blk');}
@@ -1703,7 +1710,7 @@ async function psMotionBlow(cue){
       if(impale&&lost>0&&PS.cine&&!PS.lodgeAhead[def.id]){
         PS.lodgeAhead[def.id]={loc,weapon:(S.fighters[atk.id]||{}).weapon||'sword',holder:atk.id,held:true};
         PS.fighters.lodged[def.id]=psMergeLodge(PS.fighters.lodged[def.id],PS.lodgeAhead[def.id]);psEmit('lodge',{actor:atk.id,target:def.id,at:'contact'});}
-      psEmit('contact',{kind:out,actor:atk.id,target:def.id,loc,point:w.map(Math.round),tip:psWorld(atk,atk.pts.tip).map(Math.round),lost});
+      psEmit('contact',{kind:out,actor:atk.id,target:def.id,loc,point:w.map(Math.round),tip:psWorld(atk,atk.pts.tip).map(Math.round),lost,blocked:px.blocked,armour:px.armour});
       if(lost>0&&c.kind==='tear'){
         // torn out, not struck: no sparks or impact frame; the movement's own spurt carries the blood (owner, 2026-11-16)
         psShake(.6+lost/10);if(psFx())psFx().impact(w,defeated?'tearFinish':'tear',lost,-atk.face);

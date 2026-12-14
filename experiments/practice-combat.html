@@ -516,6 +516,9 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 <link rel="stylesheet" href="pits-bottom.css?v=d1a66cc265">
 <link rel="stylesheet" href="../sitota-feedback.css?v=6aca1e830d">
 <link rel="stylesheet" href="../sitota-theme.css?v=13615056e6">
+<link rel="stylesheet" href="pits-gates.css?v=3441c37817">
+<link rel="stylesheet" href="pits-ringside.css?v=46be065b97">
+<link rel="stylesheet" href="pits-legend.css?v=f63117ce4b">
 </head>
 <body class="pits-page">
 <header class="sitota-header"><div class="sitota-header-inner"><a class="sitota-brand" href="../index.html#/"><img class="sitota-logo sitota-logo-light" src="../icons/logo.png" alt="" width="20" height="46"><img class="sitota-logo sitota-logo-dark" src="../icons/logo-light.png" alt="" width="20" height="46"><span class="sitota-brand-text">Sit’ota<small>Valeshar Campaign</small></span></a>
@@ -553,20 +556,23 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 <script src="practice-character.js?v=e3fddc527f"></script>
 <script src="practice-guidance.js?v=cebd250af1"></script>
 <script src="pits-view.js?v=67441672c2"></script>
-<script src="pits-game.js?v=3769cec741"></script>
+<script src="pits-ringside.js?v=c4ea28f35c"></script>
+<script src="pits-game.js?v=308a8a95c9"></script>
 <script src="pits-report.js?v=78c28f1bb3"></script>
-<script src="pits-arena.js?v=2340c953d1"></script>
-<script src="pits-bottom.js?v=a268a89196"></script>
+<script src="pits-gates.js?v=8264ea4626"></script>
+<script src="pits-arena.js?v=eb18cfde85"></script>
+<script src="pits-bottom.js?v=fce9837263"></script>
 <script src="pits-lost.js?v=f385014ea5"></script>
 <script src="pits-idea.js?v=e1791930b7"></script>
 <script src="pits-motion.js?v=5c6cf25c54"></script>
 <script src="pits-spring.js?v=d6e69e0c95"></script>
 <script src="pits-writer.js?v=e371f2e1b2"></script>
 <script src="pits-spring-live.js?v=8c9c8efa51"></script>
-<script src="pits-cine.js?v=ae6398a050"></script>
-<script src="pits-cine-fx.js?v=02003a23cc"></script>
+<script src="pits-cine.js?v=fc0d06372c"></script>
+<script src="pits-cine-fx.js?v=094a68a8b9"></script>
 <script src="pits-flex.js?v=dff1553db0"></script>
-<script src="pits-stage.js?v=26a1067db6"></script>
+<script src="pits-legend.js?v=42c0b6ae8d"></script>
+<script src="pits-stage.js?v=2d1bd7cee6"></script>
 <script src="../js/feedback.js?v=c27915cc87"></script>
 <script>
 'use strict';
@@ -1672,6 +1678,10 @@ function playDiceBeat(roll){
   view.className='inline-dice';
   view.innerHTML=`<div class="inline-dice-heading"><span>${esc(rollHeading(roll.label))}</span><span class="inline-dice-result" role="status">${fixed?
    'Maximized':'Rolling…'}</span></div><div class="inline-dice-tray${count>2?' multirow':''}"><canvas aria-hidden="true"></canvas></div>`;
+  if(typeof pbOn==='function'&&pbOn()){
+    const actor=S.fighters[roll.actor]?.name;
+    if(actor)view.querySelector('.inline-dice-heading span').textContent=actor;
+  }
   active.view=view;
   render();
   const tray=view.querySelector('.inline-dice-tray');
@@ -1690,6 +1700,12 @@ function playDiceBeat(roll){
       status.classList.add('percentile-total');
       status.textContent=String(roll.values[0]);
       status.setAttribute('aria-label',values[0]);
+      if(typeof pbOn==='function'&&pbOn()){
+        const n=roll.values[0],faces=String(n%100).padStart(2,'0');
+        const sum=faces[0]+'0 + '+faces[1]+' = ';
+        status.textContent=sum+n;
+        status.setAttribute('aria-label','Percentile dice '+sum+n);
+      }
     }
     // The dice sit still for a moment once they settle, so the player can take the roll in (owner, 2026-11-16:
     // "everything moves too quickly to process anything"). The result explains the die, so it is shown with the
@@ -1705,9 +1721,10 @@ function playDiceBeat(roll){
     clearTimeout(V.timer);
     if(!engine){done(true);return;}
     try{
-      const duration=fixed||V.reduced?0:V.quick?350:1100;
+      const duration=fixed||V.reduced?0:V.quick?350:typeof Ringside!=='undefined'&&Ringside.active()?760:1100;
       V.timer=setTimeout(()=>done(true),duration+800);
       active.cancel=engine.animateDice(tray.querySelector('canvas'),roll.defs,roll.values,duration,()=>done());
+      if(duration&&typeof Ringside!=='undefined')Ringside.rattle?.(duration);
     }catch{done(true);}
   });
 }
@@ -1766,7 +1783,7 @@ function schedulePresentation(delay){
 }
 // How long settled dice stay before the fight moves on (Fast keeps it short).
 const DICE_HOLD_MS=1400,DICE_HOLD_QUICK_MS=300,INITIATIVE_HOLD_MS=2200;
-function diceHoldMs(){return V.quick?DICE_HOLD_QUICK_MS:DICE_HOLD_MS;}
+function diceHoldMs(){return V.quick?DICE_HOLD_QUICK_MS:typeof Ringside!=='undefined'&&Ringside.active()?680:DICE_HOLD_MS;}
 function advancePresentation(){
   if(!V.busy)return;
   const wait=(V.diceHoldUntil||0)-Date.now();
@@ -1786,7 +1803,7 @@ function pausePresentation(quickDelay){
   render();
   // Continue only stops the flow when Guidance is on; otherwise the next automatic action follows after a short read.
   if(V.quick)V.timer=setTimeout(continuePresentation,quickDelay);
-  else if(!guidanceEnabled())V.timer=setTimeout(continuePresentation,500);
+  else if(!guidanceEnabled()||(typeof Ringside!=='undefined'&&Ringside.active()))V.timer=setTimeout(continuePresentation,500);
 }
 function continuePresentation(){
   if(!V.busy||!V.awaitingContinue)return;
@@ -2016,7 +2033,7 @@ function opponentIntroHtml(){
  const gear=ARENA_WEAPONS[f.weapon].name+(f.shield!=='none'?' · '+SHIELDS[f.shield].name:'');
  const armour=f.armor===0?'Unarmoured':f.armor<=2?'Light armour':f.armor<=4?'Medium armour':'Heavy armour';
  return `<section class="opponent-intro" aria-label="Next opponent">
-   <div class="eyebrow">Encounter ${S.wave}</div><h2>${esc(f.name)}</h2>
+   <div class="eyebrow">${S.mode==='crown'?PitsGates.card(S.wave):'Encounter '+S.wave}</div><h2>${esc(f.name)}</h2>
    <p class="opponent-style">${esc(style.label)}</p><p class="opponent-description">${esc(style.description)}</p>
    <p class="opponent-kit">${esc(gear)} · ${armour}</p>
    <button class="cta" data-act="beginFight">Begin fight</button>
@@ -2034,7 +2051,7 @@ function newHero(){const f=mkFighter('a',config.charname,'human',config.style,co
  }return applyCustomArmour(f,config.mixedArmour,config.armourByLocation);};
 // Handedness (ARM-01): a left-hander holds the weapon in the left hand and straps the shield to the right arm.
 function handed(f,left){if(left){f.weaponHand='Left Arm';f.shieldHand='Right Arm';}return f;}
-function newEnemy(wave){if(S.mode==='pvp')return applyCustomArmour(handed(mkFighter('b',config.pvpName,'human',config.pvpSkill,config.pvpWeapon,
+function newEnemy(wave){if(S.mode==='crown')return PitsGates.rival(wave);if(S.mode==='pvp')return applyCustomArmour(handed(mkFighter('b',config.pvpName,'human',config.pvpSkill,config.pvpWeapon,
  config.pvpArmor,config.pvpEvade,3,config.pvpStr,config.pvpSiz,config.pvpShield,config.pvpCon,config.pvpDex,config.pvpInt),config.pvpLeftHanded),config.pvpMixedArmour,
  config.pvpArmourByLocation);const lvl=S.mode==='tutorial'?1:wave;const type=ENEMY_NAMES[Math.min(ENEMY_NAMES.length-1,Math.floor((wave-1)/2))];
  let weaponKeys=['dagger','sword','mace','spear','greatsword'];let weapon=weaponKeys[(wave+die(5)-1)%weaponKeys.length];
@@ -2087,7 +2104,7 @@ function resultParts(){
   const urgent=injury&&cause.criticalWindow?`Urgent treatment: within ${cause.criticalWindow.value} ${cause.criticalWindow.unit} to prevent fatal blood loss/shock.`:'';
   const consequence=injury?cause.consequence:cause.type==='fatigue'?'Bleeding continued into successive combat rounds.':cause.type==='exhaustion'?
    'Both exhausted fighters lack the AP to act; the training bout is scored as a draw.':'Fight ended without a finishing wound';
-  const eyebrow=`${S.mode==='pvp'?'DUEL':S.mode==='tutorial'?'TRAINING':'GAUNTLET'} · ROUND ${S.round}`;
+  const eyebrow=`${S.mode==='pvp'?'DUEL':S.mode==='tutorial'?'TRAINING':S.mode==='crown'?'CROWN '+S.wave+'/3':'GAUNTLET'} · ROUND ${S.round}`;
   const winnerLine=draw?'Neither combatant can continue':S.winner+' wins';
   // why the bout ended, in one line (report 20261117-032326, "why did I just win": the knockout came before a last parried
   // blow, so the last result on screen was not the one that ended it)
@@ -2209,13 +2226,16 @@ function render(){if(V.capturing)return;applyPitsTheme();if(typeof pitsArenaIdle
  mountPitsOdds();if(typeof pitsGameAfterRender==='function')pitsGameAfterRender();
  V.chronicleSeen=Math.max(V.chronicleSeen||0,...(V.busy?S.logs.slice(0,V.visibleCount):S.logs).map(e=>Number(e.id)||0),0);
  if(typeof pitsStageSync==='function'){pitsStageSync();if(typeof pitsArenaHud==='function')pitsArenaHud();}
- mountDiceTray();focusActiveDecision();}}
-function modeName(m){return {tutorial:'Guided Tutorial',normal:'Normal Gauntlet',hardcore:'Hardcore Gauntlet',pvp:'Local PvP'}[m]||m}
+ mountDiceTray();focusActiveDecision();}
+ if(typeof PitsGates!=="undefined")PitsGates.mount(setup);}
+function modeName(m){return {tutorial:'Guided Tutorial',normal:'Normal Gauntlet',hardcore:'Hardcore Gauntlet',crown:'Crown Circuit',pvp:'Local PvP'}[m]||m}
 function setupHtml(){applyPracticeLoadout();let modes=[['tutorial','01','Guided Tutorial',
  'One beginner-friendly bout with reminders about Mythras decisions.'],['normal','02','Normal Gauntlet',
  'Infinite escalating enemies. Your wounds reset after each win.'],['hardcore','03','Hardcore Gauntlet',
  'Same escalating enemies. Wounds and injuries persist between fights.'],['pvp','04','Local PvP',
- 'Two players take turns on one screen; online matching comes later.']];if(practiceCharacter)modes=modes.filter(m=>m[0]!=='pvp');
+ 'Two players take turns on one screen; online matching comes later.']];
+ if(typeof PitsGates!=='undefined')modes.splice(1,0,['crown','★','Crown Circuit','Three named rivals. One life. Defeat all three to claim the crown.']);
+ if(practiceCharacter)modes=modes.filter(m=>m[0]!=='pvp');
  return (`<div class="setup${practiceCharacter?' forge-setup':
  ''}">${practiceRoster?'<h2>Set up your bout</h2><p class="intro">Choose a challenge and your fighter, then enter.</p>':
  '<h2>Choose your challenge</h2><p class="intro">Test your character, learn through combat, and face increasingly difficult opponents.</p>'}<div `
@@ -2261,7 +2281,7 @@ function setupHtml(){applyPracticeLoadout();let modes=[['tutorial','01','Guided 
  ''}</div><p class="formhint">These are sample statistics, not an imported character. Uniform armour is the default. Expand the armour-by-location `
  +`section for mixed equipment; two-handed weapons cannot equip a shield.</p></details>`)}<div style="display:flex;gap:10px;align-items:center;`
  +`flex-wrap:wrap;margin-top:18px"><button class="cta" data-act="start" ${practiceCharacter&&!selectedPracticeStyle()?.weapons.length?'disabled':
- ''}>${config.mode==='pvp'?'Start Duel':
+ ''}>${config.mode==='pvp'?'Start Duel':config.mode==='crown'?'Challenge the Three':
  'Enter Training Grounds'} &nbsp;→</button><span class="modehint">Runs entirely on your device.</span></div></div><div `
  +`class="setup-right">${practiceCoverageHtml()}<div class="statbox"><strong>Gauntlet leaderboard</strong><p>Stored in this browser, not published `
  +`online. Rankings count consecutive opponents defeated.</p><div class="badges"><button class="lbtab ${S.lbMode==='normal'?'on':
@@ -2664,7 +2684,7 @@ function actionHtml(){if(
  +`<small>${V.replaying?'The whole fight again, without stops.':'Player rolls are prompted; enemy dice resolve automatically.'}</small></div>`
  +`<button data-act="skip" class="toolbutton">${V.replaying?'Stop replay':'Show results'}</button>${replayResultButtonHtml()}</div>`);
  if(S.phase==='between')return (`<div class="endpanel"><span class="eyebrow">Victory</span><h3>Opponent `
- +`Defeated</h3><p>${S.mode==='normal'?'Your character will be restored to full health for the next encounter.':
+ +`Defeated</h3><p>${S.mode!=='hardcore'?'Your character will be restored to full health for the next encounter.':
  'Your wounds and injuries will carry into the next encounter. Action Points will refresh.'} Your next opponent will be stronger.</p><div `
  +`class="endbuttons"><button class="cta" data-act="next">Face Opponent ${S.wave+
  1} →</button><button class="cta alt" data-act="reset">Finish Run</button>${endExtraButtonsHtml()}</div>${fieldDressingHtml()}</div>`);
@@ -3171,7 +3191,7 @@ function availableEffects(p){
 function startRun(showIntro=false){if(!applyPracticeLoadout()){render();return;}R=null;V.hold=null;V.pendingShown=null;
  S={phase:'fight',mode:config.mode,wave:1,wins:0,sel:{},lbMode:'normal',logs:[],fighters:{
  },round:1,cycle:1,turnIndex:0,pending:null,endReason:'',winner:null};S.fighters={a:newHero(),b:newEnemy(1)};
- if(showIntro&&['normal','hardcore'].includes(S.mode))prepareEncounter();else beginEncounter();}
+ if(showIntro&&['normal','hardcore','crown'].includes(S.mode))prepareEncounter();else beginEncounter();}
 function beginEncounter(){
   let a=S.fighters.a,b=S.fighters.b;
   // A new bout starts with an empty "Last roll" readout (live batch 2026-11-09).
@@ -4096,13 +4116,14 @@ function endFight(winnerId,reason){
   S.showEndModal=true;
   log('FIGHT ENDS',`${winner.name} wins. ${reason}`,'hurt');
   if(['pvp','tutorial'].includes(S.mode)){S.phase='over';render();return;}
+  if(S.mode==='crown'&&winnerId==='a'&&S.wave===3){S.wins++;S.phase='over';render();return;}
   if(winnerId==='a'){S.wins++;saveScore();S.phase='between';S.fighters.a.restUsed=false;}else S.phase='over';render();
 }
 function nextEncounter(){if(S.phase!=='between')return;S.showEndModal=false;S.finalCause=null;S.wave++;
- let hero=S.mode==='normal'?newHero():S.fighters.a;hero.prone=false;hero.skipAttack=0;hero.blindedTurns=0;hero.blindSkipTick=false;
- rearmBetweenFights(hero);hero.entangled=null;hero.shieldLost=false;hero.pinnedGear=null;hero.pinnedBy=null;if(S.mode==='normal')hero.disabled=[];
+ let hero=S.mode!=='hardcore'?newHero():S.fighters.a;hero.prone=false;hero.skipAttack=0;hero.blindedTurns=0;hero.blindSkipTick=false;
+ rearmBetweenFights(hero);hero.entangled=null;hero.shieldLost=false;hero.pinnedGear=null;hero.pinnedBy=null;if(S.mode!=='hardcore')hero.disabled=[];
  if(S.mode==='hardcore'&&hero.impaledWeapon){hero.impaledWeapon=null;}hero.status='Ready';hero.restUsed=false;S.fighters={a:hero,b:newEnemy(S.wave)};
- log('New Opponent',`${S.fighters.b.name} steps forward. ${S.mode==='normal'?'Your HP was restored.':'Your current HP carries over.'}`,'system');prepareEncounter();}
+ log('New Opponent',`${S.fighters.b.name} steps forward. ${S.mode!=='hardcore'?'Your HP was restored.':'Your current HP carries over.'}`,'system');prepareEncounter();}
 function handleClick(e){const n=e.target.closest('[data-act]');if(!n)return;let act=n.dataset.act,v=n.dataset.val;
  switch(act){case 'mode':readSetupInputs();config.mode=v;render();break;case 'lbmode':S.lbMode=v;render();break;case 'start':readSetupInputs();
  startRun(true);break;case 'beginFight':if(S.phase==='intro')beginEncounter();break;case 'dismissResult':S.showEndModal=false;render();break;

@@ -36,6 +36,12 @@ function mount(section,svgEl,ps,ground){
   for(let i=0;i<10;i++){const g=mk('g',{},L.mid);
     mk('rect',{class:'pc-pillar',x:-26,y:G-2400,width:52,height:2400,fill:'url(#pcPillar)'},g);
     mk('rect',{class:'pc-pillar-foot',x:-36,y:G-22,width:72,height:22},g);L.midEls.push(g);}
+  if(typeof PitsGates!=='undefined'){
+    const fire=mk('radialGradient',{id:'pgFire'},defs);
+    mk('stop',{offset:0,'stop-color':'#ffab44','stop-opacity':.66},fire);
+    mk('stop',{offset:1,'stop-color':'#fe923e','stop-opacity':0},fire);
+    PitsGates.gallery(mk,L.farEls,L.midEls,G);
+  }
   mk('rect',{class:'pc-floor',x:-60000,y:G,width:120000,height:900,fill:'url(#pcFloor)'},back);
   mk('rect',{class:'pc-floor-edge',x:-60000,y:G,width:120000,height:5},back);
   // under the figures: the black of an impact frame, dust, afterimages, smears, headbands
@@ -148,6 +154,7 @@ let film_=false;
 // the stage). The camera frames the fight in what is left. In the replay they are put away and the whole picture is used.
 function measure(){
   box.w=stage.clientWidth||1200;box.h=stage.clientHeight||520;box.side=0;box.top=box.h*.04;box.zoom=1.32;
+  if(typeof PitsLegend!=='undefined'&&PitsLegend.enabled&&box.w>900)box.zoom=1.82;
   if(film_){box.top=box.h*.1;box.zoom=1.55;return;}
   const R=stage.getBoundingClientRect(),mid=R.left+R.width/2;
   for(const el of stage.querySelectorAll('.ps-hud > *')){
@@ -181,7 +188,11 @@ function camera(now,dt,moving){
   const kx=1-Math.exp(-dt/170),kh=1-Math.exp(-dt/(th>cam.h?130:420));
   cam.x+=(tx-cam.x)*kx;cam.h+=(th-cam.h)*kh;
   cam.punch*=Math.exp(-dt/150);cam.sk*=Math.exp(-dt/110);
-  if(cam.sk>.3){cam.ox=rnd(-1,1)*cam.sk;cam.oy=rnd(-1,1)*cam.sk*.7;}else{cam.ox=cam.oy=0;}
+  if(typeof PitsLegend!=='undefined'&&PitsLegend.enabled&&box.w>900){
+    const u=Math.min(1,Math.max(0,(now-(cam.kickAt||0))/245));
+    const pulse=reduced()?0:Math.sin(u*Math.PI*2)*cam.sk;
+    cam.ox=(cam.direction||1)*pulse*.82;cam.oy=-Math.abs(pulse)*.32;
+  }else if(cam.sk>.3){cam.ox=rnd(-1,1)*cam.sk;cam.oy=rnd(-1,1)*cam.sk*.7;}else{cam.ox=cam.oy=0;}
   const h=cam.h*(1-cam.punch),w=h*asp,x=cam.x-w/2+cam.ox,y=G+h*FLOOR-h+cam.oy;
   svg.setAttribute('viewBox',x.toFixed(1)+' '+y.toFixed(1)+' '+w.toFixed(1)+' '+h.toFixed(1));
   // the hall slides past more slowly the further away it is
@@ -290,6 +301,7 @@ function flash(op,ms,now){if(reduced())return;L.flash.setAttribute('opacity',op)
 function impact(w,kind,power,dir){
   if(!ready||reduced())return;
   const now=performance.now();
+  if(kind!=='miss'){cam.kickAt=now;cam.direction=Math.sign(dir||1);}
   if(kind==='clash'){
     sparks(w,Math.round(16+power*14),0,true);star(w,46+power*30);ring(w);punch(1+power*2);shake(.7+power*.7);
     if(power>=1)flash(.28,70,now);
@@ -318,7 +330,7 @@ function impact(w,kind,power,dir){
 function frame(now,dt,stopped){
   if(!ready||!PS.M.a||!PS.M.b||!PS.M.a.cine)return;
   const clock=PS.clock,moving=clock!==cam.lastClock;cam.lastClock=clock;
-  for(const id of ['a','b'])J[id]=PitsCine.joints(PS.M[id],clock);
+  for(const id of ['a','b'])J[id]=PS.fig?.[id]?.restWorld||PitsCine.joints(PS.M[id],clock);
   // effects the movement has written since the last frame
   const got=PitsCine.takeFx(PS.M.a);if(got.length){queue.push(...got);queue.sort((p,q)=>p.t-q.t);}
   while(queue.length&&queue[0].t<=clock){const e=queue.shift();if(clock-e.t<400)try{fire(e,now);}catch(err){}}
@@ -348,7 +360,7 @@ function reset(){
   sec.classList.remove('pc-impact');L.black.setAttribute('opacity',0);L.rays.setAttribute('opacity',0);L.rays.innerHTML='';L.flash.setAttribute('opacity',0);
   if(!replayBars)stage.classList.remove('pc-letter');
   for(const id of ['a','b']){smear[id].setAttribute('d','');for(const g of ghost[id])g.g.setAttribute('opacity',0);}
-  cam.punch=0;cam.sk=0;cam.still=0;cam.holdUntil=0;
+  cam.kickAt=0;cam.punch=0;cam.sk=0;cam.still=0;cam.holdUntil=0;
 }
 return {mount,frame,reset,impact,burst,ring,dust,shake,punch,film,cam};
 })();

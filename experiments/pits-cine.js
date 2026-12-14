@@ -1811,7 +1811,14 @@ const react=()=>0;
 
 // what the stage draws: joints in the fighter's frame around m.hx
 function pose(m,t,opt){
-  const v=sample(m,t),f=faceAt(m,t),j=solve(v,f,m,opt);
+  const v=sample(m,t),f=faceAt(m,t);
+  // Offset the sampled torso before solving the legs. Both feet retain their keys.
+  const r=opt?.rest;
+  if(r){
+    v.py-=r.sink;v.lean+=r.lean;v.bend+=r.bend;v.head-=r.bend+.6*r.lean;
+    v.oua+=r.arm;v.ofa+=r.arm;
+  }
+  const j=solve(v,f,m,opt);
   m.hx=j.P[0];m.face=f;
   const L=p=>[f*(p[0]-m.hx),p[1]],o={};
   for(const k of ['P','M','S','wS','oS','Hd','E','Hn','oE','oHn','K','F','bK','bF','tip'])o[k]=L(j[k]);

@@ -26,7 +26,7 @@ function paZonesSvg(f,pick){
   return HIT_LOCS.map(loc=>{
     const lvl=zoneClass(f,loc),hit=V.impact?.target===f.id&&V.impact.location===loc;
     const name=pick?`data-act="pickloc" data-val="${esc(loc)}" role="button" tabindex="0" aria-label="Strike ${esc(loc)}, armour ${armourAt(f,loc)}"`
-      :`role="img" aria-label="${esc(loc)}: ${f.hp[loc]} of ${f.maxHp[loc]} hit points, armour ${armourAt(f,loc)}, ${lvl==='ok'?'unhurt':lvl}"`;
+      :`role="img" tabindex="0" data-pb-info="body:${f.id}|${esc(loc)}" aria-label="${esc(loc)}: ${f.hp[loc]} of ${f.maxHp[loc]} hit points, armour ${armourAt(f,loc)}, ${lvl==='ok'?'unhurt':lvl}"`;
     return `<g class="zone${PA_WOUND[lvl]||''}${hit?' pa-flash':''}" ${name}>${PA_ZONES[loc]}`
       +`<text x="${PA_ZT[loc][0]}" y="${PA_ZT[loc][1]}">${f.hp[loc]}</text>`
       +`<text class="a" x="${PA_ZT[loc][0]}" y="${PA_ZT[loc][1]+11}">A${armourAt(f,loc)}</text></g>`;
@@ -89,15 +89,16 @@ function paConditions(f){
 function paPlateHtml(id){
   const f=paView()[id],w=ARENA_WEAPONS[f.weapon]||{};
   const total=HIT_LOCS.reduce((n,l)=>n+Math.max(0,f.hp[l]),0),max=HIT_LOCS.reduce((n,l)=>n+f.maxHp[l],0);
-  const acting=!V.busy&&S.order?.[S.turnIndex]===id&&S.phase==='fight';
+  const acting=!V.busy&&(typeof currentDecisionOwner==='function'?currentDecisionOwner():S.order?.[S.turnIndex])===id&&S.phase==='fight';
   const pips=Array.from({length:f.apMax},(_,i)=>`<span class="pip${i<f.ap?' on':''}"></span>`).join('');
+  const pick=typeof pbOn==='function'&&pbOn()&&!V.busy&&!R&&S.pending?.kind==='location'&&S.pending.def===id&&paHuman(S.pending.owner);
   const label=id==='a'?(S.mode==='pvp'?'Player one':'You'):(S.mode==='pvp'?'Player two':'Opponent');
   return `<aside class="plate ${id==='a'?'you':'foe'}${acting?' acting':''}" aria-label="${esc(label)}: ${esc(f.name)}">
     <div class="p-head"><div class="p-name"><i class="p-dot"></i>${esc(f.name)}</div>
       <div class="p-wp">${esc(f.disarmed?'Unarmed':(w.name||f.weapon))}${f.shield!=='none'?' · '+esc(SHIELDS[f.shield].name):''} · Reach ${esc(reachName(f))}</div>
       <div class="p-sk">Combat Style ${f.style}% · Evade ${f.evade}% · Init ${f.initiative??'—'}</div></div>
-    <div class="p-body"><svg class="body-svg" viewBox="0 0 120 200" role="group" aria-label="${esc(f.name)} hit locations">${paZonesSvg(f)}</svg>
-      <div class="p-r"><div class="row"><span class="lab">AP</span>${pips}</div>
+    <div class="rs-hp" aria-hidden="true"><i style="width:${100*total/Math.max(1,max)}%"></i></div><div class="p-body"><svg class="body-svg" viewBox="0 0 120 200" role="group" aria-label="${esc(f.name)} hit locations">${paZonesSvg(f,pick)}</svg>
+      <div class="p-r"><div class="row"><span class="lab">AP ${f.ap}/${f.apMax}</span>${pips}</div>
         <div class="chips" aria-label="Conditions">${paConditions(f)}</div>
         <div class="tot"><b>${total}</b>/${max} HP total</div></div></div></aside>`;
 }
@@ -283,7 +284,7 @@ function paTrayHtml(){
     cls=' await';
   }else{
     const c=paResultCard();
-    if(c){title=c.title;sub=c.sub;who=c.who;bar=c.bar;res=c.res;}
+    if(c){if(typeof pbOn==='function'&&pbOn())cls=' rs-summary';title=c.title;sub=c.sub;who=c.who;bar=c.bar;res=c.res;}
     else cls=' idle';   // nothing to show: the tray steps back (pits-bottom.css)
   }
   return `<div class="top"><section class="roll${cls}" data-who="${who}" aria-live="polite">
@@ -329,9 +330,11 @@ function pitsArenaHud(){
   const on=paOn()&&['fight','between','over'].includes(S.phase);
   document.body.classList.toggle('pa-on',on);
   document.body.dataset.bottom=typeof pitsBottomLayout==='function'?pitsBottomLayout():'current';
+  document.body.classList.toggle('rs-replay',!!(on&&V.replaying&&typeof Ringside!=='undefined'&&document.body.dataset.bottom==='E'));
   if(!on){hud.innerHTML='';if(bar){bar.innerHTML='';delete bar.dataset.html;}return;}
   if(bar){const bh=pitsArenaBarHtml();if(bar.dataset.html!==bh){bar.innerHTML=bh;bar.dataset.html=bh;pitsArenaBarWire();}}
-  paPatch(hud,paPlateHtml('a')+paPlateHtml('b')+paStripHtml()+paTrayHtml()+paModalHtml());
+  const docked=typeof PitsLegend!=='undefined'&&PitsLegend.docked();
+  paPatch(hud,paPlateHtml('a')+paPlateHtml('b')+paStripHtml()+(docked?'':paTrayHtml())+paModalHtml());
   if(!PA.wired){
     PA.wired=true;const box=document.getElementById('pitsStage');
     box.addEventListener('click',e=>decoratedClick(e));
@@ -340,8 +343,9 @@ function pitsArenaHud(){
       if(z&&(e.key==='Enter'||e.key===' ')){e.preventDefault();decoratedClick({target:z});}
     });
     document.addEventListener('keydown',e=>{
+      if(e.repeat&&e.code==='Space'&&R){e.preventDefault();return;}
       if(e.code!=='Space'||!R||V.busy||/^(BUTTON|INPUT|SELECT|TEXTAREA|A|SUMMARY)$/.test(e.target.tagName||''))return;
-      e.preventDefault();decoratedClick({target:document.querySelector('#pitsStage [data-act="roll"]')||document.body});
+      e.preventDefault();decoratedClick({target:document.querySelector('#pitsStage [data-act="roll"],#root .lg-tray [data-act="roll"]')||document.body});
     });
   }
   const dlg=hud.querySelector('.modal');
@@ -349,7 +353,9 @@ function pitsArenaHud(){
   paFocus();
   // Auto-roll: press the Roll button for the player after a short beat.
   clearTimeout(PA.autoTimer);
-  if(PA.auto&&R&&!V.busy)PA.autoTimer=setTimeout(()=>{if(PA.auto&&R&&!V.busy)decoratedClick({target:document.querySelector('#pitsStage [data-act="roll"]')||document.body});},350);
+  const flow=()=>typeof Ringside!=='undefined'&&Ringside.active();
+  const request=R;
+  if((PA.auto||flow())&&R&&!V.busy)PA.autoTimer=setTimeout(()=>{if((PA.auto||flow())&&R===request&&!V.busy)decoratedClick({target:document.querySelector('#pitsStage [data-act="roll"],#root .lg-tray [data-act="roll"]')||document.body});},350);
 }
 
 // Move focus (and, if needed, the page) to the decision only when it changes, as the engine does.
@@ -361,11 +367,12 @@ function paFocus(){
   requestAnimationFrame(()=>{
     if(S.phase!=='fight'||V.busy)return;
     const modal=document.querySelector('#pitsStage .modal');
-    const pick=['#root .prompt .choice:not(:disabled)','#root .act:not(:disabled)','#root .bfx','#root .brow.def:not(.off)','#root .brow.sel','#root .brow:not(.off)'];
-    const target=modal?null:R?document.querySelector('#pitsStage [data-act="roll"]'):pick.map(q=>document.querySelector(q)).find(Boolean);
+    const pick=['#root .bfx.sel','#root .brow.sel','#root .prompt .choice:not(:disabled)','#root .act:not(:disabled)','#root .bfx','#root .brow.def:not(.off)','#root .brow:not(.off)'];
+    const target=modal?null:R?document.querySelector('#pitsStage [data-act="roll"],#root .lg-tray [data-act="roll"]'):pick.map(q=>document.querySelector(q)).find(Boolean);
     if(!target)return;
+    if(target.matches?.('.bfx.sel'))target.scrollIntoView({block:'nearest'});
     target.focus({preventScroll:true});
-    const box=(R?document.getElementById('pitsStage'):target).getBoundingClientRect();
+    const box=(R&&!target.closest?.('.lg-tray')?document.getElementById('pitsStage'):target).getBoundingClientRect();
     if(box.top<0||box.bottom>innerHeight-60)target.scrollIntoView({block:R?'center':'nearest',behavior:V.reduced?'auto':'smooth'});
   });
 }
@@ -388,20 +395,20 @@ function paActionsHtml(){
 function paEndHtml(){
   const r=resultParts(),next=r.next,mode=S.mode;
   const primary=next?`<button type="button" class="cta" data-act="next">Face Opponent ${S.wave+1} →</button>`
-    :`<button type="button" class="cta" data-act="retry">${mode==='pvp'?'Rematch':mode==='tutorial'?'Try Lesson Again':'Run Again'}</button>`;
+    :`<button type="button" class="cta" data-act="retry">${mode==='pvp'?'Rematch':mode==='tutorial'?'Try Lesson Again':mode==='crown'?'Restart Circuit':'Run Again'}</button>`;
   const back=`<button type="button" class="cta alt" data-act="reset">${next?'Finish Run':'Back to Modes'}</button>`;
-  const carry=next?`<p class="pa-end-note">${mode==='normal'?'You are restored to full health for the next opponent.':'Your wounds carry into the next encounter; Action Points refresh.'} The next opponent is stronger.</p>`:'';
+  const carry=next?`<p class="pa-end-note">${mode!=='hardcore'?'You are restored to full health for the next opponent.':'Your wounds carry into the next encounter; Action Points refresh.'} The next opponent is stronger.</p>`:'';
   return `<div class="prompt end pa-end ${r.draw?'draw':r.victory?'won':'lost'}" aria-label="Result">
     <header><h4>${esc(r.winnerLine)}</h4><span class="result-eyebrow">${r.eyebrow}</span></header>
     ${r.finish}<div class="result-meta">${r.meta}</div>${carry}
-    <div class="endbuttons">${primary}${replayButtonHtml('cta alt')}${back}</div>${fieldDressingHtml()}</div>`;
+    <div class="endbuttons">${primary}${replayButtonHtml('cta alt')}${back}</div>${typeof PitsGates!=="undefined"?PitsGates.result():""}${fieldDressingHtml()}</div>`;
 }
 function paPromptHtml(){
   const phase=pitsPhase(),f=S.fighters[S.order?.[S.turnIndex]]||S.fighters.a;
   if(V.busy)return `<div class="prompt"><h4>${V.replaying?'Replaying the fight':'Resolving the exchange'}</h4>${presentationControlsHtml()}</div>`;
   if(S.phase==='between'||S.phase==='over')return paEndHtml();
   if(phase==='rolling')return `<div class="prompt"><h4>Roll the dice</h4><p>Press <b>Roll</b> in the dice tray (or Space). The target is shown there.</p></div>`;
-  if(phase==='action')return `<div class="prompt"><h4>${S.mode==='pvp'?esc(f.name)+', your move':'Your move'}</h4><p>You have <b>${f.ap} AP</b>. Choose an action on the left.</p>${paHelp()}</div>`;
+  if(phase==='action')return `<div class="prompt"><h4>${S.mode==='pvp'?esc(f.name)+', your move':'Your move'}</h4><p>You have <b>${f.ap} AP</b>. Choose a move under Actions.</p>${paHelp()}</div>`;
   if(phase==='opponent')return `<div class="prompt"><h4>${esc(f.name)} acts</h4><p>The opponent's dice resolve automatically; you will be asked to react when it matters.</p></div>`;
   if(phase==='effects'&&['effect','location'].includes(S.pending?.kind))return `<div class="prompt"><h4>Choose in the window</h4><p>A decision is waiting in the window over the arena.</p></div>`;
   return `<div class="prompt">${actionHtml()}</div>`;
@@ -424,18 +431,27 @@ function pitsArenaDeckHtml(){
   // (the result dialog has one owner: render() in practice-combat.html appends it after the arena)
 }
 function pitsArenaBarHtml(){
+  const desktop=typeof pbOn==='function'&&pbOn()&&typeof HTMLElement!=='undefined'&&'showPopover' in HTMLElement.prototype;
   const bout=typeof pitsBoutBarHtml==='function'?pitsBoutBarHtml():'';
-  return `<div class="pa-title"><h1>The Pits</h1><span class="pill">${esc(modeName(S.mode))}</span></div>
-    <div class="pa-tools">${guidanceToggleHtml()}<button type="button" class="toolbutton" data-pa="auto" aria-pressed="${PA.auto}">Auto-roll ${PA.auto?'on':'off'}</button>
+  return `<button type="button" class="toolbutton gates-tools" aria-expanded="false">Fight menu ▾</button><div class="pa-title"><h1>The Pits</h1><span class="pill">${esc(modeName(S.mode))}</span></div>
+    <div class="pa-tools">${typeof Ringside!=='undefined'?Ringside.controls():''}${guidanceToggleHtml()}<button type="button" class="toolbutton" data-pa="auto" ${typeof Ringside!=='undefined'&&Ringside.active()?'disabled title="Flow rolls automatically"':''} aria-pressed="${PA.auto}">Auto-roll ${PA.auto||(typeof Ringside!=='undefined'&&Ringside.active())?'on':'off'}</button>
     <button type="button" class="toolbutton" data-act="help">Rules</button>
     <button type="button" class="toolbutton pacebutton" data-act="speed" aria-label="Toggle combat presentation pace" aria-pressed="${V.quick}">${V.quick?'Quick pace':'Standard pace'}</button>
+    ${desktop?'<button type="button" class="toolbutton" popovertarget="rs-options">Tools ▾</button><div id="rs-options" popover>':''}
     ${typeof pitsLostButtonHtml==='function'?pitsLostButtonHtml():''}
     ${typeof pitsIdeaButtonHtml==='function'?pitsIdeaButtonHtml():''}
     ${typeof PitsReport!=='undefined'?'<button type="button" class="toolbutton" data-pa="report" title="Say what went wrong; it is saved with this fight\'s record for Claude and ChatGPT">Report fight</button>':''}
-    <button type="button" class="toolbutton" data-pa="fs" aria-pressed="${!!document.fullscreenElement}">Full screen</button>
+    <button type="button" class="toolbutton" data-pa="fs" aria-pressed="${!!document.fullscreenElement}">Full screen</button>${desktop?'</div>':''}
     <button type="button" class="toolbutton" data-act="reset">Exit battle</button></div>${bout}`;
 }
 function pitsArenaBarWire(){
+  if(typeof pitsSoundWire==='function')pitsSoundWire();
+  const options=document.getElementById('rs-options');
+  if(options)options.onclick=e=>{if(e.target.closest('button'))options.hidePopover?.();};
+  const flow=document.querySelector('[data-pa="flow"]');
+  if(flow)flow.onclick=()=>Ringside.toggle();
+  const menu=document.querySelector('.gates-tools');
+  if(menu)menu.onclick=()=>menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded')!=='true'));
   const b=document.querySelector('[data-pa="auto"]');
   if(b&&!b.dataset.wired){b.dataset.wired='1';b.addEventListener('click',()=>{PA.auto=!PA.auto;render();});}
   // Report fight (owner, 2026-11-14): replaces Copy fight record; copying stays inside the report window

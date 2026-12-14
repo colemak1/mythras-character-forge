@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#592c49"/><stop offset=".36" stop-color="#d4553d"/><stop offset=".68" stop-color="#ffb249"/><stop offset="1" stop-color="#ffd290"/></linearGradient>
+ <radialGradient id="fire"><stop stop-color="#ffe079"/><stop offset="1" stop-color="#ff722e" stop-opacity="0"/></radialGradient>
+ <g id="citadel"><path d="M0 86V29h5v-4h3v4h7v-4h3v4h5V18h5v-4h4v4h9V7h8V2h3v5h8v11h8v-4h4v4h5v11h6v-4h3v4h7v-4h3v4h4v57Z"/><path d="M35 86V56Q35 40 50 34Q65 40 65 56V86" fill="#391e30"/></g>
+ <g id="tower"><path d="M0 85 3 19 0 13 6 12 8 2 10 12 16 13 13 19 16 85Z"/><path stroke="#fca64f" stroke-width="2" d="M8 24v9m0 6v9"/></g>
+ <g id="flag"><path d="M0 0Q-30 -2 -46 12T-89 19Q-73 26 -48 23L-69 34Q-31 33 -19 20L0 19Z" fill="#8d2026"/><path d="M0 0Q-30 -2 -46 12T-89 19" stroke="#ff8841" fill="none"/><path d="M0 -12v143" stroke="#28162a" stroke-width="3"/><path d="M0 -18 4 -7 0 -3 -4 -7Z" fill="#201525"/></g>
+ <pattern id="arches" width="37" height="54" patternUnits="userSpaceOnUse"><path fill="#311d2e" d="M4 54V26Q4 12 18 7Q33 12 33 26V54Z"/></pattern>
+ <g id="fighter" fill="#1c1623"><path d="M-14 -77Q-17 -95 -4 -100Q11 -103 12 -85L16 -81 11 -79 10 -70 2 -70 4 -65 21 -60 27 -44 21 -23 13 -22 12 -1 19 28 24 46 36 52 34 55 12 55 4 29 -6 8 -20 27 -31 50 -27 54 -46 54 -36 44 -31 21 -19 -4 -23 -23 -35 -29 -33 -56 -24 -66 -12 -68Z"/><path d="M-8 -66Q-25 -76 -54 -52T-110 -30L-83 -25 -98 -13Q-55 -3 -16 -25Z"/><path d="M-15 -83Q-9 -92 11 -86M-28 -62 -16 -68 -5 -67" fill="none" stroke="#ffaf62" stroke-width="2"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1200v320H0z"/>
+<circle fill="url(#fire)" cx="800" cy="127" r="242"/>
+<circle fill="#ffdd86" cx="800" cy="127" r="93"/>
+<g fill="none" stroke="#ffd193" opacity=".55"><circle cx="800" cy="127" r="102"/><circle cx="800" cy="127" r="105"/></g>
+<path fill="#f4884d" opacity=".74" d="M423 45 661 61 688 69 804 76 518 81ZM923 52 977 35 1200 23 1200 66 845 62ZM795 108 1053 89 927 110Z"/>
+<path fill="#a54437" d="M0 146 330 61 395 99 420 86 495 130 517 119 664 168 744 141 782 167 858 153 941 118 974 123 1048 65 1116 103 1200 55V320H0Z"/>
+<g fill="#743039"><use href="#citadel" transform="translate(528 123) scale(.75)"/><use href="#citadel" x="917" y="104"/><use href="#tower" x="904" y="95"/><use href="#tower" x="1021" y="88"/><use href="#tower" x="630" y="115"/><use href="#tower" x="674" y="131"/></g>
+<path fill="#562639" d="M0 65Q675 304 1200 113V320H0Z"/>
+<path stroke="#fa9756" stroke-width="3" fill="url(#arches)" d="M0 97Q675 320 1200 136V320H0Z"/>
+<g fill="#2a192c"><use href="#citadel" transform="translate(1020 78) scale(2)"/><use href="#citadel" transform="translate(280 81) scale(2)"/><use href="#tower" transform="translate(484 48) scale(2)"/></g>
+<use href="#flag" x="575" y="78"/><use href="#flag" x="1080" y="64"/><use href="#flag" x="1175" y="42"/>
+<path fill="#201723" d="M0 189Q608 331 1200 206V320H0Z"/>
+<use href="#fighter" transform="translate(715 224) scale(1.13)"/>
+<use href="#fighter" transform="translate(871 231) scale(-.87 .87)"/>
+<path fill="#16131f" d="M0 281 556 264 613 282 744 278 790 281 952 273 1200 254V320H0Z"/>
+<path fill="none" stroke="#26182b" stroke-width="2" d="M627 52q7 -2 12 4q3 -7 10 -7m30 -9q5 -1 9 3q2 -6 7 -6m244 36q6 -1 9 3q1 -5 8 -6"/>
+</svg>

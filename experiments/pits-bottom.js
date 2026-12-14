@@ -66,16 +66,17 @@ function pbCtx(){
   const live=phase==='action'&&!V.busy&&!p&&!R;
   const list=pbOrder(pitsLegalActions(id)),defs=pbDefences(id,!!reacting);
   const key=[S.round,S.cycle,S.turnIndex,id,p?.kind||'',p?.effectsLeft??''].join(':');
-  if(PB.key!==key){PB.key=key;PB.sel=null;PB.def=null;PB.fx=null;}
+  if(PB.key!==key){PB.key=key;PB.hover=null;PB.sel=null;PB.def=null;PB.fx=null;}
   const on=list.filter(a=>a.enabled);
   // the recommended move starts selected; the player can pick another before confirming
-  const rec=live?pitsRecommendedAction(id):null,recD=reacting?pitsRecommendedDefence(id,defs):null;
+  const coach=typeof guidanceEnabled!=='function'||guidanceEnabled();
+  const rec=live&&coach?pitsRecommendedAction(id):null,recD=reacting&&coach?pitsRecommendedDefence(id,defs):null;
   const sel=live?(on.find(a=>a.act===PB.sel)||on.find(a=>a.act===rec?.act)||on.find(a=>a.act==='attack')||on[0]||null):null;
   const donD=defs.filter(d=>d.enabled);
   const def=reacting?(donD.find(d=>d.val===PB.def)||donD.find(d=>d.val===recD?.val)||null):null;
   const fxList=choosingFx&&p.kind==='effect'?availableEffects(p):[];
   // (the recommended effect starts selected, as the recommended action and defence do; Idea 20261117-182931)
-  const recF=choosingFx&&p.kind==='effect'?pitsRecommendedEffect(p):null;
+  const recF=coach&&choosingFx&&p.kind==='effect'?pitsRecommendedEffect(p):null;
   const fx=fxList.find(([fid])=>fid===PB.fx)||fxList.find(([fid])=>fid===recF?.id)||null;
   return {phase,p,id,me,foe,live,list,sel,defs,def,rec,recD,recF,reacting:!!reacting,choosingFx:!!choosingFx,fxList,fx};
 }
@@ -270,6 +271,10 @@ function pbHeadline(c){
   if(p?.kind==='location')return `${who(S.fighters[p.owner])}: choose where the blow lands`;
   if(p?.kind==='footingDefendChoice')return pbHuman(p.target)?`${who(S.fighters[p.actor])} tries to stand: resist with Brawn or Athletics`:`${who(S.fighters[p.target])} is resisting`;
   if(p?.kind==='footingSkillChoice')return pbHuman(p.actor)?`Regain Footing: beat ${who(S.fighters[p.target])} to stand`:`${who(S.fighters[p.actor])} tries to stand`;
+  if(p&&['tripResistChoice','blindResistChoice','impaleResist'].includes(p.kind)){
+    const id=p.kind==='impaleResist'?p.target:p.other;
+    return pbHuman(id)?who(S.fighters[id])+': choose your response':who(S.fighters[id])+' is responding';
+  }
   if(p)return pbHuman(p.owner||p.other||p.def)?'A decision is waiting':'The opponent is deciding';
   return pbHuman(turn?.id)?`${who(turn)}'s turn: ${turn.ap} AP to spend`:`${who(turn)} is acting`;
 }
@@ -283,13 +288,13 @@ function pbDecision(c){
   const p=c.p;
   if(c.live){
     const a=c.sel;
-    return a?pbRecBox(c.rec?.act===a.act,c.rec?.why||'','Point at anything on the left to see its odds on the right.',
+    return a?pbRecBox(c.rec?.act===a.act,c.rec?.why||'',esc((typeof actionChoiceHelp==='function'&&actionChoiceHelp(a.act,c.me))||a.label),
       `<button type="button" class="bgo" data-act="${a.act}">${esc(a.label)} · ${pbCost(a)} <kbd>Enter</kbd></button>`)
       :'<div class="bdo"><p class="bnone">No action available.</p></div>';
   }
   if(c.reacting){
     const d=c.def;
-    return pbRecBox(!!(c.recD&&d?.val===c.recD.val),c.recD?.why||'',p.kind==='range'?'Answer on the left.':'Each defence on the left shows its odds against this roll.',
+    return pbRecBox(!!(c.recD&&d?.val===c.recD.val),c.recD?.why||'',d?esc(d.label)+(d.pct!=null?' · '+d.pct+'%':''):'Select a response on the left.',
       d?`<button type="button" class="bgo" data-act="${d.act}" data-val="${d.val}">${esc(d.label)}${d.ap?' · '+d.ap+' AP':''} <kbd>Enter</kbd></button>`:'<button type="button" class="bgo" disabled>Choose first</button>');
   }
   if(c.choosingFx&&p.kind==='effect'){
@@ -300,7 +305,7 @@ function pbDecision(c){
     const more=idle.length?`<details class="bfxmore"><summary>${idle.length} more that change nothing now</summary><div class="bfxs">${idle.map(([e,i])=>chip(e,i)
       +`<p class="bidle">${esc(pitsEffectIdle(e[0],p))}</p>`).join('')}</div></details>`:'';
     const go=c.fx?`<button type="button" class="bgo" data-act="effect" data-val="${c.fx[0]}">${esc(c.fx[1])} <kbd>Enter</kbd></button>`:'<button type="button" class="bgo" disabled>Choose an effect</button>';
-    return `${pbRecBox(!!(c.recF&&c.fx&&c.fx[0]===c.recF.id),c.recF?(c.recF.why?`${c.fx[1]}: ${c.recF.why}`:c.fx[1]):'','Point at an effect to see what it does and its odds.',
+    return `${pbRecBox(!!(c.recF&&c.fx&&c.fx[0]===c.recF.id),c.recF?(c.recF.why?`${c.fx[1]}: ${c.recF.why}`:c.fx[1]):'',c.fx?esc((p.owner!==p.atk&&EFFECT_CHOICE_TEXT_DEFENSIVE[c.fx[0]])||EFFECT_CHOICE_TEXT[c.fx[0]]||c.fx[1]):'Select an effect below.',
       `<div class="bfxgo"><button type="button" class="toolbutton bskip" data-act="skipEffect">Skip</button>${go}</div>`)}
       <div class="bdo fx"><div class="bfxs" role="group" aria-label="Special Effects">${live.map(([e,i])=>chip(e,i)).join('')}</div>${more}</div>`;
   }
@@ -310,6 +315,7 @@ function pbDecision(c){
       <p>Click a location on ${esc(t.name)}. Each shows its hit points and armour (A). Point at one for details.</p></div>`;
   }
   if(c.phase==='opponent'&&!V.busy&&!R&&!p)return `<div class="bdo"><p class="bnone">${esc(S.fighters[S.order?.[S.turnIndex]]?.name||'The opponent')} is choosing. If they attack, your defences light up on the left.</p></div>`;
+  if((R||V.busy)&&typeof Ringside!=='undefined')return Ringside.wait();
   return `<div class="bdo bprompt">${paPromptHtml()}</div>`;
 }
 // this bout's initiative result, once it has been shown (null before it, or from an earlier bout)
@@ -320,6 +326,9 @@ function pbInitiativeNow(){
   return null;
 }
 function pbMiddle(c){
+  if(typeof PitsLegend!=='undefined'&&PitsLegend.docked()){
+    return '<div class="bmid lg-tray">'+paTrayHtml()+(V.busy?Ringside.wait():'')+'</div>';
+  }
   // the bout is over: how it ended and what next, in place of the exchange (no dialog over the arena)
   if((S.phase==='between'||S.phase==='over')&&!V.busy)return `<div class="bmid bend">${paEndHtml()}</div>`;
   const g=pbExchange(),inProgress=!!(R||c.p||V.busy);
@@ -331,13 +340,14 @@ function pbMiddle(c){
   const lasting=pbLasting(),still=lasting.length?`<ul class="blasting" aria-label="Still in effect">${lasting.map(l=>`<li>${l.html}</li>`).join('')}</ul>`:'';
   // newest last; the list is drawn reversed in a column-reverse box so it always shows the newest lines
   const story=lines.length?`<ul class="bstory" aria-live="polite">${lines.slice().reverse().map(l=>`<li data-k="${l.cls}"${l.g?` data-g="${l.g}"`:''}>${l.html}</li>`).join('')}</ul>`
-    :'<ul class="bstory"><li data-k="note">Nothing yet. Each exchange is told here, step by step.</li></ul>';
+    :'<ul class="bstory"><li data-k="note">The exchange begins after initiative.</li></ul>';
   const step=(PB_STEPS.find(x=>x[0]===pbStepNow(c))||PB_STEPS[0])[1];
   // A decision of yours (an action, a defence, a Special Effect): the decision comes first and large, with only a small
   // line saying where the exchange is; the story shrinks under it, and gives way entirely to the Special Effects
   // (Ideas 20261117-182754, 183126, 182931). Otherwise the story is the page, as before.
+  const preview=typeof Ringside!=='undefined'?Ringside.preview(c):'';
   if(c.live||c.reacting||(c.choosingFx&&c.p.kind==='effect'))
-    return `<div class="bmid bdecide"><p class="bkick"><span>${esc(step)}</span>${esc(pbHeadline(c))}</p>${pbDecision(c)}
+    return `<div class="bmid bdecide"><p class="bkick"><span>${esc(step)}</span>${esc(pbHeadline(c))}</p>${pbDecision(c)}${preview}
       ${c.choosingFx?'':story.replace('class="bstory"','class="bstory short"')}${still}</div>`;
   return `<div class="bmid"><header><h4>${esc(pbHeadline(c))}</h4><span class="lbl">${esc(step)} · ${inProgress||!g?'this exchange':'last exchange'}</span></header>
     ${story}${still}${pbDecision(c)}</div>`;
@@ -477,6 +487,20 @@ function pbLocInfo(loc,c){
     <p class="bsmall">Damage beyond the armour comes off these hit points. At 0 or less it is a Serious Wound; at minus its starting hit points, a Major Wound.</p>`;
 }
 function pbDefaultInfo(c){
+  const roll=V.busy?V.roll:R;
+  if(roll&&/Initiative/i.test(roll.label||'')){
+    const n=pbInitiativeNow();
+    return '<header><h4>Who goes first?</h4></header>'+(n?'<p>'+esc(n.head)+'</p>':
+      '<p>Both fighters roll a d10. Watch the initiative totals appear as each die lands.</p>');
+  }
+  if(roll?.defs?.length===1&&roll.defs[0].sides===100){
+    const pct=roll.pct??paPct(roll.label);
+    const result=roll.settled&&pct!=null?PITS_ZONE_WORD[PA_GRADE_NAME[paGradeOf(roll.values[0],pct)]]:'';
+    return '<header><h4>Reading the d100</h4></header>'
+      +'<p>Read the double-digit die as tens and the other as ones. <b>40 + 7</b> gives <b>47</b>. Two zero faces mean <b>100</b>.</p>'
+      +(pct==null?'':'<p>'+esc(S.fighters[roll.actor]?.name||'')+' · Target <b>'+pct+'%</b>'
+        +(result?' · Rolled <b>'+roll.values[0]+'</b> · '+esc(result):'')+'</p>');
+  }
   const g=pbExchange(),res=g?paExchangeResult(g):null;
   if(c.choosingFx&&c.p.kind==='location')return `<header><h4>Choose Location</h4></header><p>Point at a location to see its hit points and armour, then click it.</p>`;
   if(c.choosingFx)return `<header><h4>Special Effects</h4></header><p>Point at an effect to see what it does and, if it needs a roll, the chance it works.</p>`;
@@ -490,7 +514,16 @@ function pbInfoHtml(c,key){
   const k=key||(c.choosingFx&&c.fx?'fx:'+c.fx[0]:c.reacting&&c.def?'def:'+c.def.val:c.live&&c.sel?'act:'+c.sel.act:'');
   const [kind,val]=String(k).split(/:(.*)/);
   let h='';
-  if(kind==='act')h=pbActionInfo(val,c);
+  if(kind==='body'){
+    const [id,loc]=val.split('|'),f=paView()[id];
+    if(f&&HIT_LOCS.includes(loc)){
+      const level=zoneClass(f,loc);
+      h='<header><h4>'+esc(loc)+'</h4><span class="btag">'+esc(level==='ok'?'Unhurt':level)+'</span></header>'+
+        '<p>'+esc(f.name)+'</p><div class="bbig"><strong>'+f.hp[loc]+' / '+f.maxHp[loc]+'</strong><span>location HP</span></div>'+
+        '<p>Armour <b>'+armourAt(f,loc)+'</b></p><p class="bsmall">The top number shows current hit points here. A shows armour at this location.</p>';
+    }
+  }
+  else if(kind==='act')h=pbActionInfo(val,c);
   else if(kind==='def'){const d=c.defs.find(x=>x.val===val);if(d)h=`<header><h4>${esc(d.label)}</h4>${pbRecWhy(c.recD,val)}<span class="btag">${d.ap?d.ap+' AP':'free'}</span></header>${d.usable===false?`<p>${esc(d.why)}</p>`:pbDefenceOdds(d,c)}`;}
   else if(kind==='fx')h=pbFxInfo(val,c);
   else if(kind==='loc')h=pbLocInfo(val,c);
@@ -499,15 +532,16 @@ function pbInfoHtml(c,key){
   return h||pbDefaultInfo(c);
 }
 function pbRight(c){
-  return `<div class="binfo" aria-live="polite"><span class="lbl"><span>Details</span><button type="button" class="toolbutton bhist" data-pa="history">History · ${paVisibleLogs().length}</button></span><div class="binfo-body">${pbInfoHtml(c,PB.hover)}</div></div>`;
+  return `<div class="binfo" aria-live="polite"><span class="lbl"><span>Details</span>${typeof Ringside!=='undefined'?Ringside.reviewButton():''}<button type="button" class="toolbutton bhist" data-pa="history">History · ${paVisibleLogs().length}</button></span><div class="binfo-body">${pbInfoHtml(c,PB.hover)}</div></div>`;
 }
 
 // The deck, drawn in place of the older one. Returns '' when the older deck is in use.
 function pitsBottomDeckHtml(){
   if(!pbOn())return '';
+  if(V.replaying&&typeof Ringside!=='undefined')return Ringside.playback();
   const c=pbCtx();
   // the result dialog is appended once, by render() in practice-combat.html
-  return `<div class="bdeck bE" aria-label="Command deck">${pbLeft(c)}${pbMiddle(c)}${pbRight(c)}</div>`;
+  return `<div class="bdeck bE" aria-label="Command deck">${(typeof PitsGates!=="undefined"&&PitsGates.recap())||(typeof Ringside!=='undefined'&&Ringside.side(c))||pbLeft(c)}${pbMiddle(c)}${pbRight(c)}</div>`;
 }
 function pbPaintInfo(){
   const el=typeof document!=='undefined'&&document.querySelector('#root .binfo-body');
@@ -531,15 +565,22 @@ function pbWire(){
   document.addEventListener('click',e=>{
     const t=e.target.closest?.('[data-pa]');if(!t||!t.closest('#root'))return;
     const c=pbOn()&&S?.phase==='fight'?pbCtx():null;
+    if(t.dataset.pa==='review'){Ringside.review();return;}
     if(t.dataset.pa==='history'){pbOpenHistory();return;}
     if(!c)return;
+    if(['sel','def','fx'].includes(t.dataset.pa))PB.hover=null;
     if(t.dataset.pa==='sel'&&c.live&&c.list.some(a=>a.act===t.dataset.val&&a.enabled)){PB.sel=t.dataset.val;render();}
     else if(t.dataset.pa==='def'&&c.reacting&&c.defs.some(d=>d.val===t.dataset.val&&d.enabled)){PB.def=t.dataset.val;render();}
-    else if(t.dataset.pa==='fx'&&c.choosingFx){PB.fx=t.dataset.val;render();}
+    else if(t.dataset.pa==='fx'&&c.choosingFx){
+      const scroll=t.closest('.bdo.fx')?.scrollTop||0,expanded=!!t.closest('.bfxmore');
+      PB.fx=t.dataset.val;render();
+      const grid=document.querySelector('#root .bdo.fx');
+      if(grid){const more=grid.querySelector('details');if(more&&expanded)more.open=true;grid.scrollTop=scroll;}
+    }
   });
   const hover=e=>{
     if(!pbOn()||!document.body.classList.contains('pa-on'))return;
-    const t=e.target.closest?.('#root [data-pb-info],#pitsStage .ps-hud [data-pb-info],#root .bdo.bloc [data-act="pickloc"]');
+    const t=e.target.closest?.('#root [data-pb-info],#pitsStage .ps-hud [data-pb-info],.zone[data-act="pickloc"]');
     const key=t?(t.dataset.pbInfo||'loc:'+t.dataset.val):null;
     if(key===PB.hover)return;
     // leaving an item for empty space inside the details panel keeps what is shown, so it can be read
@@ -560,7 +601,11 @@ function pbWire(){
       else if(c.choosingFx&&c.fxList[i]){PB.fx=c.fxList[i][0];}
       else return;
       e.preventDefault();PB.hover=null;render();
-    }else if(e.key==='Enter'&&!/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName||'')){
+      const picked=document.querySelector('#root .bdeck :is(.bfx.sel,.brow.sel)');
+      if(picked){const more=picked.closest('details');if(more)more.open=true;picked.focus({preventScroll:true});picked.scrollIntoView({block:'nearest'});}
+    }else if(e.key==='Enter'&&(!/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName||'')||
+      e.target.matches?.('.brow.sel,.bfx.sel'))){
+      if(e.repeat){e.preventDefault();return;}
       const go=document.querySelector('#root .bdeck .bgo[data-act]:not(:disabled)');
       if(go){e.preventDefault();go.click();}
     }
