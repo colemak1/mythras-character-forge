@@ -154,6 +154,7 @@ let film_=false;
 // the stage). The camera frames the fight in what is left. In the replay they are put away and the whole picture is used.
 function measure(){
   box.w=stage.clientWidth||1200;box.h=stage.clientHeight||520;box.side=0;box.top=box.h*.04;box.zoom=1.32;
+  if(typeof PitsLegend!=='undefined'&&PitsLegend.enabled&&box.w>900)box.zoom=1.82;
   if(film_){box.top=box.h*.1;box.zoom=1.55;return;}
   const R=stage.getBoundingClientRect(),mid=R.left+R.width/2;
   for(const el of stage.querySelectorAll('.ps-hud > *')){

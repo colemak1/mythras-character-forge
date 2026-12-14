@@ -333,7 +333,8 @@ function pitsArenaHud(){
   document.body.classList.toggle('rs-replay',!!(on&&V.replaying&&typeof Ringside!=='undefined'&&document.body.dataset.bottom==='E'));
   if(!on){hud.innerHTML='';if(bar){bar.innerHTML='';delete bar.dataset.html;}return;}
   if(bar){const bh=pitsArenaBarHtml();if(bar.dataset.html!==bh){bar.innerHTML=bh;bar.dataset.html=bh;pitsArenaBarWire();}}
-  paPatch(hud,paPlateHtml('a')+paPlateHtml('b')+paStripHtml()+paTrayHtml()+paModalHtml());
+  const docked=typeof PitsLegend!=='undefined'&&PitsLegend.docked();
+  paPatch(hud,paPlateHtml('a')+paPlateHtml('b')+paStripHtml()+(docked?'':paTrayHtml())+paModalHtml());
   if(!PA.wired){
     PA.wired=true;const box=document.getElementById('pitsStage');
     box.addEventListener('click',e=>decoratedClick(e));
@@ -344,7 +345,7 @@ function pitsArenaHud(){
     document.addEventListener('keydown',e=>{
       if(e.repeat&&e.code==='Space'&&R){e.preventDefault();return;}
       if(e.code!=='Space'||!R||V.busy||/^(BUTTON|INPUT|SELECT|TEXTAREA|A|SUMMARY)$/.test(e.target.tagName||''))return;
-      e.preventDefault();decoratedClick({target:document.querySelector('#pitsStage [data-act="roll"]')||document.body});
+      e.preventDefault();decoratedClick({target:document.querySelector('#pitsStage [data-act="roll"],#root .lg-tray [data-act="roll"]')||document.body});
     });
   }
   const dlg=hud.querySelector('.modal');
@@ -354,7 +355,7 @@ function pitsArenaHud(){
   clearTimeout(PA.autoTimer);
   const flow=()=>typeof Ringside!=='undefined'&&Ringside.active();
   const request=R;
-  if((PA.auto||flow())&&R&&!V.busy)PA.autoTimer=setTimeout(()=>{if((PA.auto||flow())&&R===request&&!V.busy)decoratedClick({target:document.querySelector('#pitsStage [data-act="roll"]')||document.body});},350);
+  if((PA.auto||flow())&&R&&!V.busy)PA.autoTimer=setTimeout(()=>{if((PA.auto||flow())&&R===request&&!V.busy)decoratedClick({target:document.querySelector('#pitsStage [data-act="roll"],#root .lg-tray [data-act="roll"]')||document.body});},350);
 }
 
 // Move focus (and, if needed, the page) to the decision only when it changes, as the engine does.
@@ -367,11 +368,11 @@ function paFocus(){
     if(S.phase!=='fight'||V.busy)return;
     const modal=document.querySelector('#pitsStage .modal');
     const pick=['#root .bfx.sel','#root .brow.sel','#root .prompt .choice:not(:disabled)','#root .act:not(:disabled)','#root .bfx','#root .brow.def:not(.off)','#root .brow:not(.off)'];
-    const target=modal?null:R?document.querySelector('#pitsStage [data-act="roll"]'):pick.map(q=>document.querySelector(q)).find(Boolean);
+    const target=modal?null:R?document.querySelector('#pitsStage [data-act="roll"],#root .lg-tray [data-act="roll"]'):pick.map(q=>document.querySelector(q)).find(Boolean);
     if(!target)return;
     if(target.matches?.('.bfx.sel'))target.scrollIntoView({block:'nearest'});
     target.focus({preventScroll:true});
-    const box=(R?document.getElementById('pitsStage'):target).getBoundingClientRect();
+    const box=(R&&!target.closest?.('.lg-tray')?document.getElementById('pitsStage'):target).getBoundingClientRect();
     if(box.top<0||box.bottom>innerHeight-60)target.scrollIntoView({block:R?'center':'nearest',behavior:V.reduced?'auto':'smooth'});
   });
 }

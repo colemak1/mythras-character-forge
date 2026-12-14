@@ -60,4 +60,7 @@ def build(folder):
 if __name__ == '__main__':
     output = Path(sys.argv[1])
     with TemporaryDirectory() as tmp:
-        output.write_text(build(Path(tmp)))
+        html = build(Path(tmp))
+        if '--legend' in sys.argv[2:]:
+            html = html.replace('<html lang="en">', '<html lang="en" data-legend>', 1)
+        output.write_text(html)

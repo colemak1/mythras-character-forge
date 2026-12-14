@@ -326,6 +326,9 @@ function pbInitiativeNow(){
   return null;
 }
 function pbMiddle(c){
+  if(typeof PitsLegend!=='undefined'&&PitsLegend.docked()){
+    return '<div class="bmid lg-tray">'+paTrayHtml()+(V.busy?Ringside.wait():'')+'</div>';
+  }
   // the bout is over: how it ended and what next, in place of the exchange (no dialog over the arena)
   if((S.phase==='between'||S.phase==='over')&&!V.busy)return `<div class="bmid bend">${paEndHtml()}</div>`;
   const g=pbExchange(),inProgress=!!(R||c.p||V.busy);
