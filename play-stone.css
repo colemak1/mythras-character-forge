@@ -239,7 +239,7 @@ body.play-mode.pm-style-stone .app{background:transparent}
 .pm-style-stone .pmx-resolve{border-left:1px solid var(--st-line-strong);background-color:var(--st-surface-2)}
 .pmx-steps{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0;margin:0 0 10px}
 .pmx-steps li{padding:5px 0 0;border-top:4px solid var(--st-line-strong,var(--line));display:flex;flex-direction:column;gap:1px;min-width:0}
-.pmx-steps li b{font:700 10px var(--pmx-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--pmx-muted)}
+.pmx-steps li b{font:700 10px var(--pmx-ui);letter-spacing:.02em;white-space:nowrap;text-transform:uppercase;color:var(--pmx-muted)}
 .pmx-steps li span{font-size:11.5px;font-weight:600;color:var(--pmx-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
 .pmx-steps li.done{border-top-color:var(--st-accent-2,var(--line))}
 .pmx-steps li.done b,.pmx-steps li.done span{color:var(--pmx-ink)}
@@ -356,7 +356,7 @@ body.play-mode.pm-style-stone .app{background:transparent}
   .pm-style-stone .pmx-cols{grid-template-columns:minmax(250px,310px) minmax(240px,290px) minmax(0,1fr) minmax(270px,320px);gap:12px}
 }
 .pmx-side-empty{align-items:stretch}
-.pm-style-stone .pmx-weapons>h3{padding:0 2px}
+.pm-style-stone .pmx-weapons>h3{padding:4px 2px}
 .pm-style-stone .pmx-top{gap:8px}
 @media (max-width:1100px){
   .pm-style-stone .pmx-chars-row{gap:4px}
@@ -388,7 +388,7 @@ body.play-mode.pm-style-stone .app{background:transparent}
 .pmx-resolve-top{display:flex;align-items:center;gap:12px;margin:2px 0 10px}
 .pmx-resolve-top .pmx-resolve-lbl{font-size:12px;color:var(--pmx-muted);margin-top:4px;font-weight:500}
 .pmx-prompt{font-weight:600;margin:4px 0 8px}
-.pmx-oppchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.pmx-oppchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-bottom:8px}
 .pmx-oppchip{min-height:44px;border:1px solid currentColor;border-radius:0;font:700 12px var(--pmx-ui);letter-spacing:.04em;text-transform:uppercase;background:color-mix(in srgb,currentColor 8%,transparent);cursor:pointer}
 .pmx-oppchip:hover:not([disabled]){background:color-mix(in srgb,currentColor 22%,transparent)}
 .pmx-oppchip.crit{color:var(--st-crit,var(--accent))}.pmx-oppchip.ok{color:var(--st-success,var(--accent))}.pmx-oppchip.fail{color:var(--st-fail,var(--accent))}.pmx-oppchip.fumble{color:var(--st-fumble,var(--accent))}
@@ -424,6 +424,26 @@ body.play-mode.pm-style-stone .app{background:transparent}
   .pm-style-stone .pmx .pmx-headbtns .pm-btn,  .pm-style-stone .pmx-headbtns{gap:4px}
   .pm-style-stone .pmx-name{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pm-style-stone .pmx-id{min-width:0}
+}
+/* Phones: name on its own line, then every header button with its name under it
+   (six bare icons were a guess, and they squeezed the name to a sliver). */
+@media (max-width:560px){
+  .pm-style-stone .pmx-head{flex-wrap:wrap;gap:6px}
+  .pm-style-stone .pmx-id{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 10px}
+  .pm-style-stone .pmx-name{font-size:18px;letter-spacing:0;grid-row:1}
+  .pm-style-stone .pmx-id .pmx-back{grid-row:1;grid-column:2;white-space:nowrap}
+  .pm-style-stone .pmx-sub{grid-column:1/-1}
+  .pm-style-stone .pmx-headbtns{width:100%}
+  .pm-style-stone .pmx .pmx-headbtns .pm-btn{flex:1 1 0;min-width:0;height:48px;flex-direction:column;gap:3px;padding:4px 1px!important}
+  .pm-style-stone .pmx .pmx-headbtns .pm-btn .lbl{display:block;max-width:100%;font-size:10.5px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pm-style-stone .pmx .pmx-headbtns .pm-btn .lbl .pmx-dim{display:none}
+  /* Short names where the full one doesn't fit; aria-label keeps the full one. */
+  .pm-style-stone .pmx .pmx-headbtns :is([aria-label="Combat Companion"],[aria-label="Rules reference"],[aria-label="Advance time"],[aria-label="Improve skills"]) .lbl{font-size:0}
+  .pm-style-stone .pmx .pmx-headbtns .pm-btn .lbl::after{font-size:10.5px}
+  .pm-style-stone .pmx .pmx-headbtns [aria-label="Combat Companion"] .lbl::after{content:"Fight"}
+  .pm-style-stone .pmx .pmx-headbtns [aria-label="Rules reference"] .lbl::after{content:"Rules"}
+  .pm-style-stone .pmx .pmx-headbtns [aria-label="Advance time"] .lbl::after{content:"Time"}
+  .pm-style-stone .pmx .pmx-headbtns [aria-label="Improve skills"] .lbl::after{content:"Improve"}
 }
 
 /* Phones: no double-tap zoom, and inputs at 16px so iOS doesn't zoom on focus */

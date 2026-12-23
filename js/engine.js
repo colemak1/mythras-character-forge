@@ -1830,6 +1830,8 @@ function creationReview(){
     add('Characteristics','manual','This saved character has no recorded dice pools. Confirm the starting scores with your GM, or record them as Manual. Saved scores are unchanged.');
   for(const p of S.passions||[])if(passionVal(p)==='?')add('Passions','manual','Passion '+(p.name||'(unnamed)')+': enter the required subject characteristics or a GM-agreed starting percentage (p.23).');
   const em=entryMap();
+  for(const s of stylesList())if(!styleDef(s.key).weapons.length)
+    add(s.key==='style:cult'?'Culture':s.key==='style:hobby'?'Bonus Skills':s.key==='style:quick'?'Quick Skills':'Career','manual','Combat Style '+(s.name||'(unnamed)')+' has no weapons chosen, so every weapon counts as outside it in Play Mode (Core p.88). Pick the weapons it covers.');
   for(const p of acquiredProfs())if(p.name==='Literacy'&&!literacyLanguageKey(p.key,em))
     add(S.creationMode==='quick'?'Quick Skills':'Bonus Skills','manual',p.label||profLabel(p.name,p.spec)+': link the associated spoken language to apply its Literacy limit (p.47).');
   return rows;

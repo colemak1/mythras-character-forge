@@ -2070,6 +2070,9 @@ function combatantEffectChipHTML(combatantId,e){
    +esc(t?t.label:e.type)+(e.loc?' <i>('+esc(e.loc)+')</i>':'')+' <b>'+e.value+'</b> '+esc(e.unit||(e.mode==="duration"?"turn":"round"))+'(s)'
    +'<button onclick="APP.gmRemoveEffect(\''+combatantId+'\',\''+e.id+'\')" aria-label="remove effect">&times;</button></span>';
 }
+// Which tracker cards have their setup section open (this screen only).
+const CBT_MORE=new Set();
+function cbtMore(id,open){if(open)CBT_MORE.add(id);else CBT_MORE.delete(id);}
 function combatantCardHTML(c,isActive){
   const isPc=c.kind==="pc";
   const apRemain=Math.max(0,c.ap.max-c.ap.used);
@@ -2092,12 +2095,10 @@ function combatantCardHTML(c,isActive){
       +'<input type="number" id="'+idv+'" class="cbt-locdmg" placeholder="dmg" min="0" aria-label="Damage to '+esc(loc)+'">'
       +'<button class="chip sm" onclick="APP.gmDamageLoc(\''+c.id+'\',\''+jsq(loc)+'\',\''+idv+'\')">apply</button>'
       +'<button class="chip sm" onclick="APP.gmRemoveLoc(\''+c.id+'\',\''+jsq(loc)+'\')" aria-label="remove location" title="Remove this location (e.g. anatomy doesn’t have one)">&times;</button></div>';
-   }).join("")+'</div>'
-   +'<div class="cbt-locadd">'
-   +'<input type="text" id="cbtlocname-'+c.id+'" placeholder="add location, e.g. Wing">'
-   +'<input type="number" id="cbtlochp-'+c.id+'" placeholder="max HP" style="width:64px">'
-   +'<button class="chip sm" onclick="APP.gmAddLoc(\''+c.id+'\')">+ location</button></div>')
+   }).join("")+'</div>')
    +(c.effects&&c.effects.length?'<div class="cbt-fxlist">'+c.effects.map(e=>combatantEffectChipHTML(c.id,e)).join("")+'</div>':'')
+   +'<input type="text" class="cbt-statnote" value="'+esc(c.stat1||"")+'" placeholder="Skills, e.g. Combat Style 65%, Evade 40%" aria-label="Skills" onchange="APP.gmCombatantField(\''+c.id+'\',\'stat1\',this.value)">'
+   +'<details class="cbt-more"'+(CBT_MORE.has(c.id)?' open':'')+' ontoggle="cbtMore(\''+c.id+'\',this.open)"><summary>Effects, notes and locations'+(c.stat2?' <span class="note">has notes</span>':'')+'</summary>'
    +'<div class="cbt-fxadd">'
    +'<select id="cbtfxtype-'+c.id+'">'+COMBAT_EFFECT_TYPES.map(t=>'<option value="'+t.key+'">'+esc(t.label)+'</option>').join("")+'</select>'
    +'<select id="cbtfxloc-'+c.id+'"><option value="">no location</option>'+locs.map(l=>'<option value="'+esc(l)+'">'+esc(l)+'</option>').join("")+'</select>'
@@ -2105,9 +2106,12 @@ function combatantCardHTML(c,isActive){
    +'<select id="cbtfxunit-'+c.id+'" aria-label="Effect timing"><option value="turn">affected character turns</option><option value="round">combat rounds</option></select>'
    +'<input type="number" id="cbtfxval-'+c.id+'" value="1" min="1" style="width:48px" aria-label="Starting value">'
    +'<button class="chip sm" onclick="APP.gmAddEffect(\''+c.id+'\')">+ effect</button></div>'
-   +'<input type="text" class="cbt-statnote" value="'+esc(c.stat1||"")+'" placeholder="e.g. Combat Style 65%, Dodge 40%" onchange="APP.gmCombatantField(\''+c.id+'\',\'stat1\',this.value)">'
-   +'<input type="text" class="cbt-statnote" value="'+esc(c.stat2||"")+'" placeholder="special abilities, notes" onchange="APP.gmCombatantField(\''+c.id+'\',\'stat2\',this.value)">'
-   +'</div>';
+   +'<input type="text" class="cbt-statnote" value="'+esc(c.stat2||"")+'" placeholder="Special abilities, notes" aria-label="Notes" onchange="APP.gmCombatantField(\''+c.id+'\',\'stat2\',this.value)">'
+   +(c.cs&&c.cs.minion?'':'<div class="cbt-locadd">'
+     +'<input type="text" id="cbtlocname-'+c.id+'" placeholder="Add a location, e.g. Wing">'
+     +'<input type="number" id="cbtlochp-'+c.id+'" placeholder="HP" aria-label="Max HP" style="width:72px">'
+     +'<button class="chip sm" onclick="APP.gmAddLoc(\''+c.id+'\')">+ location</button></div>')
+   +'</details></div>';
 }
 // CRTR-B02: paste a creature's stat block from your rulebook. Nothing is
 // guessed: missing or unreadable lines are listed before it can be added.

@@ -170,7 +170,8 @@ body.play-mode.pm-style-clean .app{background:var(--pmx-bg)}
 .pmx-fxref[open]>summary{margin-bottom:10px}
 @media (max-width:760px){.pmx-act{flex:1}.pmx-wpn-roll .sty{flex-basis:100%}}
 .pmx-wpn-roll.unfam .sty{flex-basis:100%;color:var(--pmx-muted);font-size:13px}
-.pmx-wpn-roll.unfam select{flex:1;min-width:0}
+.pmx-wpn-roll.unfam select{flex:1 1 100%;min-width:0;min-height:36px}
+.pmx-wpn-roll.unfam .pmx-act{flex:1}
 .pmx-fx-eligible .pm-fx-item summary{padding-top:6px;padding-bottom:6px}
 
 /* Skills search and pins (batch 4) */

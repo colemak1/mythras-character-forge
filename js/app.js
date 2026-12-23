@@ -1243,9 +1243,17 @@ window.APP={
    PM_EFFECT_ROLL_REF=null;
    S.rollLog.unshift({label:e.label+tag,pct,roll:r===100?"00":r,tier,combat:key.startsWith("style:")||key==="std:Evade"||key==="std:Unarmed",combatKind:key==="std:Evade"?"evade":"style",oppTier:null,...(key==="std:Evade"?{combatRole:"defence"}:{}),...(key.startsWith("style:")?{styleKey:key}:{})});
    S.rollLog=S.rollLog.slice(0,8);render();},
+ // The Combat tab's Evade buttons: a Reactive Action, so it costs 1 AP (Core
+ // p.92). Evade in the skill list stays free: it is also rolled out of combat.
+ playEvade(){if(viewOnlyBlock())return;
+   const before=S.rollLog[0],used=S.play.apUsed;
+   if(!pmPayCombatAP("evade"))return;
+   APP.roll("std:Evade");
+   if(S.rollLog[0]===before&&S.play.apUsed!==used){S.play.apUsed=used;render();}},
  // A combat roll made with a specific weapon (Core pp.88, 100): the weapon is
  // recorded so weapon-specific Special Effects can be filtered.
- rollWithWeapon(weapon,key,fam,role){if(viewOnlyBlock())return;
+ // paid: the Combat Companion has already taken the Action Point.
+ rollWithWeapon(weapon,key,fam,role,paid){if(viewOnlyBlock())return;
    if(fatigueNoActivity()){PM_MSG=fatigueNoActivity();render();return;}
    {const g=sorceryCastingGuard(role==="defence"?"reactive":"attack");if(g){PM_MSG=g;render();return;}
     if(role==="defence"&&S.play.sorceryCasting)S.play.sorceryCasting.reacted=true;}
@@ -1256,6 +1264,7 @@ window.APP={
      label=weapon+" — "+(fam==="substantially"||!e?"base Combat Style (STR+DEX)":e.label+" ("+WEAPON_FAMILIARITY.find(f=>f[0]===fam)[1].split(":")[0]+")");}
    else{g=gradedPct(key,finalPct(key));label=weapon+" — "+e.label;}
    if(g.pct===null){PM_MSG=g.grade==="automatic"?"Automatic — no roll needed, it just succeeds.":"Hopeless — no attempt can be made at this Grade.";render();return;}
+   if((role==="attack"||role==="defence")&&!paid&&!pmPayCombatAP(role+":"+weapon))return;
    PM_MSG=null;const r=d100(),tier=resolveRoll(r,g.pct),tag=g.grade!=="standard"?" ("+GRADE_LABEL[g.grade]+")":"";
    if(key&&!fam){if(tier==="Fumble"&&!S.xp.fumbled.includes(key))S.xp.fumbled.push(key);if(tier==="Critical")APP.markChecked(key);}
    PM_EFFECT_ROLL_REF=null;
@@ -1609,7 +1618,7 @@ window.APP={
  // "New Round" — Action Points refresh to max at the start of every
  // Combat Round in Mythras; this is that reset, since nothing else in
  // Play Mode currently tracks round boundaries.
- playNewRound(){if(viewOnlyBlock())return;S.play.apUsed=0;S.play.surprised=false;render();},
+ playNewRound(){if(viewOnlyBlock())return;PM_AP_WARN=null;S.play.apUsed=0;S.play.surprised=false;render();},
  // Core p.90: initiative is 1d10 + Initiative Bonus, rolled once at the start
  // of a fight and kept until an event forces a reroll.
  playRollInitiative(){if(viewOnlyBlock())return;if(fatigueNoActivity()){PM_MSG=fatigueNoActivity();render();return;}APP._setInitiative(d(10));},

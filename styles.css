@@ -640,8 +640,8 @@ body.play-mode #rail,body.play-mode #ledger,body.play-mode .foot{display:none}
 .mmenu-secbtn span{font-size:12.5px;color:color-mix(in srgb,var(--bone) 72%,transparent);font-family:"Fraunces",serif}
 .mmenu-joinrow{display:flex;gap:6px;margin-top:6px}
 .mmenu-joinrow input{flex:1;min-width:0}
-.mmenu .chip{border:1.5px solid var(--line);background:color-mix(in srgb,var(--bone) 35%,transparent);color:var(--bone);font-family:"Fraunces",serif;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-radius:2px}
-.mmenu .chip:hover{border-color:var(--accent);background:color-mix(in srgb,var(--bone) 55%,transparent);color:var(--bone)}
+.mmenu .chip{border:1.5px solid var(--line);background:var(--ink-1);color:var(--bone);font-family:"Fraunces",serif;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-radius:2px}
+.mmenu .chip:hover{border-color:var(--accent);background:var(--ink-2);color:var(--bone)}
 .mmenu-joinrow .chip{min-height:38px;padding:6px 16px;flex:0 0 auto}
 /* My Characters — compact preview rows on the menu, full cards on the
    dedicated list page. */
@@ -675,7 +675,7 @@ body.play-mode #rail,body.play-mode #ledger,body.play-mode .foot{display:none}
 .pb-portrait{width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--ink-1) 60%,transparent);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:"Fraunces",serif;font-weight:700;font-size:12px;color:var(--accent);flex:0 0 auto}
 .pb-id{min-width:0;flex:1}
 .pb-name{font-family:"Fraunces",serif;font-size:13px;letter-spacing:.01em;color:var(--bone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pb-name i{font-style:normal;color:color-mix(in srgb,var(--bone) 50%,transparent);font-size:11px}
+.pb-name i{font-style:normal;color:var(--bone-dim);font-size:11px}
 .pb-meta{font-size:12px;color:color-mix(in srgb,var(--bone) 72%,transparent);font-family:"Fraunces",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pb-condchip{flex:0 0 auto;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding:3px 8px;border-radius:2px;border:1px solid}
 .pb-condchip.ok{color:var(--bone-dim);border-color:var(--line);background:color-mix(in srgb,var(--ink-2) 10%,transparent)}
@@ -689,7 +689,7 @@ body.play-mode #rail,body.play-mode #ledger,body.play-mode .foot{display:none}
 .pb-cell.major{outline:1px solid var(--accent)}
 .pb-resrow{display:flex;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;color:color-mix(in srgb,var(--bone) 72%,transparent)}
 .pb-fat{color:var(--accent);font-weight:600}
-.pb-updated{font-size:10px;color:color-mix(in srgb,var(--bone) 50%,transparent);font-family:var(--mono)}
+.pb-updated{font-size:11px;color:var(--bone-dim);font-family:var(--mono)}
 /* GM session tools tab (Combat Tracker/Notes) -- .card/.chip/.nav/.menuwrap
    already carry the frame + color language from PR #8/#9, this is just the
    handful of layout rules those don't cover. */
@@ -705,12 +705,12 @@ body.play-mode #rail,body.play-mode #ledger,body.play-mode .foot{display:none}
    used (bronze border, warm-white fill), just carrying real structured
    fields (AP, per-location HP, status effects) instead of loose text. */
 .cbt-list{display:flex;flex-direction:column;gap:12px;margin-bottom:4px}
-.cbt-card{border:1px solid var(--line);border-radius:3px;background:color-mix(in srgb,var(--bone) 50%,transparent);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.cbt-card{border:1px solid var(--line);border-radius:3px;background:var(--ink-1);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .cbt-card.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
 .cbt-turnread{font-size:13px;color:var(--bone);flex-basis:100%}
 .cbt-active{font:700 11px var(--mono);color:var(--accent);letter-spacing:.04em;margin-left:8px}
 .cbt-head{display:flex;align-items:center;gap:8px}
-.cbt-name{flex:1;min-width:0;font-size:13.5px;color:var(--bone);font-family:"Fraunces",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbt-name{flex:1;min-width:0;font-size:15px;color:var(--bone);font-family:"Fraunces",serif;overflow-wrap:anywhere}
 .cbt-name i{font-style:normal;color:color-mix(in srgb,var(--bone) 55%,transparent);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;margin-left:6px}
 .cbt-init{width:52px;text-align:center;font-family:var(--mono)}
 .cbt-ap{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12.5px;color:color-mix(in srgb,var(--bone) 72%,transparent)}
@@ -732,12 +732,14 @@ body.play-mode #rail,body.play-mode #ledger,body.play-mode .foot{display:none}
 .cbt-fxchip button{color:inherit;opacity:.7;padding:0 0 0 2px}
 .cbt-fxchip button:hover{opacity:1}
 .cbt-fxadd{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cbt-more>summary{cursor:pointer;padding:8px 0;font-size:13px;color:var(--bone-dim)}
+.cbt-more[open]{display:grid;gap:8px}
 .cbt-statnote{width:100%;font-size:12.5px}
 /* Homebrew tab (campaign custom content) -- same .card/parchment language
    as the Combat Tracker above; .hb-form is the "add new" form beneath each
    section's existing-items list, .hb-list/.hb-row are those existing items. */
 .hb-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
-.hb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:3px;background:color-mix(in srgb,var(--bone) 50%,transparent);padding:6px 10px}
+.hb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:3px;background:var(--ink-1);padding:6px 10px}
 .hb-row b{color:var(--bone);font-family:"Fraunces",serif;font-size:14px}
 .hb-form{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px dashed var(--line)}
 .hb-form>input[type=text],.hb-form>select{width:100%}
@@ -892,17 +894,18 @@ body.play-mode #rail,body.play-mode #ledger,body.play-mode .foot{display:none}
 .menuwrap .card::before{content:none}
 .menuwrap .card h3{font-size:16px}
 .menuwrap .field label{color:color-mix(in srgb,var(--bone) 65%,transparent)}
+.menuwrap :is(input,select,textarea){max-width:100%}
 .menuwrap input,.menuwrap select,.menuwrap textarea{background:color-mix(in srgb,var(--ink-1) 60%,transparent);border:1px solid var(--line);color:var(--bone)}
 .menuwrap input:hover,.menuwrap select:hover,.menuwrap textarea:hover{border-color:var(--accent)}
 .menuwrap input:focus,.menuwrap select:focus,.menuwrap textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .menuwrap .note{color:color-mix(in srgb,var(--bone) 68%,transparent);font-family:"Fraunces",serif;font-size:14.5px}
 .menuwrap .skrow{border-bottom-color:var(--line)}
-.menuwrap .nav{border:1.5px solid var(--line);border-radius:2px;padding:10px 20px;font-family:"Fraunces",serif;letter-spacing:.08em;font-size:12.5px;font-weight:600;text-transform:uppercase;background:color-mix(in srgb,var(--bone) 35%,transparent);color:var(--bone)}
-.menuwrap .nav:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--bone) 55%,transparent)}
-.menuwrap .nav.primary{background:color-mix(in srgb,var(--bone) 50%,transparent);border-color:var(--line);color:var(--bone);font-weight:700}
-.menuwrap .nav.primary:hover:not(:disabled){background:color-mix(in srgb,var(--ink-1) 70%,transparent);border-color:var(--line)}
-.menuwrap .chip{border:1.5px solid var(--line);background:color-mix(in srgb,var(--bone) 35%,transparent);color:var(--bone);font-family:"Fraunces",serif;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-radius:2px}
-.menuwrap .chip:hover{border-color:var(--accent);background:color-mix(in srgb,var(--bone) 55%,transparent);color:var(--bone)}
+.menuwrap .nav{border:1.5px solid var(--line);border-radius:2px;padding:10px 20px;font-family:"Fraunces",serif;letter-spacing:.08em;font-size:12.5px;font-weight:600;text-transform:uppercase;background:var(--ink-1);color:var(--bone)}
+.menuwrap .nav:hover:not(:disabled){border-color:var(--accent);background:var(--ink-2)}
+.menuwrap .nav.primary{background:var(--bone);border-color:var(--bone);color:var(--ink-0);font-weight:700}
+.menuwrap .nav.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.menuwrap .chip{border:1.5px solid var(--line);background:var(--ink-1);color:var(--bone);font-family:"Fraunces",serif;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-radius:2px}
+.menuwrap .chip:hover{border-color:var(--accent);background:var(--ink-2);color:var(--bone)}
 .menuwrap .chip.on{background:var(--ink-2);border-color:var(--line);color:var(--bone)}
 .menuwrap .chip.on:hover{background:var(--ink-2)}
 
@@ -1428,10 +1431,15 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
      fix; kept here too since a table that can't scroll within its own
      card is still worth avoiding regardless. */
   table.rt,.alloc{display:block;overflow-x:auto;max-width:100%}
+  table.allocpts{display:table}
   #rail{display:flex;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line-soft);padding:6px 8px}
-  .railstep{flex:0 0 auto;border-left:none;border-bottom:3px solid transparent;padding:6px 10px}
+  /* width:auto is load-bearing: the base rule's width:100% made every step a
+     full screen wide, so only the menu button showed. */
+  .railstep{flex:0 0 auto;width:auto;border-left:none;border-bottom:3px solid transparent;padding:6px 7px;margin-bottom:0}
+  .railstep.menuback{border-bottom:3px solid transparent;margin-bottom:0;padding-bottom:6px}
   .railstep.active{border-bottom-color:var(--bronze)}
-  .railstep .lbl{display:none}
+  .railstep:not(.active) .lbl{display:none}
+  .app{grid-template-rows:auto 1fr}
   /* This margin-inline:0 is the actual fix for the reported overflow, not
      the table.rt/.alloc rule above -- #main's base rule sets
      margin-inline:auto (to center its max-width:960px column within
@@ -1458,11 +1466,21 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
   .mmain-grid{grid-template-columns:1fr}
   .mskillgrid{grid-template-columns:1fr}
   .mweapons-grid{grid-template-columns:1fr}
-  .foot{flex-direction:column;align-items:stretch;gap:8px;padding:10px 14px;max-height:60vh;overflow-y:auto}
-  .foot .vmsg{order:1;text-align:center}
-  .foot label{order:2;justify-content:center}
-  .foot button.nav{order:3;width:100%;text-align:center}
-  .foot button.nav:first-child{order:0}
+  /* One row: Back, what is left to do, Next. The GM override sits above it. */
+  .foot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));max-height:60vh;overflow-y:auto}
+  .foot .vmsg{text-align:center;font-size:12.5px;line-height:1.35}
+  .foot label{order:-1;grid-column:1/-1;justify-content:center}
+  .foot button.nav{min-height:44px;padding:8px 14px}
+  /* Point tables: every column fits, the final % included; the min and max
+     shortcuts go (the box takes a typed number). */
+  .allocpts th,.allocpts td{padding:6px 5px}
+  .allocpts td{font-size:14px}
+  .allocpts td:first-child{overflow-wrap:break-word;hyphens:auto}
+  .allocpts .stp{gap:3px}
+  .allocpts .stp .actionchip{display:none}
+  .allocpts .stp button{width:34px;height:38px}
+  .allocpts .stp input{width:44px;padding:8px 2px}
+  body[data-sitota-view="character"] #main :is(select,input,textarea){max-width:100%}
   .pm-columns{grid-template-columns:1fr}
   .pm-col-right{grid-column:auto;flex-direction:column}
   .pm-mast-top{flex-direction:column;align-items:flex-start;gap:2px}
