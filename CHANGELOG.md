@@ -5,6 +5,26 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Polish audit: Action Points, the phone builder and the GM's tools
+
+Owner, 2026-12-22: "go through and clean up and fix whatever you see necessary". Every page was walked at 390px and 1280px,
+light and dark, against a stand-in server.
+
+- **Play Mode's weapon buttons spend Action Points.** The Combat card said "each attack or parry spends 1 Action Point", but only
+  the phone Companion did it. Attack, Parry and the Combat tab's Evade now spend 1 (Core pp.91-92). With none left the first
+  tap warns and the second acts anyway, as in the Companion. Evade in the skill list stays free.
+- **Combat Styles with no weapons are flagged** under "Review before play": every weapon would count as unfamiliar (Core p.88).
+  A reminder, not a block.
+- **Character creation on a phone.** The step strip works again (each step was a full screen wide, so only the menu button
+  showed) and names the current step. Back, what is left to do and Next share one row. Point tables show the final % without
+  sideways scrolling. The name, player and homeland come first on Concept. Money & Gear no longer runs off the side.
+- **GM Tools, Homebrew and Campaign rules:** buttons no longer look disabled, and waiting fighters are no longer dark text on
+  dark grey (old washes of a colour that became the text colour). Tracker cards fold effects, notes and locations away.
+- **Invisible text fixed:** the "GM" tag in a campaign's member list, and the last letter of "Mythras" on the sheet.
+- **Play Mode on a phone:** the header buttons have names, the character's name has room, and an unfamiliar weapon's two
+  choices can be read. The World Guide fits the screen.
+- Tests: `tests/polish-20261222.cjs`.
+
 ## Site audit before Session Zero: fixes, and the Atlas shelved
 
 Owner, 2026-12-07: checked Gemini's site-wide audit against the code, then "go ahead with the batch; link #/world to Start here".
