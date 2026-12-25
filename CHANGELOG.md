@@ -19,11 +19,19 @@ it lets you go endless", and "pc only". The November arena is unchanged and stay
   change it, and a link to edit them. An edited sheet replaces the old one in the middle of a climb; wounds and prizes stay.
 - **New engine** (`experiments/pit/engine.js`, 1 file, no page): a bout is one async function over `js/combat-rules.js`, seeded,
   with every melee Special Effect, Reach, wards, Luck Points (Core p.81), Fatigue, bleeding and tied Initiative.
-- **New stage** (`experiments/pit/stage.js`): a canvas painter for the existing movement (`pits-cine.js`, unchanged).
+- **New movement** (`experiments/pit/moves.js`; owner, 2026-12-25: "a complete update and overhaul on the stick figure animations
+  to make it like one of those bold stick man fight vids"). The rebuilt Pits no longer use `pits-cine.js` (the old arena still
+  does). An attack is a phrase: a quick burst of blades meeting, kicks and spins, then the one blow the dice decided. Flips,
+  leaps, slides, handsprings, kip-ups, weapon twirls; wounds stagger, spin or throw; six finishes (through and out the other
+  side, up and slammed, into the wall, lifted on the point, turned over and pinned, and one for a fighter already down). The
+  burst is theatre: small sparks, no word, no number, and never drawn as a hit, so there is still one blow to one roll.
+- **New stage** (`experiments/pit/stage.js`): thick ink figures rimmed in the fighter's colour, coloured weapon trails, impact
+  frames, cracked ground and walls, a camera that leads, tilts and follows into the air. Nobody freezes while you choose.
 - **Teaching.** Rolls land on a 1 to 100 track; every choice shows its real chance; a damage strip shows what stopped what; a
   trick book fills in as effects are used; "Call it" questions; a line on why a fight was lost. All can be switched off.
 - **Left out:** Combat Style Traits, bracing, unarmed, field first aid, the old replay and fight reports.
-- Tests: `tests/pit-engine.cjs` (3,000 bouts), `tests/visual/pit-page.cjs` (26 bouts in a browser, now in the Tests workflow).
+- Tests: `tests/pit-engine.cjs` (3,000 bouts), `tests/pit-moves.cjs` (3,360 exchanges and 504 finishes: the weapon is where
+  each contact says, bodies possible, one blow per attack, the dice decide who is down), `tests/visual/pit-page.cjs` (26 bouts in a browser, now in the Tests workflow).
 
 ---
 

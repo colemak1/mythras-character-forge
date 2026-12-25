@@ -20,7 +20,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent
       const p=PIT.fight({kind:'climb',run,foe:f,a:{...run.h},b:f,sky:f.sky,seed:i*7+3,where:f.name});let done=false;p.then(()=>done=true);
       let steps=0;while(!done&&steps<60000){for(let q=0;q<6;q++){PIT.stage.step(24);steps++;await null;}await new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0);});}
       for(let q=0;q<80;q++)PIT.stage.step(24);
-      const o=PIT.bout.S.over,M=PIT.stage.M,C=PitsCine,t=PIT.stage.st.clock,hip=id=>C.joints(M[id],t).P[1];
+      const o=PIT.bout.S.over,M=PIT.stage.M,C=PitMoves,t=PIT.stage.st.clock,hip=id=>C.joints(M[id],t).P[1];
       return {foe:f.name,steps,done,how:o&&o.how,winner:o&&o.winner,hip:{a:hip('a'),b:hip('b')},end:!!document.querySelector('#deck .end'),scroll:document.documentElement.scrollHeight>innerHeight+1,rounds:PIT.bout.S.round};
     },i);
     assert(r.done&&r.end,'bout '+i+' against '+r.foe+' never ended');assert(!r.scroll,'the page scrolls');
