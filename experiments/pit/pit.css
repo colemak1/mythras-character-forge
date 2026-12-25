@@ -1,0 +1,126 @@
+/* The Pits, rebuilt. One palette for the place itself (sand, ink, two headbands), whatever the site's theme:
+   the hour of the day is painted on the stage. */
+:root{color-scheme:light;--ink:#17100f;--paper:#fbeed2;--sand:#f0d5a0;--deep:#e2bd7c;--red:#b8141f;--a:#0b8f86;--a2:#12b3a6;--b:#fffdf6;--soft:#5b463a;
+  --poster:"Dela Gothic One",Impact,"Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--ink)}
+body{color:var(--ink);font:500 16px/1.4 Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible,[tabindex]:focus-visible,select:focus-visible{outline:3px solid var(--a2);outline-offset:2px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--poster);font-weight:400;line-height:1.08}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;max-width:1500px;margin:auto;background:var(--sand)}
+#bar{display:flex;align-items:center;gap:4px;background:var(--ink);color:var(--paper);padding:4px 8px;padding-top:max(4px,env(safe-area-inset-top))}
+#bar button{min-height:44px;padding:0 10px;font-weight:700;font-size:15px}#bar button:hover{color:var(--a2)}
+#where{flex:1;text-align:center;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-screen=menu] #back,[data-screen=menu] #openLog,[data-screen=list] #openLog{display:none}
+
+#scene{position:relative;overflow:hidden;background:var(--ink);min-height:0}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+#title{position:absolute;left:0;right:0;top:7%;text-align:center;color:var(--b);pointer-events:none;display:none;padding:0 16px}
+#title h1{font-size:clamp(46px,15vw,120px);text-shadow:0 5px 0 var(--ink)}#title p{font-weight:700;font-size:clamp(17px,3.4vw,24px);color:var(--ink);margin-top:8px}
+[data-screen=menu] #title{display:block}[data-screen=menu] #plates,[data-screen=list] #plates,[data-screen=list] #scene,[data-screen=road] #plates{display:none}
+[data-screen=road] #app{grid-template-rows:auto auto minmax(0,1fr)}[data-screen=road] #tell{order:1;height:auto;max-height:70vh;border-bottom:4px solid var(--ink)}[data-screen=road] #scene{order:2}[data-screen=road] #openLog{display:none}
+[data-screen=list] #app{grid-template-rows:auto minmax(0,1fr)}
+#hurry{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font-weight:800;font-size:15px;color:var(--ink)}
+#hurry[hidden]{display:none}#hurry span{background:var(--paper);padding:7px 16px;border-radius:99px;box-shadow:0 0 0 3px var(--ink);animation:nudge 1.1s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-5px)}}
+
+/* the dice: a track from 1 to 100, so a roll is a place and not only a number */
+#rails{display:grid;gap:6px;padding:8px 10px 0;width:100%;max-width:760px;margin:0 auto;flex:none}#rails:empty{display:none}
+.rail{background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:5px 10px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.rail p{font-size:14px;font-weight:700;line-height:1.2}.rail p small{font-size:13px;font-weight:600;color:var(--soft)}
+.rail output{font:400 24px/1 var(--poster);text-align:right;grid-row:1/3;grid-column:2;min-width:88px}
+.rail output small{display:block;font:800 13px/1.2 Figtree,sans-serif;margin-top:2px}
+.track{position:relative;height:16px;border-radius:4px;overflow:visible;display:flex;border:2px solid var(--ink);background:#fff}
+.track i{display:block;height:100%}.track .c{background:var(--ink)}.track .s{background:var(--a2)}.track .f{background:#fff}.track .x{background:var(--red)}
+.track b{position:absolute;top:-6px;width:6px;height:24px;margin-left:-3px;background:var(--red);border:2px solid var(--ink);border-radius:3px;box-shadow:0 0 0 1px var(--paper)}
+.track u{position:absolute;top:-3px;width:3px;height:18px;margin-left:-1px;background:var(--soft)}
+.verdict{background:var(--ink);color:var(--paper);border-radius:10px;padding:7px 12px;font-weight:700;font-size:15px;text-align:center}
+.verdict em{font-style:normal;color:#5fe3d8}
+.sum{background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:8px 10px}
+.sum ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:stretch;justify-content:center}
+.sum li{display:grid;text-align:center;font:400 22px/1 var(--poster);padding:4px 7px;border-radius:7px;background:var(--sand)}
+.sum li small{font:700 13px/1.2 Figtree,sans-serif;margin-top:3px}.sum li.thru{background:var(--red);color:#fff}.sum li.none{background:var(--a);color:#fff}
+.sum>p{font-size:14px;margin-top:6px;text-align:center}
+
+/* the two fighters */
+#plates{display:grid;grid-template-columns:1fr 1fr;background:var(--ink);gap:3px;border-block:3px solid var(--ink)}
+.plate{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:center;text-align:left;background:var(--paper);padding:5px 8px;min-height:74px;align-content:center}
+.plate.now{background:#fff}.plate.b{grid-template-columns:minmax(0,1fr) auto;text-align:right}.plate.b svg{order:2}
+.plate svg{height:62px;width:auto}
+.plate strong{display:block;font:400 17px/1.15 var(--poster);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pips{display:flex;gap:4px;margin:4px 0;align-items:center;flex-wrap:wrap}.plate.b .pips{justify-content:flex-end}
+.pips i{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--ink);background:transparent}.pips i.on{background:var(--ink)}
+.plate.a .pips i.on{background:var(--a2)}.pips i.l{border-radius:3px;transform:rotate(45deg) scale(.78)}.pips i.l.on,.plate.a .pips i.l.on{background:#f2a516}
+.pips s{width:5px}
+.chips{display:flex;gap:4px;overflow:hidden;flex-wrap:nowrap}.plate.b .chips{justify-content:flex-end}
+.chips span{font-size:13px;font-weight:700;line-height:1;padding:3px 6px;border-radius:5px;background:var(--red);color:#fff;white-space:nowrap}.chips span.ok{background:none;color:var(--soft);padding-inline:0;font-weight:600}
+svg .z{fill:var(--ink);stroke:var(--paper);stroke-width:1.5}svg .minor{fill:#e08a16}svg .serious{fill:#d3202c}svg .major{fill:#6d0912}svg .plateon{stroke:#a59a86;stroke-width:3}svg .ward{stroke:var(--a2);stroke-width:3.5}
+
+/* where you choose */
+#tell{background:var(--sand);display:flex;flex-direction:column;height:47vh;min-height:200px;overflow:hidden}
+#deck{padding:10px 12px max(12px,env(safe-area-inset-bottom));overflow-y:auto;flex:1;min-height:0;outline:none}
+[data-screen=menu] #tell{height:auto;min-height:0}[data-screen=list] #tell{height:auto;min-height:0}[data-screen=list] #deck{padding-top:16px}
+.say{font-size:17px;font-weight:700;line-height:1.3}.say small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:3px}
+.say.bad{color:var(--red)}
+.tip{font-size:15px;margin:6px 0 0;padding-left:12px;border-left:4px solid var(--a)}
+.opts{display:grid;gap:7px;margin-top:9px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;text-align:left;background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:8px 12px;min-height:52px;box-shadow:0 3px 0 var(--ink)}
+.opt:hover{background:#fff}.opt:active{transform:translateY(3px);box-shadow:none}
+.opt b{font-size:17px;font-weight:800;line-height:1.2}.opt small{grid-column:1;font-size:14px;line-height:1.3;color:var(--soft);font-weight:500}
+.opt>span{grid-row:1/3;grid-column:2;font:400 20px/1 var(--poster);text-align:right}.opt>span small{display:block;font:700 13px/1.2 Figtree,sans-serif}
+.opt.go{background:var(--ink);color:var(--paper)}.opt.go small{color:#e6d3ae}.opt.go:hover{background:#33211d}
+.opt .new{font:800 13px/1 Figtree,sans-serif;background:var(--a);color:#fff;border-radius:4px;padding:2px 5px;margin-left:6px;vertical-align:2px}
+.opt[disabled]{opacity:.5;box-shadow:none;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.row .opt{flex:1 1 130px}
+.quiet{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:0 6px}
+.body{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:8px}.body svg{height:min(230px,30vh)}
+.body svg .z{cursor:pointer}.body svg .z:hover{opacity:.75}.body .opts{margin:0;gap:4px;grid-template-columns:1fr}.body .opt{min-height:44px;padding:4px 10px;box-shadow:none;border-width:2px}.body .opt.on{background:var(--a);color:#fff}.body .opt.on small{color:#fff}
+
+/* lists: the ladder, fighters, prizes */
+.wrap{max-width:1100px;margin:auto}.wrap>h2{font-size:clamp(28px,6vw,44px)}.wrap>p{max-width:62ch;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:14px}
+.card{display:grid;text-align:left;gap:4px;align-content:start;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 4px 0 var(--ink)}
+.card:hover{background:#fff}.card:active{transform:translateY(4px);box-shadow:none}.card[disabled]{background:var(--deep);cursor:default;box-shadow:none}
+.card h3{font-size:20px}.card h3 small{font:600 15px Figtree,sans-serif;color:var(--soft)}.card p{font-size:15px}.card .teach{font-weight:800}
+.card.on{background:var(--a);color:#fff}.card.on h3 small{color:#fff}
+.ranks{list-style:none;display:flex;gap:4px;margin:0 0 30px;padding:0}.ranks li{flex:1;height:12px;border:2.5px solid var(--ink);border-radius:3px;position:relative}.ranks .done{background:var(--ink)}.ranks .next{background:var(--red)}
+.ranks span{position:absolute;top:13px;left:0;font-size:13px;font-weight:700;white-space:nowrap}.ranks li:nth-child(n+7) span{left:auto;right:0}.ranks li:last-child:not(.next) span{color:var(--soft)}.end .ranks{margin:14px auto 34px;max-width:560px}
+.reign{font-weight:700}.reign b{font:400 34px/1 var(--poster);color:var(--red)}.links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px}
+.tale{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;margin:12px 0;font-weight:700;background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:10px 14px}
+.tale span:nth-child(3n+1){text-align:right}.tale span:nth-child(3n+2){text-align:center;font-weight:500;color:var(--soft)}
+.field{display:grid;gap:4px;margin-top:10px;font-weight:700}.field select{font:600 16px Figtree,sans-serif;min-height:46px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);padding:0 10px;max-width:420px}
+.modes{display:grid;gap:8px;max-width:760px;margin:auto}
+#sheet{border:0;padding:0;background:var(--paper);color:var(--ink);width:min(720px,100%);max-width:100%;max-height:88dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:auto}
+#sheet::backdrop{background:rgba(23,16,15,.72)}#sheetBody{padding:18px 16px max(20px,env(safe-area-inset-bottom))}
+#sheet h2{font-size:28px}#sheet h3{font-size:17px;margin-top:14px}#sheet .top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--paper);padding:4px 0 8px;margin-top:-4px}
+.trick{padding:10px 0;border-top:2px solid var(--sand)}.trick.off b{color:var(--soft)}.trick p{font-size:15px}.trick small{color:var(--soft);font-size:14px}
+.trick b{font-weight:800}.trick .n{float:right;font-weight:700}
+.log{list-style:none;padding:0;margin:8px 0 0}.log li{padding:6px 0;border-top:1px solid var(--deep);font-size:15px}.log li.r{font-family:var(--poster);border-top:3px solid var(--ink)}.log small{color:var(--soft)}
+.locs{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}.locs td,.locs th{padding:5px 6px;border-top:1px solid var(--deep);text-align:left}.locs td:nth-child(n+2){text-align:right}.locs th:nth-child(n+2){text-align:right}
+.toggle{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:2px solid var(--sand)}.toggle p{font-size:15px}.toggle p b{display:block;font-size:16px}
+.seg{display:flex;border:3px solid var(--ink);border-radius:10px;overflow:hidden;flex:none}.seg button{min-height:44px;padding:0 12px;font-weight:700}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.end{text-align:center}.end h2{font-size:clamp(34px,9vw,56px)}.end .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* the game screen: this is a PC game (owner, 2026-12-25). Below 900px it only has to hold together */
+kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border:2px solid currentColor;border-radius:6px;font:800 13px/1 Figtree,sans-serif;margin-right:9px;vertical-align:2px;opacity:.75}
+@media(min-width:900px){
+  #app{max-width:none;position:relative}#bar{padding-inline:16px}#bar button{padding:0 14px}
+  [data-screen=fight] #app{grid-template-rows:auto minmax(0,1fr) auto}
+  #plates{position:absolute;top:66px;left:16px;right:16px;display:flex;justify-content:space-between;background:none;border:0;pointer-events:none;z-index:2}
+  .plate{pointer-events:auto;width:min(310px,25vw);border:3px solid var(--ink);border-radius:14px;padding:9px 14px;box-shadow:0 4px 0 var(--ink)}
+  .plate.now{outline:4px solid #f2a516;outline-offset:1px}.plate svg{height:88px}.plate strong{font-size:22px}.pips i{width:17px;height:17px}.chips{flex-wrap:wrap}
+  #rails{position:fixed;top:66px;left:50%;transform:translateX(-50%);width:min(700px,calc(100vw - min(620px,50vw) - 80px));padding:0;z-index:2}
+  .rail{padding:7px 14px 10px}.rail p{font-size:16px}.rail output{font-size:32px;min-width:110px}.track{height:20px}.track b{height:28px}.track u{height:22px}.verdict{font-size:18px}.sum li{font-size:28px;padding:6px 11px}.sum li small{font-size:14px}
+  #tell{height:clamp(230px,34vh,360px);border-top:4px solid var(--ink)}
+  #deck{padding:16px max(24px,calc(50vw - 720px)) 20px}.say{font-size:21px}.say small{font-size:15px}.tip{font-size:16px;max-width:90ch}
+  .opts{grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:9px}.opt b{font-size:18px}.opt small{font-size:15px}
+  [data-screen=menu] #tell{height:auto}[data-screen=menu] .modes{grid-template-columns:1fr;max-width:620px}[data-screen=menu] #deck{padding-block:22px}
+  [data-screen=list] #deck,[data-screen=road] #deck{padding-top:26px}[data-screen=road] #tell{border-top:0;height:auto}.road h3{margin-top:14px!important}.road .ranks{margin-bottom:34px}.wrap{max-width:1180px}
+  .road{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px 48px;align-items:start}.road>.full{grid-column:1/-1}.road p{font-size:18px;margin-top:8px}.road h2{font-size:52px}.road h3{font-size:26px;margin-top:22px}.road .opt.go{min-height:66px}.road .opt.go b{font:400 26px/1 var(--poster)}.road .tale{font-size:18px;margin-top:0;padding:16px 22px;row-gap:7px}
+  .ranks li{height:18px}.ranks span{top:20px;font-size:15px}.ranks{margin-bottom:44px}
+  .body{grid-template-columns:auto minmax(0,1fr)}.body .opts{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.body svg{height:min(210px,24vh)}
+  .end{display:block}.end h2{font-size:44px}[data-ended] #tell{height:auto;max-height:66vh}
+  #sheet{margin:auto;border-radius:18px;width:min(820px,94vw)}#hurry{padding-bottom:18px;font-size:17px}
+}
+@media(max-height:560px){.plate{min-height:52px}.plate svg{height:44px}#tell{height:52vh;min-height:130px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

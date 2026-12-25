@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Pits</title>
+<meta name="claude:search" content="A stick-figure duelling game that teaches Mythras melee combat. Fight up a ladder of ten pit fighters who each teach one rule, last as long as you can in an endless night of bouts, or pass the phone and duel a friend. Real d100 rolls land on a visible track, and a trick book fills in as you use Special Effects.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17100f">
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="pit/pit.css?v=064bf4fe29">
+</head>
+<body data-screen="menu">
+<div id="app">
+  <header id="bar">
+    <button id="back" type="button">Leave</button>
+    <p id="where">The Pits</p>
+    <button id="openBook" type="button">Tricks</button>
+    <button id="openLog" type="button">Log</button>
+    <button id="full" type="button">Full screen</button>
+    <button id="openSet" type="button">Options</button>
+  </header>
+  <section id="scene" aria-label="The fight">
+    <canvas id="stage" role="img" aria-label="Two stick figures fighting in a pit"></canvas>
+    <div id="title"><h1>The Pits</h1><p>Learn Mythras by getting hit.</p></div>
+    <button id="hurry" type="button" hidden>Tap to go on</button>
+  </section>
+  <section id="plates" aria-label="Fighters"></section>
+  <main id="tell">
+    <div id="rails" aria-live="polite"></div>
+    <div id="deck" tabindex="-1"></div>
+  </main>
+</div>
+<dialog id="sheet"><div id="sheetBody"></div></dialog>
+<script src="../js/combat-rules.js?v=be30eb515b"></script>
+<script src="../js/data.js?v=e863ceddbb"></script>
+<script src="practice-character.js?v=e3fddc527f"></script>
+<script src="pits-cine.js?v=ae6398a050"></script>
+<script src="pit/engine.js?v=b53ce02fd4"></script>
+<script src="pit/foes.js?v=c20b2cbece"></script>
+<script src="pit/stage.js?v=e1a1d42419"></script>
+<script src="pit/ui.js?v=aa1ca9f02f"></script>
+</body>
+</html>

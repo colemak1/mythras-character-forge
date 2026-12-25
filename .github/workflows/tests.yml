@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [tests/visual/pits-smoke.cjs, tests/visual/pits-spring-scripted.cjs]
+        test: [tests/visual/pits-smoke.cjs, tests/visual/pits-spring-scripted.cjs, tests/visual/pit-page.cjs]
     steps:
       - uses: actions/checkout@v4
         with:

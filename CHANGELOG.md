@@ -5,6 +5,24 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Pits, rebuilt: one climb, then for ever (preview behind `?pits=new`)
+
+Owner, 2026-12-25: "rework the pits in your own image. Stick figure animations with accurate Mythras combat rules are the only
+things I need you to keep"; then "just want the one endless game mode", "move through the ranks hit the highest level and then
+it lets you go endless", and "pc only". The November arena is unchanged and stays the default until the owner has played this.
+
+- **One mode.** Ten ranks, ten named fighters, one rule each (`experiments/pit/foes.js`). Wounds, Luck and prizes carry over.
+  Beat Vael and you are Champion; from then on challengers get worse until one wins. A loss keeps the rank, not the prizes.
+- **New engine** (`experiments/pit/engine.js`, 1 file, no page): a bout is one async function over `js/combat-rules.js`, seeded,
+  with every melee Special Effect, Reach, wards, Luck Points (Core p.81), Fatigue, bleeding and tied Initiative.
+- **New stage** (`experiments/pit/stage.js`): a canvas painter for the existing movement (`pits-cine.js`, unchanged).
+- **Teaching.** Rolls land on a 1 to 100 track; every choice shows its real chance; a damage strip shows what stopped what; a
+  trick book fills in as effects are used; "Call it" questions; a line on why a fight was lost. All can be switched off.
+- **Left out:** Combat Style Traits, bracing, unarmed, field first aid, the old replay and fight reports.
+- Tests: `tests/pit-engine.cjs` (3,000 bouts), `tests/visual/pit-page.cjs` (26 bouts in a browser, now in the Tests workflow).
+
+---
+
 ## Site audit before Session Zero: fixes, and the Atlas shelved
 
 Owner, 2026-12-07: checked Gemini's site-wide audit against the code, then "go ahead with the batch; link #/world to Start here".
