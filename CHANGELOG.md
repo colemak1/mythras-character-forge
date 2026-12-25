@@ -11,12 +11,19 @@ Owner, 2026-12-25: "rework the pits in your own image. Stick figure animations w
 things I need you to keep"; then "just want the one endless game mode", "move through the ranks hit the highest level and then
 it lets you go endless", and "pc only". The November arena is unchanged and stays the default until the owner has played this.
 
-- **One mode.** Ten ranks, ten named fighters, one rule each (`experiments/pit/foes.js`). Wounds, Luck and prizes carry over.
-  Beat Vael and you are Champion; from then on challengers get worse until one wins. A loss keeps the rank, not the prizes.
+- **One mode.** Ten ranks, one rule each (`experiments/pit/foes.js`), then challengers who get better until one wins. Every
+  fight starts from the sheet: healed, all Luck Points, nothing added. All that is kept is the rank and the run of challengers.
+- **Real dice** (`experiments/pit/dice.js`; owner, 2026-12-25: "there's no physical dice roll"). Solid d4 to d20 are thrown on
+  the sand, bounce, knock together and settle, and the result is read out only once they are down: two d10s for every d100, a
+  d20 for the location, the weapon's dice, the Damage Modifier, Initiative. The engine still rolls (so a seed repeats); the
+  throw is simulated first and the face that ends on top carries the number. No libraries.
+- **No cast, no rewards** (owner, 2026-12-25: "not sure I like the rook and stuff like that", "the way we're gamifying it").
+  Fighters are named for what they carry. Names, titles, quotes, coin, purses, prizes, dares, the "Call it" quiz and the count
+  of effects used are gone.
 - **Try your character** (owner, 2026-12-25: "make character enter pits with said character to see if you like the combat"). A
   Forge character is the first button. Choose their style and weapon, spar with somebody about as good for nothing, or climb.
   Afterwards: how they fight (swings landed, defended, damage, times caught with no actions) with what on the sheet would
-  change it, and a link to edit them. An edited sheet replaces the old one in the middle of a climb; wounds and prizes stay.
+  change it, and a link to edit them. An edited sheet goes in from the next fight, at the same rank.
 - **New engine** (`experiments/pit/engine.js`, 1 file, no page): a bout is one async function over `js/combat-rules.js`, seeded,
   with every melee Special Effect, Reach, wards, Luck Points (Core p.81), Fatigue, bleeding and tied Initiative.
 - **New movement** (`experiments/pit/moves.js`; owner, 2026-12-25: "a complete update and overhaul on the stick figure animations
@@ -28,9 +35,9 @@ it lets you go endless", and "pc only". The November arena is unchanged and stay
 - **New stage** (`experiments/pit/stage.js`): thick ink figures rimmed in the fighter's colour, coloured weapon trails, impact
   frames, cracked ground and walls, a camera that leads, tilts and follows into the air. Nobody freezes while you choose.
 - **Teaching.** Rolls land on a 1 to 100 track; every choice shows its real chance; a damage strip shows what stopped what; a
-  trick book fills in as effects are used; "Call it" questions; a line on why a fight was lost. All can be switched off.
+  list of every Special Effect; a line on why a fight was lost.
 - **Left out:** Combat Style Traits, bracing, unarmed, field first aid, the old replay and fight reports.
-- Tests: `tests/pit-engine.cjs` (3,000 bouts), `tests/pit-moves.cjs` (3,360 exchanges and 504 finishes: the weapon is where
+- Tests: `tests/pit-engine.cjs` (3,000 bouts), `tests/pit-dice.cjs` (2,400 dice: each settles flat and reads what was rolled), `tests/pit-moves.cjs` (3,360 exchanges and 504 finishes: the weapon is where
   each contact says, bodies possible, one blow per attack, the dice decide who is down), `tests/visual/pit-page.cjs` (26 bouts in a browser, now in the Tests workflow).
 
 ---

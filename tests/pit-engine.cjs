@@ -94,9 +94,18 @@ await test('mitigating a Major Wound leaves it one Hit Point short of Major (Cor
     ask:(b,id,q)=>{if(q.k==='luck')return 'no';if(q.k==='mitigate'){assert(b.F[id].hp[q.loc]<=-b.F[id].maxHp[q.loc]);return 'yes';}}});
   assert(k>0);
 });
-await test('the ladder climbs: Rook, played by the computer, wins the first rung far more than the last',async()=>{
+await test('every die the page throws is in the event, and adds up to the damage',async()=>{
+  let k=0;for(let i=0;i<120;i++)await play(human(P.HOUSE[i%4]),P.LADDER[i%10],i,{emit:(b,e)=>{if(e.dice&&Array.isArray(e.dice))for(const d of e.dice)assert(d.value>=1&&d.value<=d.sides);
+    if(e.t!=='ledger')return;k++;const d=e.dice,m=d.mods.reduce((s,x)=>s+x.value,0);assert.equal(Math.abs(d.mv),m);assert.equal(d.sets[d.best].reduce((p,q)=>p+q,0)+d.bonus,d.weapon);for(const x of [...d.sets.flat().map(v=>({sides:d.sides,value:v})),...d.mods])assert(x.value>=1&&x.value<=x.sides&&[2,3,4,6,8,10,12,20].includes(x.sides),JSON.stringify(x));}});
+  assert(k>100);
+});
+await test('nobody in the Pits is an invented person: no names, titles, quotes, coin or prizes (owner, 2026-12-25)',()=>{
+  for(const s of [...P.HOUSE,...P.LADDER,...Array.from({length:40},(_,i)=>P.stranger(i+1,E.rngFrom(i)))])for(const k of ['title','say','trick','watch','purse'])assert(!(k in s),s.name+' has '+k);
+  assert(!P.PRIZES);
+});
+await test('the ranks climb: the borrowed Soldier, played by the computer, wins the first rank far more than the last',async()=>{
   const rate=async(h,f)=>{let w=0;for(let i=0;i<150;i++)if((await play(human(h),f,i*13+5)).over.winner==='a')w++;return Math.round(w/1.5);};
-  const rows=[];for(const h of P.HOUSE){const row=[];for(const f of P.LADDER)row.push(await rate(h,f));rows.push(row);console.log('  '+h.name.padEnd(6),row.join(' '));}
+  const rows=[];for(const h of P.HOUSE){const row=[];for(const f of P.LADDER)row.push(await rate(h,f));rows.push(row);console.log('  '+h.name.padEnd(14),row.join(' '));}
   assert(rows[0][0]>85);assert(rows[0][9]<45);assert(rows[0][0]>rows[0][9]+40);
 });
 console.log(n+' tests passed');

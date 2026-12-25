@@ -185,7 +185,7 @@ function createBout(o){
     const out={level,loc};
     if(level==='serious'){
       const n=die(3);f.skipAttack=Math.max(f.skipAttack,n);
-      await emit({t:'say',id:f.id,tone:'bad',say:'Serious Wound to the '+loc+'. '+f.name+' is too shaken to attack for '+n+' turn'+(n>1?'s':'')+'.',rule:'Core p.110'});
+      await emit({t:'say',dice:[{sides:3,value:n}],id:f.id,tone:'bad',say:'Serious Wound to the '+loc+'. '+f.name+' is too shaken to attack for '+n+' turn'+(n>1?'s':'')+'.',rule:'Core p.110'});
     }else await emit({t:'say',id:f.id,tone:'bad',say:'Major Wound to the '+loc+'!',rule:'Core p.110'});
     const holds=await resist(f,'Endurance',plain(f,'endurance'),origin,false,'Core p.110: opposed by the attack roll');
     const w=CR.woundOutcome({level,limb:CR.isLimb(loc),leg:/Leg$/.test(loc),resisted:holds,healingRate:f.rate});
@@ -212,8 +212,11 @@ function createBout(o){
     for(let c=0;c<copies;c++)sets.push(Array.from({length:src.dice[0]},(_,i)=>i<(x.max||0)?src.dice[1]:die(src.dice[1])));
     const sum=s=>s.reduce((p,q)=>p+q,0),best=sets.length>1&&sum(sets[1])>sum(sets[0])?1:0;
     const mod=CR.damageModifier(f.str+f.siz),md=mod.dice.map(d=>die(d)),mv=CR.damageModifierValue(mod,md),weapon=sum(sets[best])+src.bonus;
-    return {sets,best,weapon,mod:mod.label,mv,total:CR.totalDamage(weapon,mv),sides:src.dice[1],bonus:src.bonus};
+    return {sets,best,weapon,mod:mod.label,mods:mod.dice.map((d,i)=>({sides:d,value:md[i]})),mv,total:CR.totalDamage(weapon,mv),sides:src.dice[1],bonus:src.bonus};
   }
+
+  // the same dice as a plain list, for the page to throw
+  const thrown=d=>[...d.sets.flat().map(v=>({sides:d.sides,value:v})),...d.mods];
 
   /* ---------- Special Effects (Core pp.95-101) ---------- */
   const attackProfile=p=>p.tool==='shield'?T.SH[F[p.atk].shield]:W(F[p.atk]);
@@ -299,7 +302,7 @@ function createBout(o){
         await tell(me.name+' goes for the eyes.');
         const e=evadeOf(foe),s=canBlock(foe)?styleOf(foe,'shield'):null,use=s&&s.pct>e.pct?s:e;
         const ok=await resist(foe,use===e?'Evade':'Shield',use,origin,force(),'Core p.96');
-        if(!ok){const n=die(3);foe.blinded=Math.max(foe.blinded,n);foe.blindFresh=true;p.blind=foe.id;await emit({t:'say',id:foe.id,tone:'bad',say:foe.name+' is blinded for '+n+' turn'+(n>1?'s':'')+'.',rule:'Core p.96'});}break;}
+        if(!ok){const n=die(3);foe.blinded=Math.max(foe.blinded,n);foe.blindFresh=true;p.blind=foe.id;await emit({t:'say',dice:[{sides:3,value:n}],id:foe.id,tone:'bad',say:foe.name+' is blinded for '+n+' turn'+(n>1?'s':'')+'.',rule:'Core p.96'});}break;}
       case 'compel':{
         await tell(me.name+' puts the point to them: yield.');
         const no=await resist(foe,'Willpower',plain(foe,'willpower'),origin,force(),'Core p.97');
@@ -308,10 +311,10 @@ function createBout(o){
         const prof=off?attackProfile(p):W(me),d=damageDice(me,prof),k=CR.strikeWeapon(d.total,foe.guard.ap,foe.guard.hp);
         foe.guard.hp=k.hp;if(k.broken){foe.disarmed=true;p.broke=foe.id;}
         if(off)p.weaponTargeted=true;
-        await tell(d.total+' damage to the '+W(foe).name+', less '+foe.guard.ap+' for its armour: '+(k.broken?'it breaks!':k.lost+' lost, '+k.hp+' left.'));break;}
+        await tell(d.total+' damage to the '+W(foe).name+', less '+foe.guard.ap+' for its armour: '+(k.broken?'it breaks!':k.lost+' lost, '+k.hp+' left.'),{dice:thrown(d)});break;}
       case 'accidental':{
         const roll=die(20),loc=CR.hitLocation(roll),d=damageDice(foe,attackProfile(p));
-        await tell(foe.name+' hits their own '+loc+' for '+d.total+'. Armour does not help.');
+        await tell(foe.name+' hits their own '+loc+' for '+d.total+'. Armour does not help.',{dice:[{sides:20,value:roll,tint:'where'},...thrown(d)]});
         p.self={loc,lost:d.total};const r=await injure(foe,loc,d.total,p.dr,me);p.selfEnds=!!r.ends;p.selfWound=r;break;}
       default:await tell(name);
     }
@@ -392,7 +395,7 @@ function createBout(o){
     if(p.vsWeapon){                                   // Core p.106: held off by the longer weapon, the blow lands on it
       const d=damageDice(A,prof),k=CR.strikeWeapon(d.total,D.guard.ap,D.guard.hp);D.guard.hp=k.hp;
       if(k.broken){D.disarmed=true;p.broke=D.id;}
-      e.struck={name:W(D).name,...k};
+      e.struck={name:W(D).name,...k};e.dice=thrown(d);
       await emit({t:'say',id:A.id,say:'Held off by the longer reach, the blow hits the '+W(D).name+' instead: '+d.total+' less '+D.guard.ap+' armour, '+(k.broken?'and it snaps!':k.hp+' Hit Points left.'),rule:'Core p.106'});
       return send('weapon');
     }
@@ -512,8 +515,8 @@ function createBout(o){
     const r=await contest(f,'Brawn',plain(f,'brawn'),d,'Brawn',plain(d,'brawn'),'Core p.97');
     if(!r.wins)return emit({t:'state'});
     f.stuck=null;d.lodged=d.lodged.filter(w=>w.by!==f.id);
-    const raw=Array.from({length:prof.dice[0]},()=>die(prof.dice[1])).reduce((x,y)=>x+y,0)+prof.bonus,lost=CR.withdrawalDamage(raw,prof.barbed);
-    await emit({t:'say',id:d.id,tone:'bad',say:'It tears out: '+raw+(prof.barbed?' in full, because it is barbed':', halved to '+lost)+'. Armour does not help.',rule:'Core p.97'});
+    const out=Array.from({length:prof.dice[0]},()=>die(prof.dice[1])),raw=out.reduce((x,y)=>x+y,0)+prof.bonus,lost=CR.withdrawalDamage(raw,prof.barbed);
+    await emit({t:'say',dice:out.map(v=>({sides:prof.dice[1],value:v})),id:d.id,tone:'bad',say:'It tears out: '+raw+(prof.barbed?' in full, because it is barbed':', halved to '+lost)+'. Armour does not help.',rule:'Core p.97'});
     const inj=await injure(d,s.loc,lost,r.x,f);
     await emit({t:'withdraw',atk:f.id,def:d.id,loc:s.loc,lost,level:inj.level,limb:inj.limb||null,drops:!!inj.drops,defeated:!!S.over&&!deferring});await emit({t:'state'});
   }

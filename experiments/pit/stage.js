@@ -48,6 +48,8 @@ const Sound=(()=>{
     v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v);v.connect(out);o.start(t);o.stop(t+dur);}
   const S={
     tick:t=>tone(t,.04,900+Math.random()*500,.08,'square'),
+    dice:t=>{hiss(t,.035,rnd(2600,3600),2.2,.4);tone(t,.05,rnd(480,720),.16,'triangle',300);},
+    tap:t=>hiss(t,.025,rnd(3000,4600),2.5,.16),
     land:t=>{tone(t,.09,240,.3,'triangle',120);hiss(t,.05,1800,1,.15);},
     good:t=>{tone(t,.12,520,.14,'triangle');tone(t+.08,.2,780,.14,'triangle');},
     bad:t=>{tone(t,.25,190,.18,'sawtooth',90);},
@@ -457,6 +459,7 @@ function mount(canvas){
       if(look[id].bleeding&&!ink&&Math.random()<dt/260)add({k:'blood',x:J[id].P[0],y:J[id].P[1],vx:rnd(-.03,.03),vy:0,g:-.002,life:900,r:rnd(2,3.4)});
     }
     particles(st.stop>0?0:dt);g.restore();
+    if(st.dice)st.dice.paint(g,W,H,dpr,dt*st.pace);
     // words
     g.textAlign='center';g.lineJoin='round';
     for(let i=words.length-1;i>=0;i--){const w=words[i];w.age+=dt;const u=w.age/w.life;if(u>=1){words.splice(i,1);continue;}

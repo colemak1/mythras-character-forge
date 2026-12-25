@@ -6,12 +6,16 @@ const E=window.PitEngine,P=window.PitFoes,CR=CombatRules,T=E.pageTables(),$=s=>d
 const deck=$('#deck'),rails=$('#rails'),plates=$('#plates'),hurry=$('#hurry'),sheet=$('#sheet');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cap=s=>s[0].toUpperCase()+s.slice(1),plural=(n,w)=>n+' '+w+(n===1?'':'s');
-const stage=window.PitStage.mount($('#stage')),Sound=stage.Sound;
+const stage=window.PitStage.mount($('#stage')),Sound=stage.Sound,dice=stage.st.dice=window.PitDice.mount(Sound);
 
 /* ---------- what is remembered on this device ---------- */
-const KEY='sitota-pit-v1';
-const save=Object.assign({rank:0,run:null,best:null,tricks:{},sharp:0,who:'rook',loadout:{},set:{}},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}})());
-save.set=Object.assign({pace:'learn',coach:true,quiz:true,sound:true},save.set);
+const KEY='sitota-pit-v2';
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))||null;}catch(e){return null;}},was=read(KEY)||(o=>o?{rank:o.rank,set:o.set,loadout:o.loadout}:{})(read('sitota-pit-v1'));
+// rank: how far you have got. reign: challengers beaten in a row since. tally: how each character has fought so far
+const save=Object.assign({rank:0,reign:0,best:0,seed:'',tally:{},who:'',loadout:{},set:{}},was);
+save.rank=Math.max(0,Math.min(10,Math.floor(+save.rank)||0));
+const reseed=()=>{save.seed=Math.random().toString(36).slice(2);};if(!save.seed)reseed();
+save.set=Object.assign({pace:'learn',coach:true,sound:true},save.set);
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}};
 Sound.set(save.set.sound);
 
@@ -31,7 +35,6 @@ const broken=()=>(roster?roster.fighters:[]).filter(f=>!forged().some(g=>g.id===
 const everyone=()=>[...forged(),...P.HOUSE];
 const me=()=>everyone().find(f=>f.id===save.who)||everyone()[0];
 const editLink=f=>'../index.html'+(/[?&]forge/.test(location.search)?'?pits=new':'')+'#/character/'+encodeURIComponent(f.cid);
-const full_=f=>f.name+(/^(the|and|of) /.test(f.title)?' ':', ')+f.title;
 const kit=s=>T.W[s.weapon].name+(s.shield?' and '+T.SH[s.shield].name.toLowerCase():'');
 
 /* ---------- small drawings ---------- */
@@ -42,21 +45,21 @@ const bodySvg=(f,pick)=>'<svg viewBox="4 0 52 96" '+(pick?'role="group"':'aria-h
 /* ---------- screens ---------- */
 let token=0,B=null,G=null;                          // G: the game around the bout
 function screen(name,where){delete document.body.dataset.ended;document.body.dataset.screen=name;$('#where').textContent=where||'The Pits';deck.scrollTop=0;stage[name==='list'?'stop':'start']();}
-function leave(){token++;stage.leave();B=null;rails.innerHTML='';hurry.hidden=true;pend=null;stage.st.topPad=0;}
+function leave(){token++;dice.reset();stage.leave();B=null;rails.innerHTML='';hurry.hidden=true;pend=null;stage.st.topPad=0;}
 const buttons=(list,on)=>{const box=document.createElement('div');box.className='opts';list.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='opt'+(o.go?' go':'');b.disabled=!!o.off;
   b.innerHTML='<b>'+(i<9&&list.length>1?'<kbd>'+(i+1)+'</kbd>':'')+o.label+'</b>'+(o.sub?'<small>'+o.sub+'</small>':'')+(o.side?'<span>'+o.side+'</span>':'');b.onclick=()=>on(o.id);box.appendChild(b);});return box;};
 
 function menu(){
-  leave();G=null;screen('menu');const r=save.run,champ=save.rank>=10;
+  leave();G=null;screen('menu');const champ=save.rank>=10;
   deck.innerHTML='<div class="modes"></div>';const m=deck.firstChild;
   const add=(label,sub,go,fn)=>{const b=document.createElement('button');b.type='button';b.className='opt'+(go?' go':'');b.innerHTML='<b>'+label+'</b><small>'+sub+'</small>';b.onclick=()=>{Sound.play('pick');fn();};m.appendChild(b);};
-  const mine=forged(),hero=mine.find(f=>f.id===save.who)||mine.find(f=>roster&&f.cid===roster.pick)||mine[0],fresher=r&&refresh(r);
-  if(r)add('Carry on',(fresher?'Your changes to the sheet are in. ':'')+esc(r.h.name)+', '+P.RANKS[r.rank]+'. '+(r.reign?plural(r.reign,'challenger')+' beaten, ':'')+r.coin+' coin.',true,()=>road(r));
-  if(hero&&(!r||r.h.id!==hero.id))add('Try out '+esc(hero.name),'Your character, '+esc(kit(hero).toLowerCase())+'. See how they fight before the campaign does.',!r,()=>loadout(hero.id,f=>enter(f,save.rank),'The Pits',menu));
-  if(!r)add(hero?'Pick another fighter':champ?'Defend the crown':save.rank?'Back into the pit':'Step into the pit',champ?'You are the Champion. They keep coming until someone takes it off you.'+(save.best?' Best reign: '+save.best.reign+'.':''):save.rank?'You are ranked '+P.RANKS[save.rank]+', '+save.rank+' of 10. '+P.LADDER[save.rank].name+' is next.':'Ten ranks, ten fighters, and each one teaches you something. Then it never stops.',!hero,()=>begin(save.rank));
+  const mine=forged(),hero=mine.find(f=>f.id===save.who)||mine.find(f=>roster&&f.cid===roster.pick)||mine[0]||P.HOUSE.find(f=>f.id===save.who),next=champ?'You are Champion'+(save.reign?', '+plural(save.reign,'challenger')+' beaten.':'.'):P.RANKS[save.rank]+'. Next: '+P.LADDER[save.rank].name+'.';
+  if(hero&&save.tally[hero.id])add('Carry on with '+esc(hero.name),next,true,()=>enter(hero));
+  else if(hero&&hero.mine)add('Try out '+esc(hero.name),'Your character, '+esc(kit(hero).toLowerCase())+'. See how they fight before the campaign does.',true,()=>loadout(hero.id,enter,'The Pits',menu));
+  add(hero?'Pick another fighter':'Pick a fighter',mine.length>1?'Your other characters, or a borrowed fighter.':'Your characters from the Forge, or a borrowed fighter.',!hero,()=>choose('Who goes in?',enter,'The Pits'));
   const q=document.createElement('div');q.className='links';m.appendChild(q);const link=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='quiet';b.textContent=t;b.onclick=fn;q.appendChild(b);};
   link('Two players, one screen',()=>choose('Who is on the left?',a=>choose('And on the right?',b=>versus(a,b),'Two players'),'Two players'));
-  if(save.rank||r)link('Start again from the bottom',e=>{const b=e.currentTarget;if(b.dataset.sure){save.run=null;save.rank=0;keep();menu();}else{b.dataset.sure=1;b.textContent='Lose your rank? Click again';}});
+  if(save.rank)link('Start again from the bottom',e=>{const b=e.currentTarget;if(b.dataset.sure){save.rank=save.reign=0;keep();menu();}else{b.dataset.sure=1;b.textContent='Lose your rank? Click again';}});
   attract();
 }
 // behind the menu: two strangers, fighting
@@ -83,7 +86,7 @@ function loadout(id,done,where,back){
   for(const k of ['style','weapon','shield']){const e=$('#lo-'+k);if(e)e.onchange=()=>{save.loadout[id]={...(save.loadout[id]||{}),[k]:e.value};if(k==='style')delete save.loadout[id].weapon;keep();loadout(id,done,where,back);};}
   const w=T.W[f.weapon],ap=f.apMax,pit=where==='The Pits',now=()=>everyone().find(x=>x.id===id),b=document.createElement('div');
   b.innerHTML='<p style="margin-top:14px">'+plural(ap,'action')+' a round, '+w.dmg+' '+CR.damageModifier(f.str+f.siz).label+' damage, Size '+CR.SIZE_NAMES[w.size]+', Reach '+CR.REACH_NAMES[w.reach]+', Evade '+f.evade+'%, Endurance '+f.endurance+'%.</p>';deck.firstChild.appendChild(b);
-  deck.firstChild.appendChild(buttons(pit?[{id:1,label:'Enter the pit',sub:save.run&&save.run.h.id===id?'Carry on with this loadout.':'Climb the ranks. '+(save.rank<10?P.LADDER[save.rank].name+' is next.':'You are the Champion.'),go:1},{id:2,label:'Spar first',sub:'One bout with somebody about as good. Nothing at stake.'},{id:3,label:'Edit '+esc(f.name)+' in the Forge',sub:'Change the sheet, come back, fight again.'}]:[{id:1,label:'Ready',go:1}],
+  deck.firstChild.appendChild(buttons(pit?[{id:1,label:'Enter the pit',sub:save.rank<10?'Next: '+P.LADDER[save.rank].name+'.':'The next challenger is waiting.',go:1},{id:2,label:'Spar first',sub:'One fight with somebody about as good. Your rank stays as it is.'},{id:3,label:'Edit '+esc(f.name)+' in the Forge',sub:'Change the sheet, come back, fight again.'}]:[{id:1,label:'Ready',go:1}],
     n=>n===1?done(now()):n===2?spar(now()):location.assign(editLink(f))));
 }
 function tale(a,b){const row=(x,n,y)=>'<span>'+x+'</span><span>'+n+'</span><span>'+y+'</span>',ap=s=>s.apMax||CR.actionPoints(s.int+s.dex),dm=s=>CR.damageModifier(s.str+s.siz).label,W=s=>T.W[s.weapon];
@@ -92,26 +95,13 @@ function tale(a,b){const row=(x,n,y)=>'<span>'+x+'</span><span>'+n+'</span><span
 function versus(a,b){fight({kind:'versus',a,b:{...b,name:a.name===b.name?b.name+' II':b.name},sky:['dusk','noon','dawn','night'][Math.floor(Math.random()*4)],seed:(Math.random()*2**31)|0,where:'Two at the table'});}
 
 /* ---------- the climb: ten ranks, then for ever ---------- */
-// run: {h the fighter as they are now, rank, reign, n, coin, seen, seed}. Saved between bouts, so it can be put down.
+// A fighter goes in exactly as their sheet says, whole, every time. All that is kept is how far you have got.
 const base=f=>{const h=JSON.parse(JSON.stringify(f));delete h.choices;h.luckMax=h.luck;h.maxHp=h.hp||CR.hitPointsByLocation(h.con+h.siz);h.nowHp=null;h.disabled=[];return h;};
-function begin(rank){choose('Who goes in?',f=>enter(f,rank),'The Pits');}
-function enter(f,rank){
-  save.who=f.id;if(save.run&&save.run.h.id===f.id){refresh(save.run);keep();return road(save.run);}
-  save.run={h:base(f),sheet:JSON.stringify(base(f)),prizes:[],rank,reign:0,n:0,coin:0,seen:[],seed:Math.random().toString(36).slice(2)};keep();road(save.run);
-}
-// A character edited in the Forge (or given another weapon) in the middle of a climb: the new sheet goes in, with the
-// wounds, Luck and lasting prizes the old one had. True when something changed.
-const LASTING=['drill','feet','iron','helm','mail','greaves','charm'];
-function refresh(run){
-  const f=forged().find(x=>x.id===run.h.id);if(!f)return false;const sheet=JSON.stringify(base(f));if(sheet===run.sheet)return false;
-  const old=run.h,h=base(f);for(const id of run.prizes||[])if(LASTING.includes(id))P.PRIZES.find(p=>p.id===id).apply(h,h.maxHp,run);
-  if(old.nowHp)h.nowHp=Object.fromEntries(E.LOCS.map(l=>[l,Math.max(1,h.maxHp[l]-(old.maxHp[l]-old.nowHp[l]))]));
-  h.luck=Math.min(h.luckMax,old.luck);h.fatigue=old.fatigue||0;run.h=h;run.sheet=sheet;keep();return true;
-}
+function enter(f){save.who=f.id;keep();road(f);}
 // one bout against somebody about as good, for nothing: do you like how this character fights?
 function spar(f){
   const r=E.rngFrom((Math.random()*2**31)|0),x=P.stranger(5,r),near=n=>Math.round(n-6+r()*10);x.skill=Math.max(25,near(f.skill));x.evade=Math.max(20,near((f.evade+x.evade)/2));x.brawn=near((f.brawn+x.brawn)/2);x.endurance=near((f.endurance+x.endurance)/2);
-  save.who=f.id;keep();Sound.play('gong');fight({kind:'spar',me:f,a:base(f),b:x,foe:x,sky:x.sky,seed:(r()*2**31)|0,where:'Sparring with '+x.name});
+  save.who=f.id;keep();Sound.play('gong');fight({kind:'spar',me:f,h:base(f),a:base(f),b:x,foe:x,sky:x.sky,seed:(r()*2**31)|0,where:'Sparring with '+x.name});
 }
 /* how this character fights, counted from the bouts themselves */
 const noTally=()=>({swings:0,landed:0,asked:0,stopped:0,dealt:0,eaten:0,took:0,saved:0,caught:0,fx:{},bouts:0});
@@ -124,33 +114,28 @@ function report(t,h){
   if(t.took>10&&t.saved<t.took/3)tips.push('Armour stopped only '+t.saved+' of the damage that reached you. There is room for more of it.');
   return '<div class="report"><h3>How '+esc(h.name)+' fights'+(t.bouts>1?', over '+t.bouts+' bouts':'')+'</h3><dl>'+rows.map(r=>'<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>').join('')+'</dl>'+(top.length?'<p>Went for: '+top.map(([x,n])=>esc(CR.specialEffect(x).name)+(n>1?' ×'+n:'')).join(', ')+'.</p>':'')+tips.slice(0,2).map(x=>'<p class="tip">'+esc(x)+'</p>').join('')+'</div>';
 }
-const foeFor=run=>run.rank<10?P.LADDER[run.rank]:P.stranger(4+run.reign,E.rngFrom(E.hashSeed(run.seed+':'+run.reign)));
+const foeNow=()=>save.rank<10?P.LADDER[save.rank]:P.stranger(4+save.reign,E.rngFrom(E.hashSeed(save.seed+':'+save.reign)));
 const ladder=rank=>'<ol class="ranks" aria-label="Rank '+rank+' of 10">'+P.RANKS.slice(1).map((n,i)=>'<li class="'+(i<rank?'done':i===rank?'next':'')+'">'+(i===rank||i===rank-1||i===9?'<span>'+n+'</span>':'')+'</li>').join('')+'</ol>';
-function road(run){
-  leave();screen('road',run.rank<10?'Rank: '+P.RANKS[run.rank]:'Champion');G={back:menu};const f=foeFor(run),h=run.h,w=P.hurt(h),lesson=run.rank<10;
-  deck.innerHTML='<div class="wrap road"><div class="full">'+(lesson?ladder(run.rank):'<p class="reign"><b>'+run.reign+'</b> '+(run.reign===1?'challenger':'challengers')+' beaten</p>')+'</div>'
-    +'<div><h2>'+full_(f)+'</h2>'+(lesson?'<p>'+f.say+'</p><h3>'+f.teach+'</h3><p>'+f.lesson+'</p>':'<p>'+cap(kit(f).toLowerCase())+'.</p>')+'</div>'
-    +'<div>'+tale(h,f)+'<p><b>'+(lesson?'Win to become: '+P.RANKS[run.rank+1]+'.':'Purse: '+f.purse+' coin.')+'</b></p><p>Dare: '+f.trick.toLowerCase()+', for 15 coin.</p>'
-    +'<p>'+(w?esc(h.name)+' has '+plural(w,'wounded location')+'. ':'')+plural(h.luck,'Luck Point')+', '+run.coin+' coin.</p></div></div>';
-  deck.firstChild.lastChild.appendChild(buttons([{id:1,label:'Fight',go:1}],()=>{Sound.play('gong');fight({kind:'climb',run,foe:f,a:{...h},b:f,sky:f.sky,seed:E.hashSeed(run.seed+':dice:'+run.n),where:full_(f)});}));
-  if(h.mine){const l=document.createElement('button');l.type='button';l.className='quiet';l.textContent='Change '+h.name+'’s weapon, or edit the sheet';l.onclick=()=>loadout(h.id,x=>enter(x,save.rank),'The Pits',()=>road(run));deck.firstChild.lastChild.appendChild(l);}
-  if(run.tally){const l=document.createElement('button');l.type='button';l.className='quiet';l.textContent='How '+h.name+' fights';l.onclick=()=>open('<div class="top"><h2>'+esc(h.name)+'</h2></div>'+report(run.tally,h));deck.firstChild.lastChild.appendChild(l);}
+const reigned=n=>'<p class="reign"><b>'+n+'</b> '+(n===1?'challenger':'challengers')+' beaten in a row</p>';
+function road(me_){
+  const me=everyone().find(x=>x.id===me_.id)||me_,h=base(me),f=foeNow(),lesson=save.rank<10,said=save.tally[h.id];
+  leave();screen('road',lesson?P.RANKS[save.rank]:'Champion');G={back:menu};
+  deck.innerHTML='<div class="wrap road"><div class="full">'+(lesson?ladder(save.rank):reigned(save.reign))+'</div>'
+    +'<div><h2>'+esc(f.name)+'</h2><p>'+esc(cap(kit(f).toLowerCase()))+(f.twist?'. '+esc(f.twist):'')+'.</p>'+(lesson?'<h3>'+f.teach+'</h3><p>'+f.lesson+'</p>':'')+'</div><div>'+tale(h,f)+'</div></div>';
+  const side=deck.firstChild.lastChild,quiet=(t,fn)=>{const l=document.createElement('button');l.type='button';l.className='quiet';l.textContent=t;l.onclick=fn;side.appendChild(l);};
+  side.appendChild(buttons([{id:1,label:'Fight',go:1}],()=>{Sound.play('gong');fight({kind:'climb',me,h,foe:f,a:{...h},b:f,sky:f.sky,seed:(Math.random()*2**31)|0,where:h.name+' against '+f.name});}));
+  if(h.mine)quiet('Change '+h.name+'’s weapon, or edit the sheet',()=>loadout(h.id,enter,'The Pits',()=>road(me)));
+  if(said)quiet('How '+h.name+' fights',()=>open('<div class="top"><h2>'+esc(h.name)+'</h2></div>'+report(said,h)));
   // the two of them, waiting
   stage.st.pace=1;stage.setup(E.createBout({tables:T,a:h,b:f,seed:1,ask:async()=>null}),f.sky);
 }
-function fallen(run){
-  const reign=run.reign,best=run.rank>=10&&(!save.best||reign>save.best.reign||reign===save.best.reign&&run.coin>save.best.coin);
-  if(best)save.best={reign,coin:run.coin,who:run.h.name};save.run=null;keep();
-  const text='The Pits: '+run.h.name+(run.rank>=10?' held the crown against '+plural(reign,'challenger'):' made it to '+P.RANKS[run.rank])+' with '+run.coin+' coin, and fell to '+foeFor(run).name+'.';
-  return {best,text,line:run.rank>=10?'You held the crown against '+plural(reign,'challenger')+' and made '+run.coin+' coin.'+(best&&reign?' That is your best reign.':''):'You keep your rank: '+P.RANKS[run.rank]+'. The prizes and the coin are gone.'};
-}
 
 /* ---------- a bout ---------- */
-let pend=null,log=[],stat=null,quizN=0;
+let pend=null,log=[],stat=null;
 const paceOf=()=>save.set.pace;
 async function fight(g){
   leave();G=g;const t=token,human2=g.kind==='versus';screen('fight',g.where);log=[];
-  stat={crits:0,hitAtZero:0,defEffects:0,evades:0,used:new Set(),wonRange:false,bled:false,serious:false,luckLeft:0,fresh:[],shown:[],sharp:0,coin:0,rounds:0,luckSpent:0,t:{...noTally(),fx:{},bouts:1}};quizN=1;
+  stat={...noTally(),fx:{},bouts:1};
   const alive=()=>{if(t!==token)throw new Error('left');};
   B=E.createBout({tables:T,a:{...g.a,kind:'human'},b:{...g.b,kind:human2?'human':'ai'},seed:g.seed,
     ask:async(id,q)=>{alive();const r=B.F[id].kind==='human'?await askHuman(id,q):await computerThinks(id,q);alive();return r;},
@@ -161,25 +146,15 @@ async function fight(g){
   catch(e){if(t===token){console.error(e);deck.innerHTML='<p class="say bad">Something broke in that bout. It is not your fault.</p>';deck.appendChild(buttons([{id:1,label:'Back to the gate',go:1}],menu));}}
 }
 async function computerThinks(id,q){if(q.k==='react'||q.k==='range')await stage.wait(200);return E.computer(B,id,q);}
-// what the stars and the trick book count
+// what the report counts
 function note(e){
-  if(e.t==='roll'&&e.id==='a'&&e.grade===3)stat.crits++;
-  if(e.t==='compare'){if(e.won<0&&e.def==='a')stat.defEffects++;}
-  const t=stat.t;
+  const t=stat;
   if(e.t==='declare'&&e.id==='a')t.swings++;
   if(e.t==='compare'&&e.def==='a'){t.asked++;if(e.dr&&(e.evaded||e.reaction==='parry'&&e.dr.grade>=2)||e.ar.grade<2)t.stopped++;}
   if(e.t==='defend'&&e.id==='a'&&e.noAp)t.caught++;
   if(e.t==='effect'&&e.id==='a'&&e.fx)t.fx[e.fx]=(t.fx[e.fx]||0)+1;
   if(e.t==='blow'){if(e.atk==='a'){if(!/^(miss|fumble|evaded|threat)$/.test(e.outcome))t.landed++;t.dealt+=e.lost;t.eaten+=e.blocked+e.absorbed;}else{t.took+=e.lost;t.saved+=e.absorbed;}}
   if(e.t==='withdraw'){if(e.atk==='a')t.dealt+=e.lost;else t.took+=e.lost;}
-  if(e.t==='round')stat.rounds=e.n;if(e.t==='luck'&&e.id==='a')stat.luckSpent++;
-  if(e.t==='effect'&&e.id==='a'&&e.fx){stat.used.add(e.fx);if(!save.tricks[e.fx])stat.fresh.push(e.fx);save.tricks[e.fx]=(save.tricks[e.fx]||0)+1;keep();
-    if(G.run&&!G.run.seen.includes(e.fx)&&!stat.shown.includes(e.fx)){stat.shown.push(e.fx);stat.coin+=5;stage.cheer(.7);}}
-  if(e.t==='blow'){if(e.atk==='a'&&e.lost>0&&e.defend==='none'&&B.F.b.ap<1)stat.hitAtZero++;if(e.def==='a'&&e.outcome==='evaded')stat.evades++;if(e.def==='a'&&/serious|major/.test(e.level||''))stat.serious=true;}
-  if(e.t==='withdraw'&&e.def==='a'&&/serious|major/.test(e.level||''))stat.serious=true;
-  if(B&&B.F.a.bleeding)stat.bled=true;
-  if(e.t==='state'&&B&&!B.S.over){const r=B.reach();stat.range=!r.active||(r.longer==='a'?B.S.range!=='short':B.S.range==='short');}
-  if(e.t==='end'){stat.wonRange=stat.range!==false;stat.luckLeft=B.F.a.luck;}
   const line=words(e);if(line)log.push({t:e.t,line,rule:e.rule||null});
 }
 const N=id=>B.F[id].name,rolled=r=>r.roll+' against '+r.pct+'%: '+r.name;
@@ -216,38 +191,40 @@ function rail(o){
     +(o.mark?'<u style="left:'+o.mark+'%"></u>':'')+'<b style="left:50%;opacity:0"></b></div>';
   return d;
 }
+// Dice are thrown where everyone can see them, and nothing is said until they have stopped.
+const quick=()=>window.PIT_AUTO===true||matchMedia('(prefers-reduced-motion: reduce)').matches,sideOf=id=>id==='a'?-1:1;
+const toss=(list,side)=>{Sound.wake();return dice.toss(list,side,ms=>stage.wait(ms),quick());};
 async function spin(d,o){
-  const out=d.querySelector('output'),pin=d.querySelector('b'),fast=paceOf()==='fast',n=window.PIT_AUTO?1:fast?5:9;pin.style.opacity=1;
-  for(let i=0;i<n;i++){const v=1+Math.floor(Math.random()*100);out.textContent=v===100?'00':String(v).padStart(2,'0');pin.style.left=v+'%';Sound.play('tick');await stage.wait(28+i*i*1.6);}
-  out.innerHTML=(o.roll===100?'00':String(o.roll).padStart(2,'0'))+'<small>'+o.name+'</small>';out.style.color=o.grade===3?'var(--a)':o.grade===0?'var(--red)':'';pin.style.left=o.roll+'%';Sound.play(o.grade>=2?'good':o.grade===0?'bad':'land');
+  const out=d.querySelector('output'),pin=d.querySelector('b');
+  await toss(dice.percent(o.roll,o.id),sideOf(o.id));
+  out.innerHTML=(o.roll===100?'00':String(o.roll).padStart(2,'0'))+'<small>'+o.name+'</small>';out.style.color=o.grade===3?'var(--a)':o.grade===0?'var(--red)':'';pin.style.opacity=1;pin.style.left=o.roll+'%';Sound.play(o.grade>=2?'good':o.grade===0?'bad':'land');
 }
-const clear=()=>{rails.innerHTML='';room();};
+const clear=()=>{rails.innerHTML='';dice.clear();room();};
 const room=()=>{const r=rails.getBoundingClientRect(),c=$('#scene').getBoundingClientRect();stage.st.topPad=r.height&&r.top<c.bottom?Math.min(r.bottom-c.top+10,c.height*.5):0;};
 function verdict(html){const v=document.createElement('p');v.className='verdict';v.innerHTML=html;rails.appendChild(v);room();}
 async function show(e){
   switch(e.t){
-    case 'start':say((e.first?N(e.first)+' goes first.':'A tie: they move together.')+' Initiative '+e.init.a+' against '+e.init.b+'.','Core p.90: d10 plus the average of INT and DEX, less armour');await hold(1700,G.kind==='climb'&&G.run.rank===0);break;
+    case 'start':say('Both roll a d10 for Initiative.');await Promise.all(['a','b'].map(id=>toss([{sides:10,value:e.rolls[id],tint:id}],sideOf(id))));say((e.first?N(e.first)+' goes first.':'A tie: they move together.')+' Initiative '+e.init.a+' against '+e.init.b+'.','Core p.90: d10 plus the average of INT and DEX, less armour');await hold(1700,G.kind==='climb'&&save.rank===0);break;
     case 'round':hud();if(e.n>1){say('Round '+e.n+'. Everyone gets their Action Points back.');await hold(900);}break;
     case 'turn':clear();for(const p of plates.children)p.classList.toggle('now',p.dataset.id===e.id);if(B.F[e.id].kind==='ai'){say(N(e.id)+' is choosing.');await stage.wait(260);}break;
     case 'declare':clear();hud();say(N(e.id)+(e.remise?' strikes again before they can move!':e.intercept?' swings as they move!':e.tool==='shield'?' swings the shield.':e.vsWeapon?' can only reach the weapon, and swings at it.':' attacks.'));await stage.event(e);break;
     case 'defend':hud();if(e.how==='none'){if(e.noAp){say(N(e.id)+' has no actions left. Nothing stops this but the dice.');await hold(700);}}else{say(N(e.id)+({parry:' parries.',shield:' brings the shield across.',evade:' throws themselves out of the way.'}[e.how]));await stage.event(e);}break;
-    case 'roll':{if(e.kind==='attack'&&!e.again)clear();if(e.again)rails.lastElementChild?.remove();const d=rail(e);rails.appendChild(d);room();await spin(d,e);await stage.wait(160);break;}
+    case 'roll':{if(e.kind==='attack'&&!e.again)clear();if(e.again){rails.lastElementChild?.remove();dice.drop();}const d=rail(e);rails.appendChild(d);room();await spin(d,e);await stage.wait(160);break;}
     case 'compare':{
       if(!e.dr&&e.ar.grade>=2){verdict('Nobody defends, which counts as a failure'+(e.won?': <em>'+plural(e.won,'Special Effect')+' for '+esc(N(e.atk))+'</em>':''));}
-      else if(await quizEffects(e)){}
       else if(!e.dr)verdict('It never came close.');
       else verdict(compareWords(e));
       stage.cheer(e.won?.4:.1);await hold(e.won?1500:1000,!!(e.won||e.dr));break;}
-    case 'effect':say(e.say,e.rule||bookRule(e.fx));Sound.play('good');hud();await hold(1000);break;
+    case 'effect':if(e.dice){clear();await toss(e.dice.map(x=>({tint:'hurt',...x})),0);}say(e.say,e.rule||bookRule(e.fx));Sound.play('good');hud();await hold(1000);break;
     case 'luck':hud();say(e.say,e.rule);Sound.play('good');await hold(900);break;
     case 'oppose':{clear();const d=rail({...e,why:e.whyHard,mark:e.against.roll});rails.appendChild(d);room();say(N(e.id)+' has to beat the '+e.against.name.toLowerCase()+' of '+e.against.roll+' that did this.',e.rule);await spin(d,e);
       verdict((e.wins?'Resisted: ':'<em>Not enough: </em>')+esc(e.why));await hold(1600,true);break;}
     case 'check':{clear();const d=rail({...e,why:e.whyHard});rails.appendChild(d);room();say(N(e.id)+': '+e.label+'.',e.rule);await spin(d,e);await hold(1000);clear();break;}
     case 'contest':{clear();for(const s of [e.a,e.b]){const d=rail(s);rails.appendChild(d);room();await spin(d,s);}say(cap(e.why)+'.',e.rule);verdict((e.wins?esc(N(e.a.id))+' does it: ':esc(N(e.a.id))+' does not manage it: ')+esc(e.why));await hold(1500,true);clear();break;}
     case 'ledger':await ledger(e);break;
-    case 'say':say(e.say,e.rule,e.tone);hud();await hold(1300,e.tone==='bad');break;
+    case 'say':if(e.dice){clear();await toss(e.dice.map(x=>({tint:'hurt',...x})),0);}say(e.say,e.rule,e.tone);hud();await hold(1300,e.tone==='bad');break;
     case 'move':clear();hud();say(e.say,e.rule);await stage.wait(300);break;
-    case 'blow':clear();say(blowWords(e));await stage.event(e);hud();if(e.outcome!=='miss'||e.defend!=='none')await stage.wait(260);break;
+    case 'blow':clear();if(e.dice){say('How hard it hits the weapon.');await toss(e.dice.map(x=>({tint:'hurt',...x})),0);dice.clear();}say(blowWords(e));await stage.event(e);hud();if(e.outcome!=='miss'||e.defend!=='none')await stage.wait(260);break;
     case 'withdraw':case 'trip':clear();await stage.event(e);hud();break;
     case 'state':if(e.say)say(e.say);await stage.event(e);hud();break;
     case 'end':clear();hud();await stage.event(e);say(e.reason);break;
@@ -260,33 +237,18 @@ const compareWords=e=>{const w=e.won>0?e.atk:e.def,l=e.won>0?e.def:e.atk,g=id=>(
 const blowWords=e=>{const a=N(e.atk),d=N(e.def);return {miss:a+' misses.',fumble:a+' fumbles!',evaded:d+' is not there any more. (And is on the ground.)',weapon:'The blow lands on '+d+"'s weapon.",threat:d+' has a blade in the face.',zero:'It lands, and does nothing.',
   armour:'The armour takes it.','full-parry':d+' stops it cold.','full-ward':"It hits the shield. That is what it's there for."}[e.outcome]||(e.lost?e.lost+' to the '+e.loc+'.':'');};
 async function ledger(e){
-  clear();const box=document.createElement('div');box.className='sum';const L=[];
+  clear();const D=e.dice;say(e.roll?'Where it lands, and how hard.':'How hard it lands.');
+  await toss([...(e.roll?[{sides:20,value:e.roll,tint:'where'}]:[]),...D.sets.flat().map(v=>({sides:D.sides,value:v,tint:'hurt'})),...D.mods.map(m=>({...m,tint:e.atk}))],0);
+  const box=document.createElement('div');box.className='sum';const L=[];
   if(e.roll)L.push([e.roll,'d20: '+e.loc]);else L.push(['◎','chosen: '+e.loc]);
   const s=e.dice.sets[e.dice.best];L.push([s.join('+')+(e.dice.bonus?'+'+e.dice.bonus:''),e.dice.sets.length>1?'best of two':'weapon']);if(e.dice.mv)L.push([(e.dice.mv>0?'+':'−')+Math.abs(e.dice.mv),'strength '+e.dice.mod]);
   if(e.blocked||e.why)L.push(['−'+e.blocked,e.by==='ward'?'shield ward':'parry']);if(e.bypass)L.push(['0','armour bypassed']);else if(e.sunder)L.push(['−'+e.sunder,'armour, gone']);else if(e.armour)L.push(['−'+e.absorbed,'armour '+e.armour]);
   box.innerHTML='<ol>'+L.map(x=>'<li>'+x[0]+'<small>'+esc(x[1])+'</small></li>').join('')+'<li class="'+(e.wound?'thru':'none')+'">'+e.wound+'<small>gets through</small></li></ol>';
-  if(e.by==='parry'&&await quizParry(e)){}
   rails.appendChild(box);room();Sound.play('land');
   say(e.wound?e.wound+' to '+N(e.def)+"'s "+e.loc+': '+e.before+' Hit Points down to '+(e.before-e.wound)+'.':'Nothing gets through.',e.why||(e.ward?'The shield was covering that location (Core p.92).':'Core p.104'));
   if(e.why&&!e.blocked)deck.insertAdjacentHTML('beforeend','<p class="tip">The parry worked. It was just too small.</p>');
   await hold(1900,true);
 }
-/* now and then the pit asks you first. It never changes a roll. */
-function quiz(q,opts,right,after){
-  return new Promise(res=>{const t=token;deck.innerHTML='<p class="say">'+esc(q)+'<small>Call it before it is read out. Just for pride.</small></p>';
-    deck.appendChild(buttons(opts.map((o,i)=>({id:i,label:esc(o)})),i=>{if(t!==token)return;const ok=i===right;if(ok){stat.sharp++;save.sharp=Math.max(save.sharp,stat.sharp);keep();}Sound.play(ok?'good':'bad');say(ok?'Right. '+after:'Not quite. '+after);res();}));if(window.PIT_AUTO)deck.querySelector('.opt').click();});
-}
-const quizTime=()=>save.set.quiz&&G.kind!=='versus'&&paceOf()!=='fast'&&(++quizN%5===0);
-async function quizEffects(e){
-  if(!e.dr||!quizTime())return false;const a=N(e.atk),d=N(e.def),opts=['Nobody gets a Special Effect',a+' picks one',d+' picks one'];let right=e.won===0?0:e.won>0?1:2;
-  if(Math.abs(e.won)>1){opts[right]=(e.won>0?a:d)+' picks '+Math.abs(e.won);}
-  await quiz(e.ar.name+' against '+e.dr.name.toLowerCase()+'. What did that win?',opts,right,'Every level better is one Special Effect. Two failures win nothing.');verdict(compareWords(e));return true;
-}
-async function quizParry(e){
-  if(!quizTime()||/Enhance/.test(e.why||''))return false;const S=CR.SIZE_NAMES,half=Math.ceil(e.damage/2),opts=['All '+e.damage,'Half: '+half,'None of it'],right=e.sizes[0]<=e.sizes[1]?0:e.sizes[0]-e.sizes[1]===1?1:2;
-  await quiz(e.damage+' damage. A '+S[e.sizes[0]]+' weapon hits a '+S[e.sizes[1]]+' parry. How much does the parry stop?',opts,right,'As big or bigger stops everything, one Size smaller stops half, two smaller stops nothing.');return true;
-}
-
 /* ---------- the plates ---------- */
 function chips(f){
   const c=[];if(f.prone)c.push('Prone');if(f.bleeding)c.push('Bleeding');if(f.disarmed||f.guard.hp<=0)c.push('No weapon');if(f.stuck)c.push('Weapon stuck');if(f.pinned)c.push(cap(f.pinned)+' pinned');if(B.caught(f))c.push('Tangled');
@@ -361,7 +323,7 @@ const RESIST={trip:f=>Math.max(...CR.tripResistSkills(f.acrobatics>0).map(k=>B.p
 function askEffect(q,f,d,done,who){
   clear();
   const best=E.rank(B,f.id,q.list),origin=q.p.owner===q.p.atk?q.p.ar:q.p.dr,sure=q.p.force;
-  const row=(id,go)=>{const b=bookOf(id),r=RESIST[id],o=r?sure?100:100-odds(r(d,q),origin):null;return {id,go,label:esc(CR.specialEffect(id).name)+(save.tricks[id]?'':'<span class="new">new</span>'),sub:esc(b[1]),side:o==null?'':o+'%<small>to work</small>'};};
+  const row=(id,go)=>{const b=bookOf(id),r=RESIST[id],o=r?sure?100:100-odds(r(d,q),origin):null;return {id,go,label:esc(CR.specialEffect(id).name),sub:esc(b[1]),side:o==null?'':o+'%<small>to work</small>'};};
   let all=false;const draw=()=>{const list=all?best:best.slice(0,3);put(who+(q.left>1?'Pick '+q.left+' Special Effects.':'Pick a Special Effect.'),(q.p.owner===q.p.atk?'Your attack was the better roll.':'Your defence was the better roll.')+' Core pp.94-101.',bookOf(best[0])[2]?'<b>'+esc(CR.specialEffect(best[0]).name)+'</b> is good when: '+esc(bookOf(best[0])[2].replace(/^[A-Z]/,c=>c.toLowerCase())):'',list.map((id,i)=>row(id,i===0)),done);
     if(!all&&best.length>3){const m=document.createElement('button');m.type='button';m.className='quiet';m.textContent='Show all '+best.length;m.onclick=()=>{all=true;draw();};deck.appendChild(m);}};draw();
 }
@@ -386,29 +348,17 @@ function askBack(q,f,d,done,who){put(who+'And what do they get instead?','It wor
 /* ---------- afterwards ---------- */
 function result(over){
   const g=G,won=over.winner==='a';for(const p of plates.children)p.classList.remove('now');
-  const fresh=stat.fresh.length?'<p>New in your trick book: <b>'+stat.fresh.map(x=>esc(CR.specialEffect(x).name)).join(', ')+'</b>.</p>':'',sharp=stat.sharp?'<p>You called '+stat.sharp+' right.</p>':'';
-  document.body.dataset.ended=1;const box=(h,body)=>{deck.innerHTML='<div class="end"><h2>'+h+'</h2>'+body+'</div>';deck.scrollTop=0;};
-  if(g.kind==='versus'){box(over.winner?esc(N(over.winner))+' wins':'Nobody wins','<p>'+esc(over.reason)+'</p>');deck.appendChild(buttons([{id:1,label:'Again',go:1},{id:2,label:'Back to the gate'}],i=>i===1?versus(g.a,g.b):menu()));return;}
-  if(g.kind==='spar'){const again=()=>spar(everyone().find(x=>x.id===g.me.id)||g.me);
-    box(won?'You win':over.winner?'You lose':'Nobody wins','<p>'+esc(over.reason)+'</p>'+report(stat.t,g.a)+fresh);
-    deck.appendChild(buttons([{id:1,label:'Spar again',sub:'Somebody else, about as good.',go:1},{id:2,label:'Enter the pit',sub:'Climb the ranks as '+esc(g.me.name)+'.'},g.me.mine?{id:3,label:'Edit '+esc(g.me.name)+' in the Forge',sub:'Change the sheet, come back, fight again.'}:null,{id:4,label:'Change weapon'}].filter(x=>x&&(x.id!==4||g.me.mine)),i=>i===1?again():i===2?enter(everyone().find(x=>x.id===g.me.id)||g.me,save.rank):i===3?location.assign(editLink(g.me)):loadout(g.me.id,f=>enter(f,save.rank),'The Pits',menu)));return;}
-  const run=g.run,f=B.F.a,dared=won&&g.foe.watch(stat);
-  run.tally=add(run.tally||noTally(),stat.t);
-  if(!won){const x=fallen(run);box(over.winner?'You fall':'Nobody wins','<p>'+esc(over.reason)+'</p><p>'+esc(autopsy())+'</p><p><b>'+esc(x.line)+'</b></p>'+report(run.tally,run.h)+fresh+sharp);
-    deck.appendChild(buttons([{id:1,label:run.rank>=10?'Take it back':'Go again',sub:run.rank>=10?'A fresh fighter, and a new reign.':g.foe.name+' is still there. You go in healed.',go:1},run.h.mine?{id:4,label:'Edit '+esc(run.h.name)+' in the Forge',sub:'Change the sheet, come back, fight again.'}:{id:2,label:'Copy this result'},{id:3,label:'Back to the gate'}],async i=>{
-      if(i===1)return begin(run.rank);if(i===3)return menu();if(i===4)return location.assign(editLink(run.h));const p=document.createElement('p');p.setAttribute('role','status');try{await navigator.clipboard.writeText(x.text);p.textContent='Copied.';}catch(e){p.textContent=x.text;}deck.appendChild(p);}));return;}
-  const up=run.rank<10,crown=run.rank===9;run.coin+=stat.coin+g.foe.purse+(dared?15:0);run.seen.push(...stat.shown);run.n++;if(up)run.rank++;else run.reign++;save.rank=Math.max(save.rank,run.rank);
-  const h=run.h;h.luck=Math.min(h.luckMax,f.luck+1);h.fatigue=Math.min(f.fatigue,3);h.armour={...f.armour};h.disabled=[];h.nowHp=Object.fromEntries(E.LOCS.map(l=>[l,Math.max(1,f.hp[l])]));
-  if(crown){h.nowHp=null;h.fatigue=0;h.luck=h.luckMax;}
-  const r=E.rngFrom(E.hashSeed(run.seed+':prize:'+run.n)),pool=P.PRIZES.filter(p=>p.can(h,g.foe)),pick=[];
-  if(P.hurt(h)>1)pick.push(pool.splice(pool.findIndex(p=>p.id===(P.hurt(h)>3?'surgeon':'stitch')),1)[0]);          // somebody always knows a surgeon
-  while(pick.length<3&&pool.length)pick.push(pool.splice(Math.floor(r()*pool.length),1)[0]);
-  const money=[g.foe.purse+' for the win'];if(dared)money.push('15 for the dare');if(stat.coin)money.push(stat.coin+' for tricks the crowd had not seen');
-  save.run=run;keep();
-  box(crown?'Champion':up?P.RANKS[run.rank]:'Still Champion',(up?ladder(run.rank):'<p class="reign"><b>'+run.reign+'</b> beaten</p>')+'<p>'+esc(over.reason)+'</p>'
-    +(crown?'<p><b>The Pits are yours. Now everyone wants them.</b> You are healed for free, once. From here the challengers never stop.</p>':'')
-    +'<p>Coin: '+money.join(', ')+'.</p>'+fresh+sharp+'<p><b>Pick a prize.</b> '+(crown?'':'You get a Luck Point back, and dead limbs are patched to 1 Hit Point. ')+'Prizes are the Pits’ own, not Mythras.</p>');
-  deck.appendChild(buttons(pick.map((p,i)=>({id:i,label:esc(p.name)+(p.id==='weapon'?': '+esc(kit(g.foe).toLowerCase()):''),sub:esc(p.text)})),i=>{pick[i].apply(h,h.maxHp,run,g.foe);(run.prizes=run.prizes||[]).push(pick[i].id);save.run=run;keep();road(run);}));
+  document.body.dataset.ended=1;const box=(h,body)=>{deck.innerHTML='<div class="end"><h2>'+h+'</h2>'+body+'</div>';deck.scrollTop=0;},why='<p>'+esc(over.reason)+'</p>';
+  if(g.kind==='versus'){box(over.winner?esc(N(over.winner))+' wins':'Nobody wins',why);deck.appendChild(buttons([{id:1,label:'Again',go:1},{id:2,label:'Back to the gate'}],i=>i===1?versus(g.a,g.b):menu()));return;}
+  const me=everyone().find(x=>x.id===g.me.id)||g.me,name=esc(me.name),t=save.tally[me.id]=add(save.tally[me.id]||noTally(),stat),climb=g.kind==='climb',was=save.rank;
+  if(climb&&won){if(was<10)save.rank++;else save.best=Math.max(save.best,++save.reign);}
+  const over_=climb&&!won&&was>=10,ran=save.reign;if(over_){save.reign=0;reseed();}keep();
+  const head=!over.winner?'Nobody wins':!won?'You lose':climb&&was===9?'Champion':'You win';
+  box(head,why+(won?'':'<p>'+esc(autopsy())+'</p>')+(!climb?'':was<10?(won?ladder(save.rank)+(was===9?'<p>That was the last rank. From here the challengers keep coming, each better than the last.</p>':''):'')
+    :won?reigned(save.reign):'<p>You beat '+plural(ran,'challenger')+' in a row. Your best is '+save.best+'.</p>')+report(t,g.a));
+  const edit=me.mine?[{id:3,label:'Edit '+name+' in the Forge',sub:'Change the sheet, come back, fight again.'},{id:4,label:'Change weapon'}]:[{id:5,label:'Pick another fighter'}];
+  deck.appendChild(buttons([climb?{id:1,label:won?'Next fight':'Try again',sub:won?esc(foeNow().name)+'.':over_?'A new line of challengers.':'Same opponent. You go in whole.',go:1}:{id:2,label:'Spar again',sub:'Somebody else, about as good.',go:1},...(climb?[]:[{id:1,label:'Enter the pit',sub:'Climb the ranks as '+name+'.'}]),...edit],
+    i=>i===1?enter(me):i===2?spar(me):i===3?location.assign(editLink(me)):i===4?loadout(me.id,enter,'The Pits',menu):choose('Who goes in?',enter,'The Pits')));
 }
 // one honest sentence about why that went wrong
 function autopsy(){
@@ -423,29 +373,29 @@ function autopsy(){
 /* ---------- sheets ---------- */
 function open(html){$('#sheetBody').innerHTML=html;const c=document.createElement('button');c.type='button';c.className='quiet';c.textContent='Close';c.onclick=()=>sheet.close();($('#sheetBody .top')||$('#sheetBody')).appendChild(c);if(!sheet.open)sheet.showModal();sheet.scrollTop=0;}
 sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close();});
-function book(){const n=P.BOOK.filter(b=>save.tricks[b[0]]).length;open('<div class="top"><h2>Tricks</h2></div><p>Every Special Effect a melee fighter can use. You have landed '+n+' of '+P.BOOK.length+'.</p>'+P.BOOK.map(b=>{const c=save.tricks[b[0]];return '<div class="trick'+(c?'':' off')+'"><b>'+esc(CR.specialEffect(b[0]).name)+'</b><span class="n">'+(c?'×'+c:'not yet')+'</span><p>'+esc(b[1])+'</p><small>When: '+esc(b[2])+' Core '+b[3]+'.</small></div>';}).join(''));}
+function book(){open('<div class="top"><h2>Special Effects</h2></div><p>Every Special Effect a melee fighter can use. You pick one each time your roll is a level better than theirs.</p>'+P.BOOK.map(b=>'<div class="trick"><b>'+esc(CR.specialEffect(b[0]).name)+'</b><p>'+esc(b[1])+'</p><small>When: '+esc(b[2])+' Core '+b[3]+'.</small></div>').join(''));}
 function logs(){open('<div class="top"><h2>Every roll</h2></div><ol class="log">'+(log.length?log.slice().reverse().map(x=>'<li class="'+(x.t==='round'?'r':'')+'">'+esc(x.line)+(x.rule?' <small>'+esc(x.rule)+'</small>':'')+'</li>').join(''):'<li>Nothing yet.</li>')+'</ol>');}
 function options(){
   const seg=(k,list)=>'<div class="seg">'+list.map(([v,n])=>'<button type="button" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(String(save.set[k])===String(v))+'">'+n+'</button>').join('')+'</div>',yn=[[true,'On'],[false,'Off']];
   open('<div class="top"><h2>Options</h2></div>'
     +'<div class="toggle"><p><b>Pace</b>Teach waits for you at every important roll.</p>'+seg('pace',[['learn','Teach'],['flow','Flow'],['fast','Fast']])+'</div>'
-    +'<div class="toggle"><p><b>Coach</b>A line of advice with each choice.</p>'+seg('coach',yn)+'</div><div class="toggle"><p><b>Call it</b>Now and then, guess the result before it is read out.</p>'+seg('quiz',yn)+'</div>'
-    +'<div class="toggle"><p><b>Sound</b></p>'+seg('sound',yn)+'</div><div class="toggle"><p><b>Your rank</b>For a GM showing one lesson. Starts a new climb.</p><label class="field"><span class="sr">Your rank</span><select id="setRank">'+P.RANKS.map((n,i)=>'<option value="'+i+'"'+(i===save.rank?' selected':'')+'>'+n+(i<10?' (next: '+P.LADDER[i].name+')':'')+'</option>').join('')+'</select></label></div>'
+    +'<div class="toggle"><p><b>Coach</b>A line of advice with each choice.</p>'+seg('coach',yn)+'</div>'
+    +'<div class="toggle"><p><b>Sound</b></p>'+seg('sound',yn)+'</div><div class="toggle"><p><b>Your rank</b>For a GM showing one lesson.</p><label class="field"><span class="sr">Your rank</span><select id="setRank">'+P.RANKS.map((n,i)=>'<option value="'+i+'"'+(i===save.rank?' selected':'')+'>'+n+(i<10?' (next: '+P.LADDER[i].name+')':'')+'</option>').join('')+'</select></label></div>'
     +'<h3>What the Pits leave out</h3><p>Ranged weapons, magic, mounts, unarmed fighting, Combat Style Traits, and bracing. If two fighters tie on Initiative they are played one after the other, and one dropped by the first still gets their turn.</p>');
-  $('#setRank').onchange=e=>{save.rank=+e.target.value;save.run=null;keep();if(document.body.dataset.screen!=='fight'){sheet.close();menu();}};
+  $('#setRank').onchange=e=>{save.rank=+e.target.value;save.reign=0;keep();if(document.body.dataset.screen!=='fight'){sheet.close();menu();}};
   for(const b of sheet.querySelectorAll('[data-k]'))b.onclick=()=>{const v=b.dataset.v;save.set[b.dataset.k]=v==='true'?true:v==='false'?false:v;keep();Sound.set(save.set.sound);stage.st.pace=save.set.pace==='fast'?1.6:1;const y=sheet.scrollTop;options();sheet.scrollTop=y;};
 }
 // a tap anywhere that is not a button hurries a beat along, or goes on
 $('#tell').addEventListener('click',e=>{if(!hurry.hidden&&!e.target.closest('button'))hurry.click();});
 $('#openBook').onclick=book;$('#openLog').onclick=logs;$('#openSet').onclick=options;
-$('#back').onclick=()=>{if(document.body.dataset.screen==='fight'){if(!B||B.S.over){menu();return;}open('<div class="top"><h2>Leave the bout?</h2></div><p>'+(G.run?'It will not count. This bout starts over when you come back.':'It will not count either way.')+'</p>');$('#sheetBody').appendChild(buttons([{id:1,label:'Leave',go:1}],()=>{sheet.close();menu();}));}
+$('#back').onclick=()=>{if(document.body.dataset.screen==='fight'){if(!B||B.S.over){menu();return;}open('<div class="top"><h2>Leave the bout?</h2></div><p>'+'It will not count.'+'</p>');$('#sheetBody').appendChild(buttons([{id:1,label:'Leave',go:1}],()=>{sheet.close();menu();}));}
   else if(G&&G.back)G.back();else menu();};
 document.addEventListener('keydown',e=>{if(sheet.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if((e.key===' '||e.key==='Enter')&&!hurry.hidden&&(document.activeElement===document.body||document.activeElement===deck)){e.preventDefault();hurry.click();}
   const n=+e.key;if(n>0){const b=deck.querySelectorAll('.opt:not([disabled]),.card')[n-1];if(b)b.click();}
   else if(e.key==='Enter'&&hurry.hidden&&document.activeElement.tagName!=='BUTTON'&&document.body.dataset.screen!=='fight')deck.querySelector('.opt.go')?.click();
-  else if(e.key==='f'||e.key==='F')full();else if(e.key==='t'||e.key==='T')book();else if(e.key==='l'||e.key==='L')logs();});
+  else if(e.key==='f'||e.key==='F')full();else if(e.key==='e'||e.key==='E')book();else if(e.key==='l'||e.key==='L')logs();});
 const full=()=>{try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{});}catch(e){}};
 $('#full').onclick=full;
-window.PIT={stage,save,fight,menu,begin,road,get bout(){return B;},get stat(){return stat;}};
+window.PIT={stage,dice,save,fight,menu,enter,road,get bout(){return B;},get stat(){return stat;}};
 menu();
 }
