@@ -13,6 +13,10 @@ it lets you go endless", and "pc only". The November arena is unchanged and stay
 
 - **One mode.** Ten ranks, ten named fighters, one rule each (`experiments/pit/foes.js`). Wounds, Luck and prizes carry over.
   Beat Vael and you are Champion; from then on challengers get worse until one wins. A loss keeps the rank, not the prizes.
+- **Try your character** (owner, 2026-12-25: "make character enter pits with said character to see if you like the combat"). A
+  Forge character is the first button. Choose their style and weapon, spar with somebody about as good for nothing, or climb.
+  Afterwards: how they fight (swings landed, defended, damage, times caught with no actions) with what on the sheet would
+  change it, and a link to edit them. An edited sheet replaces the old one in the middle of a climb; wounds and prizes stay.
 - **New engine** (`experiments/pit/engine.js`, 1 file, no page): a bout is one async function over `js/combat-rules.js`, seeded,
   with every melee Special Effect, Reach, wards, Luck Points (Core p.81), Fatigue, bleeding and tied Initiative.
 - **New stage** (`experiments/pit/stage.js`): a canvas painter for the existing movement (`pits-cine.js`, unchanged).

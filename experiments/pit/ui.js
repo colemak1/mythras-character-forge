@@ -22,13 +22,15 @@ function forged(){
     const p=f.profile,id='forge:'+f.id,o=save.loadout[id]||{},styles=p.styles.filter(s=>s.weapons.some(w=>T.W[w.key]));if(!styles.length)return null;
     const st=styles.find(s=>s.key===o.style)||styles[0],ws=st.weapons.filter(w=>T.W[w.key]),w=ws.find(x=>x.key===o.weapon)||ws[0],sh=st.shields.filter(x=>T.SH[x.key]);
     const s=o.shield==='none'||T.W[w.key].two?null:(sh.find(x=>x.key===o.shield)||sh[0]||{}).key||null;
-    return {id,name:p.name.slice(0,24),line:'Your character. '+st.name+' '+st.percent+'%.',mine:true,choices:{styles,ws,sh,st,w,s},skill:st.percent,evade:p.skills.Evade,brawn:p.skills.Brawn,endurance:p.skills.Endurance,willpower:p.skills.Willpower,
+    return {id,cid:f.id,name:p.name.slice(0,24),line:'Your character. '+st.name+' '+st.percent+'%.',mine:true,choices:{styles,ws,sh,st,w,s},skill:st.percent,evade:p.skills.Evade,brawn:p.skills.Brawn,endurance:p.skills.Endurance,willpower:p.skills.Willpower,
       athletics:p.skills.Athletics,acrobatics:p.skills.Acrobatics||0,str:p.chars.STR,con:p.chars.CON,siz:p.chars.SIZ,dex:p.chars.DEX,int:p.chars.INT,apMax:p.apMax,init:p.init,initPenalty:p.armourInitPenalty,hp:p.hp,armour:p.armour,
       weapon:w.key,shield:s,side:(ws.find(x=>x.key!==w.key&&!T.W[x.key].two)||{}).key||null,luck:Math.max(1,Math.ceil((p.chars.POW||12)/6))};
   }).filter(Boolean);
 }
+const broken=()=>(roster?roster.fighters:[]).filter(f=>!forged().some(g=>g.id==='forge:'+f.id)).map(f=>({name:f.name,why:f.error||'No Combat Style with a weapon the Pits can use yet.'}));
 const everyone=()=>[...forged(),...P.HOUSE];
-const me=()=>everyone().find(f=>f.id===save.who)||P.HOUSE[0];
+const me=()=>everyone().find(f=>f.id===save.who)||everyone()[0];
+const editLink=f=>'../index.html'+(/[?&]forge/.test(location.search)?'?pits=new':'')+'#/character/'+encodeURIComponent(f.cid);
 const full_=f=>f.name+(/^(the|and|of) /.test(f.title)?' ':', ')+f.title;
 const kit=s=>T.W[s.weapon].name+(s.shield?' and '+T.SH[s.shield].name.toLowerCase():'');
 
@@ -48,8 +50,10 @@ function menu(){
   leave();G=null;screen('menu');const r=save.run,champ=save.rank>=10;
   deck.innerHTML='<div class="modes"></div>';const m=deck.firstChild;
   const add=(label,sub,go,fn)=>{const b=document.createElement('button');b.type='button';b.className='opt'+(go?' go':'');b.innerHTML='<b>'+label+'</b><small>'+sub+'</small>';b.onclick=()=>{Sound.play('pick');fn();};m.appendChild(b);};
-  if(r)add('Carry on',esc(r.h.name)+', '+P.RANKS[r.rank]+'. '+(r.reign?plural(r.reign,'challenger')+' beaten, ':'')+r.coin+' coin.',true,()=>road(r));
-  else add(champ?'Defend the crown':save.rank?'Back into the pit':'Step into the pit',champ?'You are the Champion. They keep coming until someone takes it off you.'+(save.best?' Best reign: '+save.best.reign+'.':''):save.rank?'You are ranked '+P.RANKS[save.rank]+', '+save.rank+' of 10. '+P.LADDER[save.rank].name+' is next.':'Ten ranks, ten fighters, and each one teaches you something. Then it never stops.',true,()=>begin(save.rank));
+  const mine=forged(),hero=mine.find(f=>f.id===save.who)||mine.find(f=>roster&&f.cid===roster.pick)||mine[0],fresher=r&&refresh(r);
+  if(r)add('Carry on',(fresher?'Your changes to the sheet are in. ':'')+esc(r.h.name)+', '+P.RANKS[r.rank]+'. '+(r.reign?plural(r.reign,'challenger')+' beaten, ':'')+r.coin+' coin.',true,()=>road(r));
+  if(hero&&(!r||r.h.id!==hero.id))add('Try out '+esc(hero.name),'Your character, '+esc(kit(hero).toLowerCase())+'. See how they fight before the campaign does.',!r,()=>loadout(hero.id,f=>enter(f,save.rank),'The Pits',menu));
+  if(!r)add(hero?'Pick another fighter':champ?'Defend the crown':save.rank?'Back into the pit':'Step into the pit',champ?'You are the Champion. They keep coming until someone takes it off you.'+(save.best?' Best reign: '+save.best.reign+'.':''):save.rank?'You are ranked '+P.RANKS[save.rank]+', '+save.rank+' of 10. '+P.LADDER[save.rank].name+' is next.':'Ten ranks, ten fighters, and each one teaches you something. Then it never stops.',!hero,()=>begin(save.rank));
   const q=document.createElement('div');q.className='links';m.appendChild(q);const link=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='quiet';b.textContent=t;b.onclick=fn;q.appendChild(b);};
   link('Two players, one screen',()=>choose('Who is on the left?',a=>choose('And on the right?',b=>versus(a,b),'Two players'),'Two players'));
   if(save.rank||r)link('Start again from the bottom',e=>{const b=e.currentTarget;if(b.dataset.sure){save.run=null;save.rank=0;keep();menu();}else{b.dataset.sure=1;b.textContent='Lose your rank? Click again';}});
@@ -68,7 +72,7 @@ async function attract(){
 // choose a fighter
 function choose(title,done,where,back){
   leave();screen('list',where);G={back:back||menu};
-  deck.innerHTML='<div class="wrap"><h2>'+title+'</h2><div class="grid"></div>'+(forged().length?'':'<p style="margin-top:14px">Your own characters show up here when you open the Pits from the Forge.</p>')+'</div>';
+  deck.innerHTML='<div class="wrap"><h2>'+title+'</h2><div class="grid"></div>'+(forged().length?'':'<p style="margin-top:14px">Your own characters show up here when you open the Pits from the Forge.</p>')+broken().map(f=>'<p style="margin-top:10px"><b>'+esc(f.name)+'</b> can’t fight yet: '+esc(f.why)+'</p>').join('')+'</div>';
   const g=deck.querySelector('.grid');for(const f of everyone()){const b=document.createElement('button');b.type='button';b.className='card'+(f.id===save.who&&!/right|left/.test(title)?' on':'');
     b.innerHTML='<h3>'+esc(f.name)+'</h3><p>'+esc(f.line)+'</p><p>'+esc(cap(kit(f).toLowerCase()))+'. Combat Style '+f.skill+'%, Evade '+f.evade+'%, '+plural(f.apMax||CR.actionPoints(f.int+f.dex),'action')+' a round.</p>';b.onclick=()=>f.mine?loadout(f.id,done,where,()=>choose(title,done,where,back)):done(f);g.appendChild(b);}
 }
@@ -77,7 +81,10 @@ function loadout(id,done,where,back){
   deck.innerHTML='<div class="wrap"><h2>'+esc(f.name)+'</h2>'+sel('style','Combat Style',c.styles.map(s=>[s.key,s.name+' '+s.percent+'%']),c.st.key)+sel('weapon','Weapon',c.ws.map(w=>[w.key,w.name]),c.w.key)
     +(T.W[c.w.key].two?'':sel('shield','Shield',[['none','No shield'],...c.sh.map(w=>[w.key,w.name])],c.s||'none'))+'</div>';
   for(const k of ['style','weapon','shield']){const e=$('#lo-'+k);if(e)e.onchange=()=>{save.loadout[id]={...(save.loadout[id]||{}),[k]:e.value};if(k==='style')delete save.loadout[id].weapon;keep();loadout(id,done,where,back);};}
-  deck.firstChild.appendChild(buttons([{id:1,label:'Ready',go:1}],()=>done(everyone().find(x=>x.id===id))));
+  const w=T.W[f.weapon],ap=f.apMax,pit=where==='The Pits',now=()=>everyone().find(x=>x.id===id),b=document.createElement('div');
+  b.innerHTML='<p style="margin-top:14px">'+plural(ap,'action')+' a round, '+w.dmg+' '+CR.damageModifier(f.str+f.siz).label+' damage, Size '+CR.SIZE_NAMES[w.size]+', Reach '+CR.REACH_NAMES[w.reach]+', Evade '+f.evade+'%, Endurance '+f.endurance+'%.</p>';deck.firstChild.appendChild(b);
+  deck.firstChild.appendChild(buttons(pit?[{id:1,label:'Enter the pit',sub:save.run&&save.run.h.id===id?'Carry on with this loadout.':'Climb the ranks. '+(save.rank<10?P.LADDER[save.rank].name+' is next.':'You are the Champion.'),go:1},{id:2,label:'Spar first',sub:'One bout with somebody about as good. Nothing at stake.'},{id:3,label:'Edit '+esc(f.name)+' in the Forge',sub:'Change the sheet, come back, fight again.'}]:[{id:1,label:'Ready',go:1}],
+    n=>n===1?done(now()):n===2?spar(now()):location.assign(editLink(f))));
 }
 function tale(a,b){const row=(x,n,y)=>'<span>'+x+'</span><span>'+n+'</span><span>'+y+'</span>',ap=s=>s.apMax||CR.actionPoints(s.int+s.dex),dm=s=>CR.damageModifier(s.str+s.siz).label,W=s=>T.W[s.weapon];
   return '<div class="tale">'+row(esc(a.name),'','<b>'+esc(b.name)+'</b>')+row(a.skill+'%','Combat Style',b.skill+'%')+row(ap(a),'Actions a round',ap(b))+row(W(a).dmg+' '+dm(a),'Damage',W(b).dmg+' '+dm(b))
@@ -86,10 +93,36 @@ function versus(a,b){fight({kind:'versus',a,b:{...b,name:a.name===b.name?b.name+
 
 /* ---------- the climb: ten ranks, then for ever ---------- */
 // run: {h the fighter as they are now, rank, reign, n, coin, seen, seed}. Saved between bouts, so it can be put down.
-function begin(rank){
-  choose('Who goes in?',f=>{save.who=f.id;
-    const h=JSON.parse(JSON.stringify(f));delete h.choices;h.luckMax=h.luck;h.maxHp=h.hp||CR.hitPointsByLocation(h.con+h.siz);h.nowHp=null;h.disabled=[];
-    save.run={h,rank,reign:0,n:0,coin:0,seen:[],seed:Math.random().toString(36).slice(2)};keep();road(save.run);},'The Pits');
+const base=f=>{const h=JSON.parse(JSON.stringify(f));delete h.choices;h.luckMax=h.luck;h.maxHp=h.hp||CR.hitPointsByLocation(h.con+h.siz);h.nowHp=null;h.disabled=[];return h;};
+function begin(rank){choose('Who goes in?',f=>enter(f,rank),'The Pits');}
+function enter(f,rank){
+  save.who=f.id;if(save.run&&save.run.h.id===f.id){refresh(save.run);keep();return road(save.run);}
+  save.run={h:base(f),sheet:JSON.stringify(base(f)),prizes:[],rank,reign:0,n:0,coin:0,seen:[],seed:Math.random().toString(36).slice(2)};keep();road(save.run);
+}
+// A character edited in the Forge (or given another weapon) in the middle of a climb: the new sheet goes in, with the
+// wounds, Luck and lasting prizes the old one had. True when something changed.
+const LASTING=['drill','feet','iron','helm','mail','greaves','charm'];
+function refresh(run){
+  const f=forged().find(x=>x.id===run.h.id);if(!f)return false;const sheet=JSON.stringify(base(f));if(sheet===run.sheet)return false;
+  const old=run.h,h=base(f);for(const id of run.prizes||[])if(LASTING.includes(id))P.PRIZES.find(p=>p.id===id).apply(h,h.maxHp,run);
+  if(old.nowHp)h.nowHp=Object.fromEntries(E.LOCS.map(l=>[l,Math.max(1,h.maxHp[l]-(old.maxHp[l]-old.nowHp[l]))]));
+  h.luck=Math.min(h.luckMax,old.luck);h.fatigue=old.fatigue||0;run.h=h;run.sheet=sheet;keep();return true;
+}
+// one bout against somebody about as good, for nothing: do you like how this character fights?
+function spar(f){
+  const r=E.rngFrom((Math.random()*2**31)|0),x=P.stranger(5,r),near=n=>Math.round(n-6+r()*10);x.skill=Math.max(25,near(f.skill));x.evade=Math.max(20,near((f.evade+x.evade)/2));x.brawn=near((f.brawn+x.brawn)/2);x.endurance=near((f.endurance+x.endurance)/2);
+  save.who=f.id;keep();Sound.play('gong');fight({kind:'spar',me:f,a:base(f),b:x,foe:x,sky:x.sky,seed:(r()*2**31)|0,where:'Sparring with '+x.name});
+}
+/* how this character fights, counted from the bouts themselves */
+const noTally=()=>({swings:0,landed:0,asked:0,stopped:0,dealt:0,eaten:0,took:0,saved:0,caught:0,fx:{},bouts:0});
+function add(a,b){for(const k in b)if(k==='fx')for(const x in b.fx)a.fx[x]=(a.fx[x]||0)+b.fx[x];else a[k]=(a[k]||0)+b[k];return a;}
+function report(t,h){
+  const w=T.W[h.weapon],ap=h.apMax||CR.actionPoints(h.int+h.dex),top=Object.entries(t.fx).sort((a,b)=>b[1]-a[1]).slice(0,3),rows=[['Swings landed',t.landed+' of '+t.swings],['Defended',t.stopped+' of '+t.asked],['Damage dealt',t.dealt],['Damage taken',t.took],['Caught with no actions',t.caught+'×']],tips=[];
+  if(t.caught>=2)tips.push(ap<=2?'Two actions a round goes fast. INT plus DEX of 25 or more gives a third (Core p.8).':'You kept running out of actions. Attack less, or hold one back.');
+  if(t.eaten>t.dealt&&t.landed>1)tips.push('Parries and armour stopped '+t.eaten+' of the '+(t.eaten+t.dealt)+' damage this did. '+(w.size<3?'A bigger weapon gets through parries, or go for Choose Location.':'Try Choose Location, or Bypass Armour on a critical.'));
+  if(t.swings>3&&t.landed/t.swings<.45)tips.push('It misses a lot at '+h.skill+'%. More points in the Combat Style would be felt straight away.');
+  if(t.took>10&&t.saved<t.took/3)tips.push('Armour stopped only '+t.saved+' of the damage that reached you. There is room for more of it.');
+  return '<div class="report"><h3>How '+esc(h.name)+' fights'+(t.bouts>1?', over '+t.bouts+' bouts':'')+'</h3><dl>'+rows.map(r=>'<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>').join('')+'</dl>'+(top.length?'<p>Went for: '+top.map(([x,n])=>esc(CR.specialEffect(x).name)+(n>1?' ×'+n:'')).join(', ')+'.</p>':'')+tips.slice(0,2).map(x=>'<p class="tip">'+esc(x)+'</p>').join('')+'</div>';
 }
 const foeFor=run=>run.rank<10?P.LADDER[run.rank]:P.stranger(4+run.reign,E.rngFrom(E.hashSeed(run.seed+':'+run.reign)));
 const ladder=rank=>'<ol class="ranks" aria-label="Rank '+rank+' of 10">'+P.RANKS.slice(1).map((n,i)=>'<li class="'+(i<rank?'done':i===rank?'next':'')+'">'+(i===rank||i===rank-1||i===9?'<span>'+n+'</span>':'')+'</li>').join('')+'</ol>';
@@ -100,6 +133,8 @@ function road(run){
     +'<div>'+tale(h,f)+'<p><b>'+(lesson?'Win to become: '+P.RANKS[run.rank+1]+'.':'Purse: '+f.purse+' coin.')+'</b></p><p>Dare: '+f.trick.toLowerCase()+', for 15 coin.</p>'
     +'<p>'+(w?esc(h.name)+' has '+plural(w,'wounded location')+'. ':'')+plural(h.luck,'Luck Point')+', '+run.coin+' coin.</p></div></div>';
   deck.firstChild.lastChild.appendChild(buttons([{id:1,label:'Fight',go:1}],()=>{Sound.play('gong');fight({kind:'climb',run,foe:f,a:{...h},b:f,sky:f.sky,seed:E.hashSeed(run.seed+':dice:'+run.n),where:full_(f)});}));
+  if(h.mine){const l=document.createElement('button');l.type='button';l.className='quiet';l.textContent='Change '+h.name+'’s weapon, or edit the sheet';l.onclick=()=>loadout(h.id,x=>enter(x,save.rank),'The Pits',()=>road(run));deck.firstChild.lastChild.appendChild(l);}
+  if(run.tally){const l=document.createElement('button');l.type='button';l.className='quiet';l.textContent='How '+h.name+' fights';l.onclick=()=>open('<div class="top"><h2>'+esc(h.name)+'</h2></div>'+report(run.tally,h));deck.firstChild.lastChild.appendChild(l);}
   // the two of them, waiting
   stage.st.pace=1;stage.setup(E.createBout({tables:T,a:h,b:f,seed:1,ask:async()=>null}),f.sky);
 }
@@ -115,7 +150,7 @@ let pend=null,log=[],stat=null,quizN=0;
 const paceOf=()=>save.set.pace;
 async function fight(g){
   leave();G=g;const t=token,human2=g.kind==='versus';screen('fight',g.where);log=[];
-  stat={crits:0,hitAtZero:0,defEffects:0,evades:0,used:new Set(),wonRange:false,bled:false,serious:false,luckLeft:0,fresh:[],shown:[],sharp:0,coin:0,rounds:0,luckSpent:0};quizN=1;
+  stat={crits:0,hitAtZero:0,defEffects:0,evades:0,used:new Set(),wonRange:false,bled:false,serious:false,luckLeft:0,fresh:[],shown:[],sharp:0,coin:0,rounds:0,luckSpent:0,t:{...noTally(),fx:{},bouts:1}};quizN=1;
   const alive=()=>{if(t!==token)throw new Error('left');};
   B=E.createBout({tables:T,a:{...g.a,kind:'human'},b:{...g.b,kind:human2?'human':'ai'},seed:g.seed,
     ask:async(id,q)=>{alive();const r=B.F[id].kind==='human'?await askHuman(id,q):await computerThinks(id,q);alive();return r;},
@@ -130,6 +165,13 @@ async function computerThinks(id,q){if(q.k==='react'||q.k==='range')await stage.
 function note(e){
   if(e.t==='roll'&&e.id==='a'&&e.grade===3)stat.crits++;
   if(e.t==='compare'){if(e.won<0&&e.def==='a')stat.defEffects++;}
+  const t=stat.t;
+  if(e.t==='declare'&&e.id==='a')t.swings++;
+  if(e.t==='compare'&&e.def==='a'){t.asked++;if(e.dr&&(e.evaded||e.reaction==='parry'&&e.dr.grade>=2)||e.ar.grade<2)t.stopped++;}
+  if(e.t==='defend'&&e.id==='a'&&e.noAp)t.caught++;
+  if(e.t==='effect'&&e.id==='a'&&e.fx)t.fx[e.fx]=(t.fx[e.fx]||0)+1;
+  if(e.t==='blow'){if(e.atk==='a'){if(!/^(miss|fumble|evaded|threat)$/.test(e.outcome))t.landed++;t.dealt+=e.lost;t.eaten+=e.blocked+e.absorbed;}else{t.took+=e.lost;t.saved+=e.absorbed;}}
+  if(e.t==='withdraw'){if(e.atk==='a')t.dealt+=e.lost;else t.took+=e.lost;}
   if(e.t==='round')stat.rounds=e.n;if(e.t==='luck'&&e.id==='a')stat.luckSpent++;
   if(e.t==='effect'&&e.id==='a'&&e.fx){stat.used.add(e.fx);if(!save.tricks[e.fx])stat.fresh.push(e.fx);save.tricks[e.fx]=(save.tricks[e.fx]||0)+1;keep();
     if(G.run&&!G.run.seen.includes(e.fx)&&!stat.shown.includes(e.fx)){stat.shown.push(e.fx);stat.coin+=5;stage.cheer(.7);}}
@@ -347,10 +389,14 @@ function result(over){
   const fresh=stat.fresh.length?'<p>New in your trick book: <b>'+stat.fresh.map(x=>esc(CR.specialEffect(x).name)).join(', ')+'</b>.</p>':'',sharp=stat.sharp?'<p>You called '+stat.sharp+' right.</p>':'';
   document.body.dataset.ended=1;const box=(h,body)=>{deck.innerHTML='<div class="end"><h2>'+h+'</h2>'+body+'</div>';deck.scrollTop=0;};
   if(g.kind==='versus'){box(over.winner?esc(N(over.winner))+' wins':'Nobody wins','<p>'+esc(over.reason)+'</p>');deck.appendChild(buttons([{id:1,label:'Again',go:1},{id:2,label:'Back to the gate'}],i=>i===1?versus(g.a,g.b):menu()));return;}
+  if(g.kind==='spar'){const again=()=>spar(everyone().find(x=>x.id===g.me.id)||g.me);
+    box(won?'You win':over.winner?'You lose':'Nobody wins','<p>'+esc(over.reason)+'</p>'+report(stat.t,g.a)+fresh);
+    deck.appendChild(buttons([{id:1,label:'Spar again',sub:'Somebody else, about as good.',go:1},{id:2,label:'Enter the pit',sub:'Climb the ranks as '+esc(g.me.name)+'.'},g.me.mine?{id:3,label:'Edit '+esc(g.me.name)+' in the Forge',sub:'Change the sheet, come back, fight again.'}:null,{id:4,label:'Change weapon'}].filter(x=>x&&(x.id!==4||g.me.mine)),i=>i===1?again():i===2?enter(everyone().find(x=>x.id===g.me.id)||g.me,save.rank):i===3?location.assign(editLink(g.me)):loadout(g.me.id,f=>enter(f,save.rank),'The Pits',menu)));return;}
   const run=g.run,f=B.F.a,dared=won&&g.foe.watch(stat);
-  if(!won){const x=fallen(run);box(over.winner?'You fall':'Nobody wins','<p>'+esc(over.reason)+'</p><p>'+esc(autopsy())+'</p><p><b>'+esc(x.line)+'</b></p>'+fresh+sharp);
-    deck.appendChild(buttons([{id:1,label:run.rank>=10?'Take it back':'Go again',sub:run.rank>=10?'A fresh fighter, and a new reign.':g.foe.name+' is still there. You go in healed.',go:1},{id:2,label:'Copy this result'},{id:3,label:'Back to the gate'}],async i=>{
-      if(i===1)return begin(run.rank);if(i===3)return menu();const p=document.createElement('p');p.setAttribute('role','status');try{await navigator.clipboard.writeText(x.text);p.textContent='Copied.';}catch(e){p.textContent=x.text;}deck.appendChild(p);}));return;}
+  run.tally=add(run.tally||noTally(),stat.t);
+  if(!won){const x=fallen(run);box(over.winner?'You fall':'Nobody wins','<p>'+esc(over.reason)+'</p><p>'+esc(autopsy())+'</p><p><b>'+esc(x.line)+'</b></p>'+report(run.tally,run.h)+fresh+sharp);
+    deck.appendChild(buttons([{id:1,label:run.rank>=10?'Take it back':'Go again',sub:run.rank>=10?'A fresh fighter, and a new reign.':g.foe.name+' is still there. You go in healed.',go:1},run.h.mine?{id:4,label:'Edit '+esc(run.h.name)+' in the Forge',sub:'Change the sheet, come back, fight again.'}:{id:2,label:'Copy this result'},{id:3,label:'Back to the gate'}],async i=>{
+      if(i===1)return begin(run.rank);if(i===3)return menu();if(i===4)return location.assign(editLink(run.h));const p=document.createElement('p');p.setAttribute('role','status');try{await navigator.clipboard.writeText(x.text);p.textContent='Copied.';}catch(e){p.textContent=x.text;}deck.appendChild(p);}));return;}
   const up=run.rank<10,crown=run.rank===9;run.coin+=stat.coin+g.foe.purse+(dared?15:0);run.seen.push(...stat.shown);run.n++;if(up)run.rank++;else run.reign++;save.rank=Math.max(save.rank,run.rank);
   const h=run.h;h.luck=Math.min(h.luckMax,f.luck+1);h.fatigue=Math.min(f.fatigue,3);h.armour={...f.armour};h.disabled=[];h.nowHp=Object.fromEntries(E.LOCS.map(l=>[l,Math.max(1,f.hp[l])]));
   if(crown){h.nowHp=null;h.fatigue=0;h.luck=h.luckMax;}
@@ -362,7 +408,7 @@ function result(over){
   box(crown?'Champion':up?P.RANKS[run.rank]:'Still Champion',(up?ladder(run.rank):'<p class="reign"><b>'+run.reign+'</b> beaten</p>')+'<p>'+esc(over.reason)+'</p>'
     +(crown?'<p><b>The Pits are yours. Now everyone wants them.</b> You are healed for free, once. From here the challengers never stop.</p>':'')
     +'<p>Coin: '+money.join(', ')+'.</p>'+fresh+sharp+'<p><b>Pick a prize.</b> '+(crown?'':'You get a Luck Point back, and dead limbs are patched to 1 Hit Point. ')+'Prizes are the Pits’ own, not Mythras.</p>');
-  deck.appendChild(buttons(pick.map((p,i)=>({id:i,label:esc(p.name)+(p.id==='weapon'?': '+esc(kit(g.foe).toLowerCase()):''),sub:esc(p.text)})),i=>{pick[i].apply(h,h.maxHp,run,g.foe);save.run=run;keep();road(run);}));
+  deck.appendChild(buttons(pick.map((p,i)=>({id:i,label:esc(p.name)+(p.id==='weapon'?': '+esc(kit(g.foe).toLowerCase()):''),sub:esc(p.text)})),i=>{pick[i].apply(h,h.maxHp,run,g.foe);(run.prizes=run.prizes||[]).push(pick[i].id);save.run=run;keep();road(run);}));
 }
 // one honest sentence about why that went wrong
 function autopsy(){
