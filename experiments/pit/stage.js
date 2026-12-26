@@ -74,10 +74,12 @@ function mount(canvas){
   const st={clock:0,rate:1,pace:1,stop:0,go:0,busy:0,epoch:0,manual:false,topPad:0,running:false};
   const cam={x:600,y:0,roll:0,rollTo:0,h:360,punch:0,shake:0,creep:0,hold:1,holdT:0,init:false};
   let parts=[],words=[],queue=[],active=[],drops=[],scarf={},trail={a:[],b:[]},flash=0,inkT=0,rays=[],slow=0,slowRate=1,cheer=0,barT=0,real=0,idleK=0,cracks=[],inkAll=1,inkBy='a';
-  let crowdArt=null;
+  let crowdArt=null,vary=Math.random;
 
   /* ----- set the scene ----- */
-  function setup(b,where){
+  // seed: the same number gives the same choice of moves, so that a fight can be watched again as it was
+  function setup(b,where,seed){
+    vary=seed==null?Math.random:root.PitEngine.rngFrom(seed);C.vary(vary);st.linger=false;
     bout=b;sky=SKY[where]||SKY.dusk;st.epoch++;st.clock=0;st.stop=0;st.busy=0;slow=0;st.rate=1;
     parts=[];words=[];queue=[];active=[];drops=[];scarf={};trail={a:[],b:[]};cheer=0;barT=0;inkT=0;flash=0;cracks=[];idleK=0;cam.y=cam.roll=cam.rollTo=0;cam.init=false;cam.hold=1;cam.holdT=0;
     M={a:null,b:null};
@@ -133,7 +135,7 @@ function mount(canvas){
   function impact(w,kind,power,dir,by){
     if(kind==='clash'){Sound.play('clash');sparks(w,Math.round(18+power*18));star(w,70+power*46);ring(w,90);punch(1.6+power*2.4);shake(.9+power*.9);cam.rollTo=dir*(reduced()?0:.03);return;}
     if(kind==='tear'){Sound.play('hit');ring(w);punch(2);shake(1);blood(w,16,dir);return;}
-    const fin=kind==='finish';Sound.play(fin?'kill':'hit');
+    st.linger=false;const fin=kind==='finish';Sound.play(fin?'kill':'hit');
     if(!reduced()){inkT=inkAll=fin?210:85+Math.min(75,power*9);inkBy=by||'a';rays=[];const n=fin?30:18;for(let i=0;i<n;i++)rays.push([w[0],w[1],i/n*6.283+rnd(-.1,.1),rnd(70,150),rnd(520,1300),rnd(.006,.024)]);}
     slash(w,dir,fin?330:170+power*12);star(w,fin?150:74+power*7);blood(w,Math.round(10+power*3.4),dir);sparks(w,10,dir);ring(w,fin?190:90);
     punch(fin?10:2+power*.8);shake(fin?3:1.2+power/4);cam.rollTo=dir*(reduced()?0:fin?.085:.03+power*.004);cheer=Math.max(cheer,fin?1:.5);
@@ -167,8 +169,8 @@ function mount(canvas){
   /* ----- the engine's events ----- */
   const drain=()=>{const l=C.takeFx(M.a);if(l.length){queue.push(...l);queue.sort((p,q)=>p.t-q.t);}};
   async function event(e){
-    if(e.t==='declare'){await until(st.busy);Sound.play('swing');const end=C.intent(M[e.id],st.clock,e.tool==='shield'?'shield-strike':'attack',Math.random());cam.creep=0;await until(end);}
-    else if(e.t==='defend'&&e.how!=='none'&&M[e.id].keys){const end=C.intent(M[e.id],st.clock,e.how,Math.random());await until(end);}
+    if(e.t==='declare'){await until(st.busy);Sound.play('swing');const end=C.intent(M[e.id],st.clock,e.tool==='shield'?'shield-strike':'attack',vary());cam.creep=0;await until(end);}
+    else if(e.t==='defend'&&e.how!=='none'&&M[e.id].keys){const end=C.intent(M[e.id],st.clock,e.how,vary());await until(end);}
     else if(e.t==='blow')await blow(e);
     else if(e.t==='trip')await doTrip(e.by,e.on,e.fell,false);
     else if(e.t==='withdraw')await pull(e);
@@ -280,6 +282,7 @@ function mount(canvas){
     // up in the air, the camera goes too
     const lift=Math.max(0,hi-250)*.55;cam.y+=(lift-cam.y)*(1-Math.exp(-dt/110));
     let h=Math.max((sep+Math.min(270,150+W/dpr*.15))/asp,(hi+30-cam.y)/(1-.17-Math.min(.5,pad)),250);
+    if(st.linger)h=Math.max(h*.82,(hi+30-cam.y)/(1-.17-Math.min(.5,pad)));                                // the last blow of a replay
     if(cam.holdT>0){cam.holdT-=dt;h=Math.max(h*cam.hold,(sep+190)/asp,(Math.max(a.Hd[1],b.Hd[1],na.Hd[1],nb.Hd[1])+40-cam.y)/(1-.17-Math.min(.5,pad)));}
     cam.creep=st.clock>=st.go?Math.min(1,cam.creep+dt/2600):0;h*=1-.07*cam.creep;
     const tx=(a.P[0]+b.P[0]+na.P[0]+nb.P[0])/4;if(!cam.init){cam.x=tx;cam.h=h*1.25;cam.init=true;}
@@ -471,7 +474,7 @@ function mount(canvas){
   function step(dt){
     real+=dt;st.dt=dt;
     if(st.stop>0)st.stop-=dt*st.pace;
-    else{let r=st.pace;if(slow>0){slow-=dt;r*=slowRate+(1-slowRate)*Math.pow(1-clamp(slow/1150,0,1),3);}
+    else{let r=st.pace*(st.linger&&!reduced()?.45:1);if(slow>0){slow-=dt;r*=slowRate+(1-slowRate)*Math.pow(1-clamp(slow/1150,0,1),3);}
       if(st.clock<st.go)st.clock=Math.min(st.go,st.clock+dt*r);else st.clock+=dt*.0;
       // celebrations and settling play on when nobody is waiting for them
       if(M.a&&st.clock>=st.go){const last=Math.max(M.a.keys[M.a.keys.length-1].t,M.b.keys[M.b.keys.length-1].t);if(last>st.clock)st.go=last;}}
