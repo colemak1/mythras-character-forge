@@ -11,7 +11,7 @@ const ctx={console,URL,URLSearchParams,Date,Map,Set,WeakMap,WeakSet,setTimeout:(
  supabase:{createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}}})},
  requestAnimationFrame(){},confirm:()=>true};
 ctx.window=ctx;ctx.scrollTo=()=>{};ctx.addEventListener=()=>{};vm.createContext(ctx);
-for(const name of ['combat-rules','data','engine','cloud','wiki-data','wiki','sitota','render','router','play','app']){
+for(const name of ['combat-rules','data','engine','cloud','wiki-data','wiki','sitota','render','router','play','app','combat-style']){
  let src=fs.readFileSync(path.join(root,'js',name+'.js'),'utf8');
  if(name==='app')src=src.replace(/boot\(\);\s*$/,'');
  vm.runInContext(src,ctx,{filename:name+'.js'});
@@ -58,9 +58,10 @@ test('Combat Style Traits: only the 26 Core traits are offered; saved supplement
  run('APP.toggleStyleTrait("style:cult",'+JSON.stringify(supp)+')');assert.equal(run('styleDef("style:cult").traits.length'),0,'supplement trait not addable');
  run('APP.toggleStyleTrait("style:cult","Daredevil")');assert.deepEqual([...run('styleDef("style:cult").traits')],['Daredevil']);
  run('styleDef("style:cult").traits.push('+JSON.stringify(supp)+')');
- const h=run('combatStyleBuilderHTML({key:"style:cult",name:"Test"})');
- assert.match(h,/Search the 26 Core Combat Style Traits/);assert.match(h,/\(supplement\)/);
- assert.doesNotMatch(h,new RegExp('cstyle-traitbody"><b>'+supp.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'<'),'not in the picker list');
+ // The picker is the Combat Style creator (js/combat-style.js) since 2026-12-26; the step shows a summary.
+ const h=run('csTraitsHTML("style:cult")'),step=run('combatStyleBuilderHTML({key:"style:cult",name:"Test"})');
+ assert.match(h,/Search the 26 Core Combat Style Traits/);assert.match(h,/\(supplement\)/);assert.match(step,/\(supplement\)/);
+ assert(!h.includes('data-f="t:'+supp+'"'),'not in the picker list');assert(h.includes('data-f="t:Daredevil"'));
  run('APP.toggleStyleTrait("style:cult",'+JSON.stringify(supp)+')');assert.deepEqual([...run('styleDef("style:cult").traits')],['Daredevil'],'removal still works');
 });
 test('the search covers Core weapons, armour, gear and ammunition only (owner, 2026-11-07)',()=>{

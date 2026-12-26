@@ -5,6 +5,27 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Combat Style creator
+
+Owner, 2026-12-26: improve the Combat Style creator, PC first ("Phone is last prio always. All my players use pc").
+
+- **A full-width creator** opens from the Culture, Career, Bonus Skills and Quick Skills steps. It replaces the wall of 64
+  weapon buttons, whose damage, Size and Reach only showed on hover.
+- **32 ready-made styles:** one for each of the 24 example styles the cultures list, and eight by how you want to fight.
+  Each fills in weapons and a trait, keeps a name you typed, and can be undone. The sets are the Forge's suggestions,
+  not rulebook text, and the window says so.
+- **Weapons in a table** by type, with damage (your Damage Modifier included), Size, reach or range, Special Effects and
+  ENC, and a search by name or effect.
+- **Traits** show their full text, and say when they need something the style lacks (Shield Wall needs a shield).
+- **A live preview** gives the style's percentage, weapons, Special Effects and trait, with advice: unfinished parts, no way
+  to parry, and builds worth asking the GM about (more than six weapons or one trait). Those two numbers are the Forge's
+  guidance, not a Core limit. Nothing is blocked.
+- **Try it in the Pits** opens the arena in a new tab with the unsaved character and this style first.
+- **Fixed on the way:** a Combat Style taken as a hobby could never be given weapons or a trait; it now can.
+- Saved characters are unchanged (`S.styleDefs` as before). Trait wording is unchanged, still from the fan compilation;
+  exact Core wording waits for the pages (Core pp.88-89). Play Mode still applies only Assassination by itself.
+- Tests: `tests/combat-style-creator.cjs`.
+
 ## Site audit before Session Zero: fixes, and the Atlas shelved
 
 Owner, 2026-12-07: checked Gemini's site-wide audit against the code, then "go ahead with the batch; link #/world to Start here".
