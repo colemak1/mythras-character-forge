@@ -5,6 +5,20 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The rebuilt Pits: one attack is one swing (preview behind `?pits=new`)
+
+Owner, 2026-12-26: "I'm not sure I like multiple hits showing when it was only one swing."
+
+- **One swing, one contact.** The made-up exchange of blades and kicks before each blow is gone, in the fight and in the replay.
+  So are the flourishes that read as a second swing. The blow comes down from wherever the weapon was raised, and a half-stopped
+  blow is one motion that shoves through the guard. Only the last blow of a fight goes further.
+- **Reactions follow the wound.** A stagger for a Minor Wound, spun round by a Serious one, off the feet for a Major one.
+- **The replay says what happened:** who attacks, what the other does, both rolls against their skill, the Special Effects, and
+  the result as it lands.
+- `tests/pit-moves.cjs` now fails if any of its 3,360 ordinary exchanges shows more than one swing or contact.
+
+---
+
 ## The rebuilt Pits: watch the fight again (preview behind `?pits=new`)
 
 Owner, 2026-12-26: "Do we have fight replay after?" The result screen has **Watch the fight** (or W): the whole bout as one

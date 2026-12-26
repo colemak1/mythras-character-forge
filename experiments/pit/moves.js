@@ -1,9 +1,9 @@
 // The Pits: the movement (owner, 2026-12-25: "a complete update and overhaul on the stick figure animations to make it
 // like one of those bold stick man fight vids").
 //
-// Pose to pose, as those are drawn: a few extreme shapes, snapped between, thrown bodies, weapons that arrive last. An
-// attack is a phrase: a burst of blades meeting (contacts of kind 'beat': theatre, no result), then the one blow the
-// dice decided. Nothing here decides anything. Everything is a pure function of the clock, so a pause can hold it.
+// Pose to pose, as those are drawn: a few extreme shapes, snapped between, thrown bodies, weapons that arrive last. One
+// attack is one swing and one contact, however wild the swing (owner, 2026-12-26: "I'm not sure I like multiple hits
+// showing when it was only one swing"); only the last blow of a fight may go further. Nothing here decides anything. Everything is a pure function of the clock, so a pause can hold it.
 //
 // World: x to the right, y up from the floor. A pose is written facing right around a spot on the floor (base):
 //   hip [x,y], lean / curl / head (degrees forward), a and o: the weapon hand and the other, from the shoulder,
@@ -188,50 +188,13 @@ function intent(m,t,kind){
   m.tense=true;return t+130;
 }
 
-/* ---------- theatre: blades that meet ---------- */
-const MEET={high:{y:128,w:38,g:62,c:'high'},mid:{y:92,w:4,g:78,c:'mid'},low:{y:52,w:-32,g:-50,c:'low'}};
-// X swings, Y is there. Both weapons really are at the meeting point. n: which beat, for the shape of it
-function beat(X,Y,t,dt,h,n,push,out){
-  const f=X.face,q=MEET[h],jy=sample(Y,t),jx=sample(X,t),tc=t+dt;
-  const px=(jx.hx+jy.hx)/2+f*push,T=[px,q.y];
-  const how=n%4===1&&!X.prof.two?'spin':n%4===3?'hop':'cut';
-  if(how==='spin'){key(X,t+dt*.45,{hip:[0,62],lean:6,curl:6,a:[34,6],w:20,o:[-30,8],ff:[18,0],bf:[-18,8]},{face:-f,e:'in',at:X.base+f*14,air:true});X.face=-f;}
-  else key(X,t+dt*.42,{...coil(X,q.c),hip:[-8,how==='hop'?72:58]},{e:'out',arc:how==='hop'?26:0,at:X.base+f*8});
-  X.face=f;const thr=X.prof.fam==='thrust',a=aimed(X,{hip:[18,56],lean:26,curl:10,head:-24,a:[46,0],o:X.shield?[16,-10]:[-36,-4],ff:[52,0],bf:[-44,0],rot:0,ae:-1},T,thr?clamp(q.w,-20,20):q.w,thr?null:'mid');
-  key(X,tc,a.P,{at:a.at,e:'in3',face:f,slide:true});fx(X,{t:tc-dt*.4,kind:'swing',id:X.id});
-  const b=Y.shield&&n%2===0?null:aimed(Y,{hip:[-8,h==='low'?50:62],lean:h==='low'?22:4,curl:10,head:-14,a:[34,0],o:Y.shield?[24,-8]:[-10,-24],ff:[40,0],bf:[-44,0],rot:0,ae:-1},T,q.g,'mid');
-  if(b)key(Y,tc,b.P,{at:b.at,e:'in',slide:true});
-  else{const P={hip:[-8,60],lean:8,curl:8,head:-14,a:[-10,-28],w:120,o:[44,h==='high'?20:h==='low'?-26:-2],ff:[38,0],bf:[-44,0],rot:0},s=66;key(Y,tc,P,{at:px-Y.face*s,e:'in',slide:true});}
-  dust(Y,tc,Y.base-Y.face*44,3,f);out.push({t:tc,at:T,kind:'beat',by:X.id});
-  // a shiver of the steel, and each springs off it
-  key(X,tc+38,{hip:[8,60],lean:14,w:a.P.w+26},{e:'out',plant:'both'});key(Y,tc+38,{hip:[-16,60],lean:-4},{e:'out',plant:'both'});
-  return tc+38;
-}
-// a boot in the guard: makes room, and looks rude
-function kick(X,Y,t,out){
-  const f=X.face,T=partAt(Y,t+110,'abdomen'),at_=T[0]-f*84;
-  key(X,t+70,{hip:[0,74],lean:-12,curl:-6,head:10,a:[-16,-26],w:150,o:[20,10],ff:[26,60],bf:[-8,0],rot:0},{at:at_-f*10,e:'out'});
-  key(X,t+135,{hip:[4,76],lean:-34,curl:-8,head:26,a:[-30,-20],w:160,o:[-10,26],ff:[78,T[1]-2],bf:[-6,0]},{at:at_,e:'in3',plant:'b'});
-  hold(Y,t+130);key(Y,t+135+120,{hip:[-34,62],lean:34,curl:24,head:-10,a:[40,8],o:[42,-4],ff:[20,0],bf:[-56,0]},{at:Y.base+f*64,e:'out5',slide:true});
-  out.push({t:t+135,at:T,kind:'beat',by:X.id,boot:true});fx(Y,{t:t+140,kind:'skid',id:Y.id,t1:t+260});
-  key(X,t+215,{hip:[8,60],lean:20,ff:[44,0],bf:[-34,0]},{e:'out'});return t+230;
-}
-// the burst before the blow: how many, and which way they go
-function burst(A,D,t,n,out){
-  const hs=pick(A,[['high','low','mid','high'],['mid','high','low','mid'],['low','high','high','low']]);let push=6;
-  for(let i=0;i<n;i++){
-    if(i===n-1&&n>1&&luck(A,.35)){t=kick(A,D,t,out);break;}
-    const back=i%3===2;t=back?beat(D,A,t,138,hs[i%4],i,-6,out):beat(A,D,t,i?132:120,hs[i%4],i,push,out);push+=8;
-  }
-  return t;
-}
-
 /* ---------- the blow ---------- */
 const heightOf=l=>l==='head'?'high':/leg/.test(l)?'low':'mid';
 // the shapes a deciding blow can have: wind (before), body and w (at the contact), then the follow-through
 const STRIKE={
   over:{wind:120,go:78,c:'high',body:{hip:[26,54],lean:38,curl:14,head:-34,a:[42,0],o:[-40,-10],ff:[58,0],bf:[-50,0]},w:-14,after:{a:[26,-46],w:-84,lean:50,hip:[30,48]}},
   rise:{wind:120,go:78,c:'low',body:{hip:[20,72],lean:-2,curl:-8,head:2,a:[44,10],o:[-30,-26],ff:[46,0],bf:[-46,0]},w:26,after:{a:[4,52],ae:1,w:128,lean:-16,hip:[18,80]}},
+  side:{wind:120,go:80,c:'mid',body:{hip:[22,56],lean:20,curl:12,head:-22,a:[46,4],o:[-42,4],ff:[54,0],bf:[-48,0]},w:2,after:{a:[-6,-14],w:-150,lean:22,hip:[26,54]}},
   spin:{wind:150,go:88,c:'mid',body:{hip:[22,56],lean:16,curl:12,head:-20,a:[46,4],o:[-42,4],ff:[54,0],bf:[-48,0]},w:2,after:{a:[-6,-14],w:-150,lean:22,hip:[26,54]}},
   leap:{wind:190,go:105,c:'high',arc:96,body:{hip:[14,52],lean:44,curl:16,head:-36,a:[42,-4],o:[-36,18],ff:[44,0],bf:[-46,0]},w:-28,after:{a:[28,-48],w:-86,lean:56,hip:[14,34]}},
   flip:{wind:250,go:100,c:'high',arc:104,turns:1,body:{hip:[14,46],lean:44,curl:18,head:-36,a:[42,-6],o:[-40,10],ff:[44,0],bf:[-46,0]},w:-30,after:{a:[28,-46],w:-88,lean:56,hip:[14,34]}},
@@ -254,26 +217,24 @@ function approach(A,D,t,kind,T,o){
     else if(!o.held)key(A,tw,{...coil(A,s.c),...(kind==='slide'?{hip:[-14,40]}:{})},{at:lerp(from,aim.at,.35),e:'out',slide:true});
     key(A,tc,aim.P,{at:aim.at,e:'in',ec:{w:'in3',ua:'in3',fa:'in3'},face:f,slide:true});
   }
-  fx(A,{t:tw,kind:'swing',id:A.id});A.face=f;return {tc,aim,s};
+  fx(A,{t:tw,t1:tc+90,kind:'swing',id:A.id});A.face=f;return {tc,aim,s};
 }
 function blow(M,aid,t,s){
   const A=M[aid],D=M[aid==='a'?'b':'a'],out=s.outcome,loc=s.loc||'chest',H=heightOf(loc),lost=s.lost||0,contacts=[];
-  cut(A,t);cut(D,t);const f=A.face,held=!!A.chamber;A.chamber=null;
+  cut(A,t);cut(D,t);const f=A.face,up=A.chamber,held=!!up;A.chamber=null;
   const hurt=lost>0,stop=/^(parried|full)/.test(out),part=/^partial/.test(out),dodge=/^(evaded|miss|fumble)$/.test(out),bash=s.strike==='shield'&&A.shield;
-  const standing=!A.down&&!D.down,thr=A.prof.fam==='thrust';
+  const thr=A.prof.fam==='thrust';
   if(!A.shield)A.last.oe=-1;
-  // the burst
-  let n=!standing||bash||s.cramped?0:s.defeated?pick(A,[2,3,3]):out==='fumble'?0:pick(A,[0,1,2,2,3]);
-  if(A.prof.flex||D.prof.flex)n=Math.min(n,1);
-  if(n)t=burst(A,D,t+20,n,contacts);
   // the shape of the deciding blow
   const big=s.defeated||lost>=6;let kind;
   if(A.down)kind=thr?'slide':'rise';else if(D.down)kind=thr?'dive':pick(A,['leap','flip','over']);
   else if(thr)kind=H==='low'?'slide':pick(A,big?['dive','lunge','lunge']:['lunge','slide','lunge','dive']);
-  else kind=pick(A,H==='low'?['rise','spin','over']:big?['flip','leap','spin','rise']:['over','rise','spin','leap','flip']);
+  else kind=pick(A,s.defeated?(H==='low'?['rise','spin','over']:['flip','leap','spin','rise']):H==='low'?['rise','side','over']:big?['flip','leap','side','over']:['over','rise','side','side','leap']);
+  // it comes down from wherever it was raised: bringing it round to another side first would look like a second swing
+  if(!s.defeated&&!thr&&!A.down&&!D.down&&up)kind=up==='low'?'rise':up==='mid'?'side':big?pick(A,['leap','flip','over']):pick(A,['over','over','leap']);
   if(A.prof.heavy&&kind==='flip')kind='leap';if(bash)kind='lunge';if(s.cramped)kind='over';
   if(s.impale)kind=D.down?'dive':A.down?'slide':'lunge';
-  const o={quick:n>0||held,held:held&&!n&&STRIKE[kind].c==='mid',haft:!!s.cramped},sd=sample(D,t+400);
+  const o={quick:held,held:held&&!A.down&&kind!=='spin'&&(thr||STRIKE[kind].c===up),haft:!!s.cramped},sd=sample(D,t+400);
   // where it meets
   let T,def=null;const total=STRIKE[kind].wind*(o.quick?.5:1)*(A.prof.heavy?1.22:1)+STRIKE[kind].go*(A.prof.heavy?1.22:1),guess=t+total;
   if(stop||part){
@@ -293,10 +254,8 @@ function blow(M,aid,t,s){
     contacts.push({t:tc,at:bash?shieldPoint(A,tc):D.down?weaponPoint(A,tc):T,kind:'clash'});
     if(!D.down){key(D,tc+130,{hip:[-34,50],lean:26,curl:16,head:-16},{at:from+f*62,e:'out5',slide:true});fx(D,{t:tc+10,kind:'skid',id:D.id,t1:tc+190});key(D,tc+420,ready(D),{e:'io'});}
     if(A.down)key(A,tc+300,ready(A),{e:'io'});
-    else{ // thrown off it: a back handspring, or a stagger with the weapon knocked high
-      if(standing&&!A.prof.heavy&&luck(A,.45)){key(A,tc+90,{hip:[-10,86],lean:-20,curl:-20,a:[10,44],ae:1,w:120,o:[-30,30],ff:[30,60],bf:[-10,70]},{at:A.base-f*40,e:'out',air:true});
-        key(A,tc+330,{...POSE.crouch,rot:0},{at:A.base-f*96,e:'io',arc:46,air:true,turns:-1});fx(A,{t:tc+330,kind:'land',x:A.base,power:.6});key(A,tc+480,ready(A),{e:'io'});end=tc+490;}
-      else{key(A,tc+110,{hip:[-14,66],lean:-22,curl:-10,head:14,a:[-8,40],ae:1,w:140,o:[30,4],ff:[34,0],bf:[-40,0]},{at:A.base-f*26,e:'out5',slide:true});key(A,tc+420,ready(A),{e:'io'});}}
+    else{ // thrown off it, the weapon knocked high
+      {key(A,tc+110,{hip:[-14,66],lean:-22,curl:-10,head:14,a:[-8,40],ae:1,w:140,o:[30,4],ff:[34,0],bf:[-40,0]},{at:A.base-f*26,e:'out5',slide:true});key(A,tc+420,ready(A),{e:'io'});}}
   }
   /* --- it goes by --- */
   else if(dodge){
@@ -310,20 +269,21 @@ function blow(M,aid,t,s){
   /* --- it lands --- */
   else{
     let th=tc;
-    if(part){contacts.push({t:tc,at:bash?shieldPoint(A,tc):weaponPoint(A,tc),kind:'clash'});th=tc+90;const T2=partAt(D,tc,loc),b=bash?{P:{...aim.P,hip:[aim.P.hip[0]+14,aim.P.hip[1]]},at:A.base+f*10}:aimed(A,{...aim.P,hip:[aim.P.hip[0]+8,aim.P.hip[1]]},T2,STRIKE[kind].w,o.haft?'haft':null);
+    // half stopped: the same swing shoves through the guard and on to its mark. One contact, at the end of it
+    if(part){fx(D,{t:tc,kind:'scrape',at:bash?shieldPoint(A,tc):weaponPoint(A,tc)});th=tc+90;const T2=partAt(D,tc,loc),b=bash?{P:{...aim.P,hip:[aim.P.hip[0]+14,aim.P.hip[1]]},at:A.base+f*10}:aimed(A,{...aim.P,hip:[aim.P.hip[0]+8,aim.P.hip[1]]},T2,STRIKE[kind].w,o.haft?'haft':null);
       key(A,th,b.P,{at:b.at,e:'in',slide:true});hold(D,th);}
-    contacts.push({t:th,at:bash?shieldPoint(A,th):weaponPoint(A,th,o.haft),kind:'hit'});
+    contacts.push({t:th,at:bash?shieldPoint(A,th):weaponPoint(A,th,o.haft),kind:'hit',through:part});
     if(s.defeated)return {tc,contacts,end:finish(A,D,th,{f,loc,H,lost,kind,st,aim,fx:s.fx||[],impale:s.impale,bash}),move:kind};
     if(s.impale){                                      // the point stays in: the wielder leans on it, or lets go of it
       key(A,th+60,{hip:[aim.P.hip[0]+6,aim.P.hip[1]-4]},{e:'out',plant:'both'});key(D,th+110,{hip:[-20,54],lean:30,curl:34,head:20,a:[20,-20],o:[34,-10],ff:[30,0],bf:[-48,0]},{at:from+f*22,e:'out5',slide:true});
       D.hurt=true;if(!s.held){key(A,th+360,ready(A),{at:A.base-f*70,e:'out',arc:16});key(D,th+420,ready(D),{e:'io'});}else hold(A,th+380);end=th+430;
     }else{
-      follow(A,th,st,aim);end=struck(D,th,{f,lost,H,loc,fall:s.fall,from});
-      if(!A.down&&hurt&&luck(A,.6))flourish(A,th+230,end);else key(A,Math.max(th+380,end-40),ready(A),{e:'io'});
+      follow(A,th,st,aim);end=struck(D,th,{f,lost,H,loc,fall:s.fall,from,sev:s.sev});
+      key(A,Math.max(th+380,end-40),ready(A),{e:'io'});
       end=Math.max(end,A.keys[A.keys.length-1].t);
     }
   }
-  return {tc,contacts,end,move:kind,beats:n};
+  return {tc,contacts,end,move:kind};
 }
 const weaponPoint=(m,t,haft)=>{const j=joints(m,t),L=haft?Math.min(34,m.prof.to*.4):m.prof.tip,k=Math.min(1,L/j.blen);return [j.Hn[0]+(j.tip[0]-j.Hn[0])*k,j.Hn[1]+(j.tip[1]-j.Hn[1])*k];};
 const shieldPoint=(m,t)=>{const j=joints(m,t);return [j.oHn[0]+m.face*16,j.oHn[1]];};
@@ -335,9 +295,6 @@ function shieldBash(A,D,t,T){
 }
 function follow(A,t,st,aim,brief){if(A.down){key(A,t+90,{a:st.after.a,ae:st.after.ae||-1,w:st.after.w},{e:'out',plant:'both'});return;}
   key(A,t+95,{...aim.P,...st.after},{e:'out5',plant:'both'});if(!brief)key(A,t+230,{hip:[st.after.hip[0]+4,st.after.hip[1]-2]},{e:'out',plant:'both'});}
-// a spin of the weapon that says so
-function flourish(A,t,end){const e=Math.max(t+330,end-20);key(A,t+150,{...ready(A),hip:[0,76],lean:-6,a:[26,18],w:90},{e:'out'});key(A,e-60,{a:[30,2],w:70},{e:'io',plant:'both',wturn:A.prof.len>140?1:2});key(A,e,ready(A),{e:'out',plant:'both'});}
-
 /* ---------- being hit ---------- */
 function struck(D,t,o){
   const {f,lost,H,fall}=o,x=D.base;D.hurt=lost>0||D.hurt;
@@ -349,12 +306,14 @@ function struck(D,t,o){
     key(D,t+330,{...POSE.prop,hip:[-6,12]},{at:x+f*(60+lost*8),e:'in',arc:44+lost*4,air:true,turns:-1});fx(D,{t:t+330,kind:'land',x:x+f*(60+lost*8),power:1.2});
     key(D,t+440,{hip:[-6,24]},{at:x+f*(80+lost*8),e:'out',air:true});key(D,t+540,POSE.prop,{at:x+f*(92+lost*8),e:'in',slide:true});D.down='prop';return t+560;
   }
-  if(lost>=6){                                         // blown off the feet, over backwards, and somehow standing
+  // how badly they take it follows the wound, not the number: 1 Minor, 2 Serious, 3 Major
+  const sev=o.sev||(lost>=6?3:lost>=3?2:1);
+  if(sev>=3){                                         // blown off the feet, over backwards, and somehow standing
     key(D,t+70,{hip:[-20,88],lean:-20,curl:-34,head:-30,a:[40,20],w:60,o:[44,16],ff:[44,60],bf:[20,40]},{at:x+f*40,e:'out',air:true});
     key(D,t+350,{...POSE.crouch,hip:[-6,36],o:[-16,-52],rot:0},{at:x+f*(120+lost*6),e:'lin',arc:60,air:true,turns:-1});fx(D,{t:t+10,kind:'ghost',id:D.id,t1:t+350});
     fx(D,{t:t+350,kind:'land',x:x+f*(120+lost*6),power:1.1});key(D,t+520,{hip:[-6,34]},{at:x+f*(168+lost*6),e:'skid',slide:true});fx(D,{t:t+350,kind:'skid',id:D.id,t1:t+520});key(D,t+760,ready(D),{e:'io'});return t+780;
   }
-  if(lost>=3){                                         // spun right round
+  if(sev===2){                                         // spun right round
     key(D,t+60,{hip:[-14,64],...snap,a:[30,24],w:40,o:[20,30]},{at:x+f*26,e:'out5',slide:true});
     key(D,t+190,{hip:[0,58],lean:26,curl:26,head:20,a:[-20,-40],w:-120,o:[36,-20],ff:[24,0],bf:[-24,4]},{face:f,at:x+f*62,e:'lin',air:true});D.face=-f;
     key(D,t+330,{hip:[-18,46],lean:30,curl:26,head:-20,a:[18,-34],w:10,o:[14,-36],ff:[36,0],bf:[-46,0]},{face:-f,at:x+f*96,e:'out',slide:true});fx(D,{t:t+190,kind:'skid',id:D.id,t1:t+330});key(D,t+590,ready(D),{e:'io'});return t+610;
@@ -415,7 +374,7 @@ function finish(A,D,t,o){
   }
   // spike: taken by the legs, turned right over, and pinned before they stop bouncing
   follow(A,t,st,aim,true);key(D,t+60,{hip:[-6,80],lean:30,curl:20,head:20,a:[30,40],ae:1,o:[30,40],oe:1,ff:[40,70],bf:[20,60]},{at:x+f*10,e:'out',air:true});key(D,t+360,{...POSE.flat,ae:-1,oe:-1},{at:x+f*50,e:'in',arc:70,air:true,turns:-1});fx(D,{t:t+360,kind:'crater',x:x+f*50,power:1.8});key(D,t+450,{...POSE.flat,hip:[-4,28]},{at:x+f*54,e:'out',air:true});key(D,t+560,POSE.flat,{at:x+f*56,e:'in',air:true});
-  key(A,t+280,POSE.crouch,{at:x-f*50,e:'out',slide:true});key(A,t+470,{hip:[0,150],lean:10,curl:20,head:10,a:[10,46],ae:1,w:-88,o:[16,46],oe:1,ff:[20,110],bf:[-20,120]},{at:x+f*10,e:'out',air:true});key(A,t+590,{hip:[0,46],lean:30,curl:24,head:10,a:[34,-8],ae:-1,w:-86,o:[30,0],oe:-1,ff:[20,0],bf:[-30,0]},{at:x-f*6,e:'in3',air:true});fx(A,{t:t+590,kind:'crater',x:x+f*46,power:1.8});fx(D,{t:t+590,kind:'spurt',id:D.id,loc:'chest',n:18,dir:0});
+  key(A,t+280,POSE.crouch,{at:x-f*50,e:'out',slide:true});key(A,t+470,{hip:[0,150],lean:10,curl:20,head:10,a:[10,46],ae:1,w:-88,o:[16,46],oe:1,ff:[20,110],bf:[-20,120]},{at:x+f*10,e:'out',air:true});key(A,t+590,{hip:[0,46],lean:30,curl:24,head:10,a:[34,-8],ae:-1,w:-86,o:[30,0],oe:-1,ff:[20,0],bf:[-30,0]},{at:x-f*6,e:'in3',air:true});fx(A,{t:t+500,kind:'swing',id:A.id});fx(A,{t:t+590,kind:'crater',x:x+f*46,power:1.8});fx(D,{t:t+590,kind:'spurt',id:D.id,loc:'chest',n:18,dir:0});
   hold(A,t+1000);win(t+1450,x-f*60);return t+1470;
 }
 
@@ -436,15 +395,14 @@ function counterDisarm(M,did,t){
   const j=joints(A,t+120),T=[j.Hn[0],clamp(j.Hn[1],50,120)],at_=T[0]-f*80;hold(A,tc);
   if(D.down)key(D,tc,{a:[40,34],ae:1,w:70},{e:'in3',plant:'both'});
   else{key(D,t+70,{hip:[-4,66],lean:14,a:[34,6],w:60,ff:[10,20],bf:[-14,0],rot:0},{at:at_-f*10,e:'out',wturn:1});key(D,tc,{hip:[2,78],lean:-32,curl:-10,head:24,a:[-20,-20],w:120,o:[-30,20],ff:[78,T[1]],bf:[-8,0]},{at:at_,e:'in3',plant:'b'});}
-  key(A,tc+90,{hip:[-16,70],lean:-26,curl:-16,head:-16,a:[-6,50],ae:1,o:[30,20],ff:[30,0],bf:[-40,0]},{at:A.base+f*24,e:'out5',slide:true});key(A,tc+440,ready(A),{e:'io'});key(D,tc+160,{hip:[4,70],lean:10,ff:[36,0],bf:[-30,0]},{e:'out'});flourish(D,tc+170,tc+480);
+  key(A,tc+90,{hip:[-16,70],lean:-26,curl:-16,head:-16,a:[-6,50],ae:1,o:[30,20],ff:[30,0],bf:[-40,0]},{at:A.base+f*24,e:'out5',slide:true});key(A,tc+440,ready(A),{e:'io'});key(D,tc+160,{hip:[4,70],lean:10,ff:[36,0],bf:[-30,0]},{e:'out'});key(D,tc+440,ready(D),{e:'io'});
   return {tc,contacts:[{t:tc,at:T,kind:'disarm'}],end:tc+500,move:'kick'};
 }
 function press(A,D,t){
-  if(A.over||D.over)return t;cut(A,t);cut(D,t);const f=A.face,out=[];
-  if(!A.down&&!D.down){t=beat(A,D,t,120,'high',0,16,out);t=beat(A,D,t,110,'low',2,24,out);}
+  if(A.over||D.over)return t;cut(A,t);cut(D,t);const f=A.face;
   const e=t+150,T=partAt(D,t,'head'),a=aimed(A,{hip:[26,56],lean:32,curl:8,head:-30,a:[52,6],o:[-40,0],ff:[60,0],bf:[-50,0],rot:0},[T[0]-f*22+(D.down?0:f*40),T[1]-4],4);
   key(A,e,a.P,{at:a.at,e:'back',slide:true});if(!D.down)key(D,e,{hip:[-24,60],lean:-26,curl:-16,head:-14,a:[10,-40],w:-40,o:[-20,-10],ff:[30,0],bf:[-50,0]},{at:D.base+f*40,e:'out5',slide:true});
-  for(const c of out)fx(A,{t:c.t,kind:'spark',at:c.at});return e+160;
+  return e+160;
 }
 function overextend(m,t){if(m.over||m.down)return t;cut(m,t);const f=m.face,x=m.base;key(m,t+130,{hip:[34,42],lean:66,curl:20,head:-20,a:[50,-44],w:-60,o:[-54,24],ff:[66,0],bf:[-40,24]},{at:x+f*30,e:'out5'});key(m,t+330,{hip:[44,38],lean:52,curl:24,a:[40,-54],o:[44,-20],ff:[76,0],bf:[20,0]},{at:x+f*44,e:'io'});dust(m,t+330,x+f*90,6,f);key(m,t+620,ready(m),{at:x+f*20,e:'io'});return t+640;}
 function flinch(m,t){if(m.over)return t;cut(m,t);m.hurt=true;key(m,t+70,m.down?{lean:-60,head:30}:{hip:[-12,58],lean:30,curl:40,head:-20},{e:'out5',plant:'both'});key(m,t+400,ready(m),{e:'io'});return t+410;}
@@ -464,9 +422,8 @@ function recover(m,t,g){
   if(!m.pair.goal||m.pair.goalT!==t){m.pair.goal={a:a.base,b:b.base};m.pair.goalT=t;}const q=m.pair.goal;mid;
   if(st==='inside'||st==='keep')to=q[o.id]-f*g;else if(!st)to=(q.a+q.b)/2-f*g/2;
   const d=to-m.base;m.face=f;if(Math.abs(d)<14){key(m,t+240,ready(m),{face:f,e:'io'});return t+240;}
-  const fwd=d*f>0,far=Math.abs(d)>150;
+  const fwd=d*f>0;
   if(fwd){key(m,t+90,{hip:[14,52],lean:40,curl:10,head:-30,a:[-20,-24],w:160},{face:f,e:'out',plant:'both'});key(m,t+270,{hip:[10,50],lean:32,a:[-10,-26],ff:[50,0],bf:[-50,0]},{face:f,at:to,e:'out',slide:true});fx(m,{t:t+90,kind:'dash',id:m.id,t1:t+270,x0:to-d,x1:to,face:f});fx(m,{t:t+200,kind:'skid',id:m.id,t1:t+280});}
-  else if(far&&!m.prof.heavy&&!m.hurt){key(m,t+90,POSE.crouch,{face:f,e:'out',plant:'both'});key(m,t+360,{...POSE.crouch,rot:0},{face:f,at:to,e:'io',arc:74,air:true,turns:-1});fx(m,{t:t+360,kind:'land',x:to,power:.6});key(m,t+500,ready(m),{e:'back',plant:'both'});return t+510;}
   else{key(m,t+70,{hip:[6,54],lean:20},{face:f,e:'out',plant:'both'});key(m,t+260,{hip:[-8,52],lean:20,ff:[40,0],bf:[-46,0]},{face:f,at:to,e:'out',arc:16,air:true});dust(m,t+260,to,5,-f);}
   key(m,t+440,ready(m),{e:'back',plant:'both'});return t+450;
 }
