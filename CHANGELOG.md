@@ -5,6 +5,21 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The rebuilt Pits: one attack is one swing (preview behind `?pits=new`)
+
+Owner, 2026-12-26: "I'm not sure I like multiple hits showing when it was only one swing."
+
+- **One swing, one contact.** The made-up exchange of blades and kicks before each blow is gone, in the fight and in the replay.
+  So are the flourishes that read as a second swing. The blow comes down from wherever the weapon was raised, and a half-stopped
+  blow is one motion that shoves through the guard. Only the last blow of a fight goes further.
+- **Reactions follow the wound.** A stagger for a Minor Wound, spun round by a Serious one, off the feet for a Major one.
+- **The replay is one continuous fight** (owner: "it should still show as one continuous fluid fight at the end"). Each move runs
+  into the next, with no stop where a choice was made; the browser test fails if both fighters stand still for over a quarter of a
+  second. One line per attack, written as it lands, gives the defence, the result, both rolls and the Special Effects.
+- `tests/pit-moves.cjs` now fails if any of its 3,360 ordinary exchanges shows more than one swing or contact.
+
+---
+
 ## Polish audit: Action Points, the phone builder and the GM's tools
 
 Owner, 2026-12-22: "go through and clean up and fix whatever you see necessary". Every page was walked at 390px and 1280px,
@@ -46,6 +61,8 @@ Owner, 2026-12-26: improve the Combat Style creator, PC first ("Phone is last pr
 - Saved characters are unchanged (`S.styleDefs` as before). The 26 Core traits now match Core p.89 word for
   word (six differed slightly), with rules from other pages kept apart as notes. Play Mode still applies only Assassination by itself.
 - Tests: `tests/combat-style-creator.cjs`, `tests/core-trait-text.cjs`.
+
+---
 
 ## The rebuilt Pits: watch the fight again (preview behind `?pits=new`)
 
