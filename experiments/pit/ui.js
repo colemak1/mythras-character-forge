@@ -111,7 +111,7 @@ function report(t,h){
   if(t.caught>=2)tips.push(ap<=2?'Two actions a round goes fast. INT plus DEX of 25 or more gives a third (Core p.8).':'You kept running out of actions. Attack less, or hold one back.');
   if(t.eaten>t.dealt&&t.landed>1)tips.push('Parries and armour stopped '+t.eaten+' of the '+(t.eaten+t.dealt)+' damage this did. '+(w.size<3?'A bigger weapon gets through parries, or go for Choose Location.':'Try Choose Location, or Bypass Armour on a critical.'));
   if(t.swings>3&&t.landed/t.swings<.45)tips.push('It misses a lot at '+h.skill+'%. More points in the Combat Style would be felt straight away.');
-  if(t.took>10&&t.saved<t.took/3)tips.push('Armour stopped only '+t.saved+' of the damage that reached you. There is room for more of it.');
+  if(t.took>10&&t.saved<t.took/3)tips.push('Armour stopped '+(t.saved?'only '+t.saved:'none')+' of the damage that reached you. There is room for more of it.');
   return '<div class="report"><h3>How '+esc(h.name)+' fights'+(t.bouts>1?', over '+t.bouts+' bouts':'')+'</h3><dl>'+rows.map(r=>'<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>').join('')+'</dl>'+(top.length?'<p>Went for: '+top.map(([x,n])=>esc(CR.specialEffect(x).name)+(n>1?' ×'+n:'')).join(', ')+'.</p>':'')+tips.slice(0,2).map(x=>'<p class="tip">'+esc(x)+'</p>').join('')+'</div>';
 }
 const foeNow=()=>save.rank<10?P.LADDER[save.rank]:P.stranger(4+save.reign,E.rngFrom(E.hashSeed(save.seed+':'+save.reign)));
@@ -131,11 +131,11 @@ function road(me_){
 }
 
 /* ---------- a bout ---------- */
-let pend=null,log=[],stat=null;
+let pend=null,log=[],stat=null,last=null;
 const paceOf=()=>save.set.pace;
 async function fight(g){
   leave();G=g;const t=token,human2=g.kind==='versus';screen('fight',g.where);log=[];
-  stat={...noTally(),fx:{},bouts:1};
+  stat={...noTally(),fx:{},bouts:1};last=null;
   const alive=()=>{if(t!==token)throw new Error('left');};
   B=E.createBout({tables:T,a:{...g.a,kind:'human'},b:{...g.b,kind:human2?'human':'ai'},seed:g.seed,
     ask:async(id,q)=>{alive();const r=B.F[id].kind==='human'?await askHuman(id,q):await computerThinks(id,q);alive();return r;},
@@ -148,7 +148,7 @@ async function fight(g){
 async function computerThinks(id,q){if(q.k==='react'||q.k==='range')await stage.wait(200);return E.computer(B,id,q);}
 // what the report counts
 function note(e){
-  const t=stat;
+  const t=stat;if((e.t==='blow'||e.t==='withdraw')&&e.lost>0)last={by:e.atk,lost:e.lost,loc:e.loc};
   if(e.t==='declare'&&e.id==='a')t.swings++;
   if(e.t==='compare'&&e.def==='a'){t.asked++;if(e.dr&&(e.evaded||e.reaction==='parry'&&e.dr.grade>=2)||e.ar.grade<2)t.stopped++;}
   if(e.t==='defend'&&e.id==='a'&&e.noAp)t.caught++;
@@ -197,7 +197,7 @@ const toss=(list,side)=>{Sound.wake();return dice.toss(list,side,ms=>stage.wait(
 async function spin(d,o){
   const out=d.querySelector('output'),pin=d.querySelector('b');
   await toss(dice.percent(o.roll,o.id),sideOf(o.id));
-  out.innerHTML=(o.roll===100?'00':String(o.roll).padStart(2,'0'))+'<small>'+o.name+'</small>';out.style.color=o.grade===3?'var(--you)':o.grade===0?'var(--accent)':'';pin.style.opacity=1;pin.style.left=o.roll+'%';Sound.play(o.grade>=2?'good':o.grade===0?'bad':'land');
+  out.innerHTML=(o.roll===100?'00':String(o.roll).padStart(2,'0'))+'<small>'+o.name+'</small>';out.style.color=o.grade===3?'var(--you)':'';pin.style.opacity=1;pin.style.left=o.roll+'%';Sound.play(o.grade>=2?'good':o.grade===0?'bad':'land');
 }
 const clear=()=>{rails.innerHTML='';dice.clear();room();};
 const room=()=>{const r=rails.getBoundingClientRect(),c=$('#scene').getBoundingClientRect();stage.st.topPad=r.height&&r.top<c.bottom?Math.min(r.bottom-c.top+10,c.height*.5):0;};
@@ -251,14 +251,14 @@ async function ledger(e){
 }
 /* ---------- the plates ---------- */
 function chips(f){
-  const c=[];if(f.prone)c.push('Prone');if(f.bleeding)c.push('Bleeding');if(f.disarmed||f.guard.hp<=0)c.push('No weapon');if(f.stuck)c.push('Weapon stuck');if(f.pinned)c.push(cap(f.pinned)+' pinned');if(B.caught(f))c.push('Tangled');
+  const c=[];if(f.prone)c.push('Prone');if(f.bleeding)c.push('!Bleeding');if(f.disarmed||f.guard.hp<=0)c.push('No weapon');if(f.stuck)c.push('Weapon stuck');if(f.pinned)c.push(cap(f.pinned)+' pinned');if(B.caught(f))c.push('Tangled');
   if(f.blinded)c.push('Blinded');if(Object.keys(f.stunned).length)c.push('Stunned');if(B.barred(f))c.push('Can’t attack');if(f.fatigue)c.push(T.fatigue[f.fatigue].name);
   const r=B.reach();if(r.active&&!B.S.apart)c.push(B.cramped(f)?'Boxed in':!B.reachesBody(f)?'Held off':'');return c.filter(Boolean);
 }
 function hud(){
   if(!B)return;const now=plates.querySelector('.now')?.dataset.id;
   plates.innerHTML=['a','b'].map(id=>{const f=B.F[id],c=chips(f),pip=(n,m,k)=>Array.from({length:Math.max(n,m)},(_,i)=>'<i class="'+(i<n?'on ':'')+k+'"></i>').join('');
-    return '<button type="button" class="plate '+id+(now===id?' now':'')+'" data-id="'+id+'" aria-label="'+esc(f.name)+', '+plural(f.ap,'action')+' left. Details">'+bodySvg(f)+'<div><strong>'+esc(f.name)+'</strong><div class="pips">'+pip(f.ap,f.apMax,'')+(f.luckMax?'<s></s>'+pip(f.luck,f.luckMax,'l'):'')+'</div><div class="chips">'+(c.length?c.map(x=>'<span>'+esc(x)+'</span>').join(''):'<span class="ok">'+esc(B.W(f).name)+'</span>')+'</div></div></button>';}).join('');
+    return '<button type="button" class="plate '+id+(now===id?' now':'')+'" data-id="'+id+'" aria-label="'+esc(f.name)+', '+plural(f.ap,'action')+' left. Details">'+bodySvg(f)+'<div><strong>'+esc(f.name)+'</strong><div class="pips">'+pip(f.ap,f.apMax,'')+(f.luckMax?'<s></s>'+pip(f.luck,f.luckMax,'l'):'')+'</div><div class="chips">'+(c.length?c.map(x=>x[0]==='!'?'<span class="hurt">'+esc(x.slice(1))+'</span>':'<span>'+esc(x)+'</span>').join(''):'<span class="ok">'+esc(B.W(f).name)+'</span>')+'</div></div></button>';}).join('');
   for(const p of plates.children)p.onclick=()=>details(p.dataset.id);
 }
 function details(id){
@@ -348,14 +348,17 @@ function askBack(q,f,d,done,who){put(who+'And what do they get instead?','It wor
 /* ---------- afterwards ---------- */
 function result(over){
   const g=G,won=over.winner==='a';for(const p of plates.children)p.classList.remove('now');
-  document.body.dataset.ended=1;const box=(h,body)=>{deck.innerHTML='<div class="end"><h2>'+h+'</h2>'+body+'</div>';deck.scrollTop=0;},why='<p>'+esc(over.reason)+'</p>';
-  if(g.kind==='versus'){box(over.winner?esc(N(over.winner))+' wins':'Nobody wins',why);deck.appendChild(buttons([{id:1,label:'Again',go:1},{id:2,label:'Back to the gate'}],i=>i===1?versus(g.a,g.b):menu()));return;}
+  document.body.dataset.ended=won||g.kind==='versus'?'won':'lost';stage.st.topPad=24;
+  // the headline stands beside the two of them; everything to read or press is under it
+  const box=(h,body,kick)=>{$('#outcome').innerHTML=(kick?'<p class="kick">'+kick+'</p>':'')+'<h2>'+h+'</h2><p>'+esc(over.reason)+'</p><p>'+(last&&over.how==='injury'&&last.by===over.winner&&over.reason.includes(last.loc)?'The last blow: '+last.lost+' to the '+last.loc+'. ':'')+'Round '+B.S.round+'.</p>';
+    deck.innerHTML='<div class="end">'+body+'</div>';deck.scrollTop=0;};
+  if(g.kind==='versus'){box(over.winner?esc(N(over.winner))+' wins':'Nobody wins','');deck.appendChild(buttons([{id:1,label:'Again',go:1},{id:2,label:'Back to the gate'}],i=>i===1?versus(g.a,g.b):menu()));return;}
   const me=everyone().find(x=>x.id===g.me.id)||g.me,name=esc(me.name),t=save.tally[me.id]=add(save.tally[me.id]||noTally(),stat),climb=g.kind==='climb',was=save.rank;
   if(climb&&won){if(was<10)save.rank++;else save.best=Math.max(save.best,++save.reign);}
   const over_=climb&&!won&&was>=10,ran=save.reign;if(over_){save.reign=0;reseed();}keep();
   const head=!over.winner?'Nobody wins':!won?'You lose':climb&&was===9?'Champion':'You win';
-  box(head,why+(won?'':'<p>'+esc(autopsy())+'</p>')+(!climb?'':was<10?(won?ladder(save.rank)+(was===9?'<p>That was the last rank. From here the challengers keep coming, each better than the last.</p>':''):'')
-    :won?reigned(save.reign):'<p>You beat '+plural(ran,'challenger')+' in a row. Your best is '+save.best+'.</p>')+report(t,g.a));
+  box(head,(won?'':'<p>'+esc(autopsy())+'</p>')+(!climb?'':was<10?(won?ladder(save.rank)+(was===9?'<p>That was the last rank. From here the challengers keep coming, each better than the last.</p>':''):'')
+    :won?reigned(save.reign):'<p>You beat '+plural(ran,'challenger')+' in a row. Your best is '+save.best+'.</p>')+report(t,g.a),climb&&won&&was<9?P.RANKS[save.rank]+' reached':'');
   const edit=me.mine?[{id:3,label:'Edit '+name+' in the Forge',sub:'Change the sheet, come back, fight again.'},{id:4,label:'Change weapon'}]:[{id:5,label:'Pick another fighter'}];
   deck.appendChild(buttons([climb?{id:1,label:won?'Next fight':'Try again',sub:won?esc(foeNow().name)+'.':over_?'A new line of challengers.':'Same opponent. You go in whole.',go:1}:{id:2,label:'Spar again',sub:'Somebody else, about as good.',go:1},...(climb?[]:[{id:1,label:'Enter the pit',sub:'Climb the ranks as '+name+'.'}]),...edit],
     i=>i===1?enter(me):i===2?spar(me):i===3?location.assign(editLink(me)):i===4?loadout(me.id,enter,'The Pits',menu):choose('Who goes in?',enter,'The Pits')));

@@ -27,12 +27,12 @@ function shape(key,two){
   return K('staff',90);
 }
 // four hours of the day. sky top, sky bottom, sun, far wall, crowd, sand, sand in shadow
-// (the painted light of the site's Home page: washed blue, rose and stone)
+// (the hues of the site's Home painting, blue and rose, at full strength: this is where the site gets loud)
 const SKY={
-  dawn:{top:'#93a4cf',low:'#f2d3d2',sun:'#fdf3ea',wall:'#b3a8ae',crowd:'#8d828c',sand:'#ebe5dc',shade:'#cfc5b9',sx:.24,sy:.5,sr:60},
-  noon:{top:'#a9bddb',low:'#eef0ec',sun:'#ffffff',wall:'#c0b9ac',crowd:'#968f84',sand:'#f0ece3',shade:'#d3ccbf',sx:.72,sy:.2,sr:44},
-  dusk:{top:'#6d7db9',low:'#efbcc0',sun:'#fde6da',wall:'#9a8b9d',crowd:'#6f6279',sand:'#e6ddd5',shade:'#c4b6b0',sx:.5,sy:.5,sr:92},
-  night:{top:'#2a3154',low:'#8a8bb5',sun:'#f3f1fb',wall:'#5d5e7d',crowd:'#40415c',sand:'#bdbbc8',shade:'#9593a6',sx:.78,sy:.22,sr:38}
+  dawn:{top:'#4f7fd0',low:'#ffc3b0',sun:'#fff1d8',wall:'#b8695f',crowd:'#74384a',sand:'#f3d9b6',shade:'#d6ad86',sx:.24,sy:.5,sr:64},
+  noon:{top:'#1f6fc4',low:'#a9def0',sun:'#ffffff',wall:'#cf8a5b',crowd:'#87493a',sand:'#f8e0b0',shade:'#dcb57c',sx:.72,sy:.2,sr:46},
+  dusk:{top:'#3a37a0',low:'#ff8d83',sun:'#ffe0b8',wall:'#7d2f55',crowd:'#451c43',sand:'#f0b98c',shade:'#c98668',sx:.5,sy:.5,sr:96},
+  night:{top:'#131a4e',low:'#6d5fc0',sun:'#f6f2ff',wall:'#3a3280',crowd:'#1e1b4c',sand:'#a99cdc',shade:'#8073b8',sx:.78,sy:.22,sr:40}
 };
 const INK='#17100f',STEEL='#fff6df',WOOD='#6b3a1d',RED='#a30f1d';
 
@@ -273,7 +273,7 @@ function mount(canvas){
   /* ----- painting ----- */
   let ox=0,oy=0,sc=1;
   const X=x=>(x-ox)*sc,Y=y=>oy-y*sc;
-  function size(){const r=canvas.getBoundingClientRect();dpr=Math.min(2,root.devicePixelRatio||1);const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;crowdArt=null;}W=w;H=h;}
+  function size(){const r=canvas.getBoundingClientRect();dpr=Math.min(2,root.devicePixelRatio||1);const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}W=w;H=h;}
   function camera(dt,J){
     const a=J.a,b=J.b,n=st.clock+150,na=C.joints(M.a,n),nb=C.joints(M.b,n),   // where they are about to be: it leads, it does not chase
       sep=Math.max(Math.abs(a.P[0]-b.P[0]),Math.abs(na.P[0]-nb.P[0])),hi=Math.max(na.Hd[1]+14,nb.Hd[1]+14,a.Hd[1]+14,b.Hd[1]+14,a.P[1]+50,b.P[1]+50,a.tip[1]-14,b.tip[1]-14,150),asp=W/H,pad=st.topPad*dpr/H;
