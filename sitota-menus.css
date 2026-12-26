@@ -279,7 +279,7 @@ body .st-page .mmenu-authgrid .mmenu-authpanel{max-width:none;width:auto;margin:
   font:600 10.5px/1 var(--stm-sans);letter-spacing:.12em;text-transform:uppercase;color:var(--stm-muted);white-space:nowrap}
 .st-tag-core{color:var(--stm-teal);border-color:var(--line)}
 .st-tag-opt{color:var(--stm-gold);border-color:var(--line)}
-.st-tag-gm{color:var(--stm-gold-ink);background:var(--stm-gold);border-color:var(--stm-gold)}
+.st-tag-gm{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .st-cm-msg{margin:0 0 20px;padding:12px 14px;border:1px solid var(--stm-line);border-left:2px solid var(--stm-gold);border-radius:3px;
   background:var(--stm-panel);color:var(--stm-ink);font:400 15px/1.45 var(--stm-sans)}
 .st-cm-grid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}

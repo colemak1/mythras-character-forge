@@ -20,6 +20,50 @@ Owner, 2026-12-26: "I'm not sure I like multiple hits showing when it was only o
 
 ---
 
+## Polish audit: Action Points, the phone builder and the GM's tools
+
+Owner, 2026-12-22: "go through and clean up and fix whatever you see necessary". Every page was walked at 390px and 1280px,
+light and dark, against a stand-in server.
+
+- **Play Mode's weapon buttons spend Action Points.** The Combat card said "each attack or parry spends 1 Action Point", but only
+  the phone Companion did it. Attack, Parry and the Combat tab's Evade now spend 1 (Core pp.91-92). With none left the first
+  tap warns and the second acts anyway, as in the Companion. Evade in the skill list stays free.
+- **Combat Styles with no weapons are flagged** under "Review before play": every weapon would count as unfamiliar (Core p.88).
+  A reminder, not a block.
+- **Character creation on a phone.** The step strip works again (each step was a full screen wide, so only the menu button
+  showed) and names the current step. Back, what is left to do and Next share one row. Point tables show the final % without
+  sideways scrolling. The name, player and homeland come first on Concept. Money & Gear no longer runs off the side.
+- **GM Tools, Homebrew and Campaign rules:** buttons no longer look disabled, and waiting fighters are no longer dark text on
+  dark grey (old washes of a colour that became the text colour). Tracker cards fold effects, notes and locations away.
+- **Invisible text fixed:** the "GM" tag in a campaign's member list, and the last letter of "Mythras" on the sheet.
+- **Play Mode on a phone:** the header buttons have names, the character's name has room, and an unfamiliar weapon's two
+  choices can be read. The World Guide fits the screen.
+- Tests: `tests/polish-20261222.cjs`.
+
+## Combat Style creator
+
+Owner, 2026-12-26: improve the Combat Style creator, PC first ("Phone is last prio always. All my players use pc").
+
+- **A full-width creator** opens from the Culture, Career, Bonus Skills and Quick Skills steps. It replaces the wall of 64
+  weapon buttons, whose damage, Size and Reach only showed on hover.
+- **34 ready-made styles:** one for each of the 24 example styles the cultures list, eight by how you want to fight, and the
+  rulebook's own two (Meerish Infantry and Meerish Slinger, Core p.89).
+  Each fills in weapons and a trait, keeps a name you typed, and can be undone. Apart from the
+  rulebook's two, the sets are the Forge's suggestions, and the window says so.
+- **Weapons in a table** by type, with damage (your Damage Modifier included), Size, reach or range, Special Effects and
+  ENC, and a search by name or effect.
+- **Traits** show their full text, and say when they need something the style lacks (Shield Wall needs a shield).
+- **A live preview** gives the style's percentage, weapons, Special Effects and trait, with advice: unfinished parts, no way
+  to parry, and builds worth asking the GM about (more than four weapons or one trait), from the
+  guidance on Core pp.87-89. Nothing is blocked.
+- **Try it in the Pits** opens the arena in a new tab with the unsaved character and this style first.
+- **Fixed on the way:** a Combat Style taken as a hobby could never be given weapons or a trait; it now can.
+- Saved characters are unchanged (`S.styleDefs` as before). The 26 Core traits now match Core p.89 word for
+  word (six differed slightly), with rules from other pages kept apart as notes. Play Mode still applies only Assassination by itself.
+- Tests: `tests/combat-style-creator.cjs`, `tests/core-trait-text.cjs`.
+
+---
+
 ## The rebuilt Pits: watch the fight again (preview behind `?pits=new`)
 
 Owner, 2026-12-26: "Do we have fight replay after?" The result screen has **Watch the fight** (or W): the whole bout as one

@@ -349,7 +349,7 @@ Object.assign(APP,{
     }
     const before=S.rollLog[0];
     if(role==="evade")APP.roll("std:Evade");
-    else APP.rollWithWeapon(name,st.key,st.fam,role==="attack"?"attack":"defence");
+    else APP.rollWithWeapon(name,st.key,st.fam,role==="attack"?"attack":"defence",true);
     if(S.rollLog[0]===before){if(spent)S.play.apUsed=Math.max(0,S.play.apUsed-1);render();return;}
     CC_ROLL=S.rollLog[0];PM_EFFECT_ROLL_REF=CC_ROLL;render();},
   ccCancelPending(){if(!CC_PENDING)return;ccRefundPending();render();},
