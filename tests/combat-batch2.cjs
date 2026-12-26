@@ -25,7 +25,7 @@ test('C5-B2-T04 Blind Fighting ignores poor-light and blindness penalties (Core 
  const t=trait('Blind Fighting');assert.match(t.desc,/ignore any penalties/);assert.doesNotMatch(t.desc,/one difficulty grade/);
 });
 test('C5-B2-T21 the Core trait is named Skirmishing, with the Athletics cap',()=>{
- assert.equal(trait('Skirmisher'),null);const t=trait('Skirmishing');assert.match(t.desc,/Athletics/);assert.equal(t.source,'Mythras');
+ assert.equal(trait('Skirmisher'),null);const t=trait('Skirmishing');assert.match(t.desc+' '+t.note,/Athletics/);assert.equal(t.source,'Mythras');
 });
 test('saved styles with the old Skirmisher name are migrated without losing other traits',()=>{
  run('S=freshState();S.styleDefs={"style:x":{weapons:["Sling"],traits:["Skirmisher","Daredevil"]},"style:y":{weapons:[],traits:["Skirmisher","Skirmishing"]}};normalizeState();');

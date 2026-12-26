@@ -25,6 +25,96 @@ light and dark, against a stand-in server.
   choices can be read. The World Guide fits the screen.
 - Tests: `tests/polish-20261222.cjs`.
 
+## Combat Style creator
+
+Owner, 2026-12-26: improve the Combat Style creator, PC first ("Phone is last prio always. All my players use pc").
+
+- **A full-width creator** opens from the Culture, Career, Bonus Skills and Quick Skills steps. It replaces the wall of 64
+  weapon buttons, whose damage, Size and Reach only showed on hover.
+- **34 ready-made styles:** one for each of the 24 example styles the cultures list, eight by how you want to fight, and the
+  rulebook's own two (Meerish Infantry and Meerish Slinger, Core p.89).
+  Each fills in weapons and a trait, keeps a name you typed, and can be undone. Apart from the
+  rulebook's two, the sets are the Forge's suggestions, and the window says so.
+- **Weapons in a table** by type, with damage (your Damage Modifier included), Size, reach or range, Special Effects and
+  ENC, and a search by name or effect.
+- **Traits** show their full text, and say when they need something the style lacks (Shield Wall needs a shield).
+- **A live preview** gives the style's percentage, weapons, Special Effects and trait, with advice: unfinished parts, no way
+  to parry, and builds worth asking the GM about (more than four weapons or one trait), from the
+  guidance on Core pp.87-89. Nothing is blocked.
+- **Try it in the Pits** opens the arena in a new tab with the unsaved character and this style first.
+- **Fixed on the way:** a Combat Style taken as a hobby could never be given weapons or a trait; it now can.
+- Saved characters are unchanged (`S.styleDefs` as before). The 26 Core traits now match Core p.89 word for
+  word (six differed slightly), with rules from other pages kept apart as notes. Play Mode still applies only Assassination by itself.
+- Tests: `tests/combat-style-creator.cjs`, `tests/core-trait-text.cjs`.
+
+## The rebuilt Pits: watch the fight again (preview behind `?pits=new`)
+
+Owner, 2026-12-26: "Do we have fight replay after?" The result screen has **Watch the fight** (or W): the whole bout as one
+scene, with no dice, plates or stops, a line naming each round and Special Effect, and the last blow slowed with the camera in
+close. Pause (Space), skip to the finish, or go back to the result at any time.
+
+- It is the same bout, not a recording: the engine runs again from the seed and the choices made, and the stage picks the same
+  moves (`watch` in `experiments/pit/ui.js`). It covers the fight just finished; nothing is stored.
+- `tests/visual/pit-page.cjs` replays all 26 of its bouts and checks every event, the Hit Points and the result against the
+  first showing.
+
+---
+
+## The rebuilt Pits: a louder arena and a proper ending (preview behind `?pits=new`)
+
+Owner, 2026-12-26: "I trust you make your fixes", to four things Claude did not like about the restyled screen.
+
+- **More room to fight.** The site header steps out of the way during a bout, and the panel under the arena only comes up when
+  there is something to choose. The header is back on the result screen.
+- **Stronger arena colours.** The menus keep the site's quiet look; the four skies are at full strength.
+- **Crimson means damage during a fight.** Luck Points are gold, the marker on the roll track is ink, a fumble is hatched, and
+  conditions other than Bleeding are outlined.
+- **An ending.** The headline stands beside the one left standing, with the last blow, the round and the new rank; the rank bar
+  fills. A defeat drains the colour out of the arena.
+
+---
+
+## The Pits, rebuilt: one climb, then for ever (preview behind `?pits=new`)
+
+Owner, 2026-12-25: "rework the pits in your own image. Stick figure animations with accurate Mythras combat rules are the only
+things I need you to keep"; then "just want the one endless game mode", "move through the ranks hit the highest level and then
+it lets you go endless", and "pc only". The November arena is unchanged and stays the default until the owner has played this.
+
+- **One mode.** Ten ranks, one rule each (`experiments/pit/foes.js`), then challengers who get better until one wins. Every
+  fight starts from the sheet: healed, all Luck Points, nothing added. All that is kept is the rank and the run of challengers.
+- **Real dice** (`experiments/pit/dice.js`; owner, 2026-12-25: "there's no physical dice roll"). Solid d4 to d20 are thrown on
+  the sand, bounce, knock together and settle, and the result is read out only once they are down: two d10s for every d100, a
+  d20 for the location, the weapon's dice, the Damage Modifier, Initiative. The engine still rolls (so a seed repeats); the
+  throw is simulated first and the face that ends on top carries the number. No libraries.
+- **No cast, no rewards** (owner, 2026-12-25: "not sure I like the rook and stuff like that", "the way we're gamifying it").
+  Fighters are named for what they carry. Names, titles, quotes, coin, purses, prizes, dares, the "Call it" quiz and the count
+  of effects used are gone.
+- **Try your character** (owner, 2026-12-25: "make character enter pits with said character to see if you like the combat"). A
+  Forge character is the first button. Choose their style and weapon, spar with somebody about as good for nothing, or climb.
+  Afterwards: how they fight (swings landed, defended, damage, times caught with no actions) with what on the sheet would
+  change it, and a link to edit them. An edited sheet goes in from the next fight, at the same rank.
+- **New engine** (`experiments/pit/engine.js`, 1 file, no page): a bout is one async function over `js/combat-rules.js`, seeded,
+  with every melee Special Effect, Reach, wards, Luck Points (Core p.81), Fatigue, bleeding and tied Initiative.
+- **New movement** (`experiments/pit/moves.js`; owner, 2026-12-25: "a complete update and overhaul on the stick figure animations
+  to make it like one of those bold stick man fight vids"). The rebuilt Pits no longer use `pits-cine.js` (the old arena still
+  does). An attack is a phrase: a quick burst of blades meeting, kicks and spins, then the one blow the dice decided. Flips,
+  leaps, slides, handsprings, kip-ups, weapon twirls; wounds stagger, spin or throw; six finishes (through and out the other
+  side, up and slammed, into the wall, lifted on the point, turned over and pinned, and one for a fighter already down). The
+  burst is theatre: small sparks, no word, no number, and never drawn as a hit, so there is still one blow to one roll.
+- **New stage** (`experiments/pit/stage.js`): thick ink figures rimmed in the fighter's colour, coloured weapon trails, impact
+  frames, cracked ground and walls, a camera that leads, tilts and follows into the air. Nobody freezes while you choose.
+- **Teaching.** Rolls land on a 1 to 100 track; every choice shows its real chance; a damage strip shows what stopped what; a
+  list of every Special Effect; a line on why a fight was lost.
+- **The site's own look** (owner, 2026-12-26: "the same ui as the rest of the site"). The site header, Fraunces and Public Sans,
+  thin ruled cards, ink and crimson buttons, the feedback button (hidden during a fight), light and dark from
+  `sitota-theme.css`. The front page is laid out like Home. The stage is repainted in Home's washed blues, rose and stone;
+  the only new colour is a blue for the player's own fighter, since crimson already means a wound.
+- **Left out:** Combat Style Traits, bracing, unarmed, field first aid, the old replay and fight reports.
+- Tests: `tests/pit-engine.cjs` (3,000 bouts), `tests/pit-dice.cjs` (2,400 dice: each settles flat and reads what was rolled), `tests/pit-moves.cjs` (3,360 exchanges and 504 finishes: the weapon is where
+  each contact says, bodies possible, one blow per attack, the dice decide who is down), `tests/visual/pit-page.cjs` (26 bouts in a browser, now in the Tests workflow).
+
+---
+
 ## Site audit before Session Zero: fixes, and the Atlas shelved
 
 Owner, 2026-12-07: checked Gemini's site-wide audit against the code, then "go ahead with the batch; link #/world to Start here".

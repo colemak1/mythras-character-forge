@@ -1,0 +1,152 @@
+/* The Pits, rebuilt, in the site's own look (owner, 2026-12-26: "the same ui as the rest of the site"). Colours, type and
+   light/dark come from sitota-theme.css; the only colour added here is --you, the blue of the player's own fighter. */
+:root{--luck:#b98514;--you:#4258a6;--you-soft:#dfe3f1}
+html[data-mode="dark"]{--luck:#e0b04a;--you:#93a5ea;--you-soft:#2a3049}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}html{scrollbar-gutter:auto}
+body{display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+.sitota-header{flex:none}:fullscreen .sitota-header,[data-screen=fight]:not([data-ended]) .sitota-header{display:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:500;line-height:1.12;color:var(--bone)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#app{position:relative;flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+
+/* where you are, and the tools: the same text links as the rest of the site */
+#bar{display:flex;align-items:center;gap:20px;width:min(1360px,calc(100% - 32px));margin:auto;min-height:48px;font-size:14px;color:var(--bone-dim)}
+#bar button{min-height:44px;padding:0;font-weight:500}#bar button:hover{color:var(--accent)}
+#where{flex:1;font:500 18px/1.2 var(--font-display);color:var(--bone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-screen=menu] #back,body:not([data-screen=fight]) #openLog{display:none}[data-screen=menu] #where{visibility:hidden}
+
+#scene{position:relative;overflow:hidden;min-height:0;border-block:1px solid var(--line)}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+html[data-mode="dark"] #stage{filter:brightness(.8) saturate(.92)}
+#title{display:none}#title h1{font-size:clamp(48px,7vw,84px);letter-spacing:-.03em;line-height:.98}#title p{margin-top:14px;font-size:19px;color:var(--bone-dim)}
+#title .kick{margin:0 0 16px;font:600 14px/1.3 var(--font-ui);color:var(--accent)}
+[data-screen=menu] #title{display:block}[data-screen=menu] #plates,[data-screen=list] #plates,[data-screen=list] #scene,[data-screen=road] #plates{display:none}
+[data-screen=list] #app{grid-template-rows:auto minmax(0,1fr)}
+[data-screen=road] #app{grid-template-rows:auto auto minmax(0,1fr)}[data-screen=road] #tell{order:1;height:auto;max-height:70vh}[data-screen=road] #scene{order:2;border-bottom:0}
+#hurry{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 24px 16px 0;font-weight:500;font-size:15px}
+#hurry[hidden]{display:none}#hurry span:not(.sr){background:var(--bone);color:var(--ink-0);padding:9px 16px;border-radius:3px;animation:nudge 1.3s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-4px)}}
+
+/* panels: the site's card with its double rule */
+.rail,.sum,.plate,.card,.tale,.report dl div{position:relative;background:var(--ink-1);border:1px solid var(--line);border-radius:4px;box-shadow:var(--card-shadow)}
+.plate::before,.card::before,.tale::before{content:"";position:absolute;inset:4px;border:1px solid var(--inner);border-radius:2px;pointer-events:none}
+
+/* the roll: a track from 1 to 100, so a roll is a place and not only a number */
+#rails{display:grid;gap:6px;padding:8px 10px 0;width:100%;max-width:760px;margin:0 auto;flex:none}#rails:empty{display:none}
+.rail{padding:8px 14px 11px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 18px;align-items:center}
+.rail p{font-size:14px;font-weight:500;line-height:1.2}.rail p small{font-size:13px;font-weight:400;color:var(--bone-dim)}
+.rail output{font:500 32px/1 var(--font-display);font-variant-numeric:lining-nums tabular-nums;text-align:right;grid-row:1/3;grid-column:2;min-width:96px}
+.rail output small{display:block;font:500 13px/1.2 var(--font-ui);margin-top:3px;color:var(--bone-dim)}
+.track{position:relative;height:12px;display:flex;border:1px solid var(--btn-line);background:var(--ink-0)}
+.track i{display:block;height:100%}.track .c{background:var(--bone)}.track .s{background:color-mix(in srgb,var(--you) 62%,var(--ink-1))}.track .x{background:repeating-linear-gradient(135deg,var(--bone) 0 2px,transparent 2px 4px)}
+.track b{position:absolute;top:-6px;width:4px;height:22px;margin-left:-2px;background:var(--bone);box-shadow:0 0 0 2px var(--ink-1)}
+.track u{position:absolute;top:-4px;width:2px;height:18px;margin-left:-1px;background:var(--bone-dim)}
+.verdict{background:var(--bone);color:var(--ink-0);border-radius:3px;padding:8px 14px;font-weight:500;font-size:16px;text-align:center}.verdict em{font-style:normal;font-weight:700}
+.sum{padding:10px 12px}.sum ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.sum li{display:grid;text-align:center;font:500 26px/1 var(--font-display);font-variant-numeric:lining-nums;padding:7px 12px;border-radius:2px;background:var(--ink-0);border:1px solid var(--line-soft)}
+.sum li small{font:500 13px/1.2 var(--font-ui);margin-top:4px;color:var(--bone-dim)}
+.sum li.thru{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.sum li.none{background:var(--bone);border-color:var(--bone);color:var(--ink-0)}.sum li.thru small,.sum li.none small{color:inherit}
+
+/* the two fighters */
+#plates{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+.plate{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center;text-align:left;padding:10px 16px;align-content:center;border-top:3px solid var(--you)}
+.plate.b{grid-template-columns:minmax(0,1fr) auto;text-align:right;border-top-color:var(--bone-dim)}.plate.b svg{order:2}
+.plate.now{border-color:var(--bone)}.plate:hover{border-color:var(--bone-dim)}
+.plate svg{height:62px;width:auto}
+.plate strong{display:block;font:500 21px/1.15 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pips{display:flex;gap:5px;margin:7px 0;align-items:center;flex-wrap:wrap}.plate.b .pips,.plate.b .chips{justify-content:flex-end}
+.pips i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--bone-dim)}.pips i.on{background:var(--bone);border-color:var(--bone)}.plate.a .pips i.on{background:var(--you);border-color:var(--you)}
+.pips i.l{border-radius:1px;transform:rotate(45deg) scale(.8)}.pips i.l.on,.plate.a .pips i.l.on{background:var(--luck);border-color:var(--luck)}.pips s{width:5px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}.chips span{font-size:13px;font-weight:500;line-height:1;padding:4px 7px;border-radius:2px;border:1px solid var(--bone-dim);color:var(--bone);white-space:nowrap}.chips .hurt{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.chips span.ok{border-color:transparent;color:var(--bone-dim);padding-inline:0;font-weight:400}
+svg .z{fill:var(--bone);stroke:var(--ink-1);stroke-width:1.5}svg .minor{fill:#c98a3c}svg .serious{fill:var(--accent)}svg .major{fill:#6d0912}svg .plateon{stroke:var(--bone-dim);stroke-width:3}svg .ward{stroke:var(--you);stroke-width:3.5}
+
+/* where you choose */
+#tell{display:flex;flex-direction:column;height:47vh;min-height:200px;overflow:hidden}
+#deck{padding:12px;overflow-y:auto;flex:1;min-height:0;outline:none}
+[data-screen=menu] #tell,[data-screen=list] #tell{height:auto;min-height:0}
+.say{font:500 22px/1.3 var(--font-display);color:var(--bone)}.say small{display:block;font:400 14px/1.45 var(--font-ui);color:var(--bone-dim);margin-top:3px}.say.bad{color:var(--accent)}
+.tip{font-size:15px;color:var(--prose);margin:8px 0 0;max-width:90ch}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;align-items:center;align-content:center;text-align:left;background:var(--ink-1);border:1px solid var(--btn-line);border-radius:3px;padding:10px 16px;min-height:52px;color:var(--bone)}
+.opt:hover{border-color:var(--bone-dim)}
+.opt b{font-size:16px;font-weight:500;line-height:1.3}.opt small{grid-column:1;font-size:14px;line-height:1.35;color:var(--bone-dim);font-weight:400}
+.opt>span{grid-row:1/3;grid-column:2;font:500 22px/1 var(--font-display);font-variant-numeric:lining-nums;text-align:right}.opt>span small{display:block;font:400 13px/1.2 var(--font-ui);margin-top:3px}
+.opt.go{background:var(--bone);border-color:var(--bone);color:var(--ink-0)}.opt.go small{color:color-mix(in srgb,var(--ink-0) 78%,var(--bone))}
+.opt.go:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.opt.go:hover small{color:inherit}
+.opt[disabled]{opacity:.5;cursor:default}
+kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border:1px solid currentColor;border-radius:2px;font:500 13px/1 var(--font-ui);margin-right:9px;opacity:.65}
+.quiet{min-height:44px;font-weight:500;padding:0;margin-right:20px;color:var(--accent)}.quiet:hover{text-decoration:underline;text-underline-offset:3px}
+.body{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;margin-top:10px}.body svg{height:min(210px,24vh)}
+.body svg .z{cursor:pointer}.body svg .z:hover{opacity:.75}.body .opts{margin:0;gap:5px}.body .opt{min-height:44px;padding:4px 12px}.body .opt>span small{margin:0}.body .opt.on{background:var(--you-soft);border-color:var(--you)}
+
+/* pages: choosing a fighter, the next opponent, the result */
+.wrap{max-width:1160px;margin:auto}.wrap>h2{font-size:clamp(34px,4vw,48px);letter-spacing:-.02em}.wrap>p{max-width:66ch;color:var(--bone-dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;margin-top:22px}
+.card{display:grid;text-align:left;gap:6px;align-content:start;padding:20px 22px}.card:hover{border-color:var(--bone-dim)}.card h3{font-size:24px}.card p{font-size:15px;color:var(--bone-dim)}.card.on{border-color:var(--accent)}
+.ranks{list-style:none;display:flex;gap:4px;margin:0 0 42px;padding:0}.ranks li{flex:1;height:6px;background:var(--line);position:relative}.ranks .done{background:var(--bone)}.ranks .next{background:var(--accent)}
+.ranks span{position:absolute;top:13px;left:0;font-size:14px;line-height:1.2;color:var(--bone-dim);white-space:nowrap}.ranks .next span{color:var(--accent);font-weight:500}.ranks li:nth-child(n+7) span{left:auto;right:0}.end .ranks{margin:20px auto 44px;max-width:620px}
+.reign b{font:500 34px/1 var(--font-display);color:var(--accent);margin-right:4px}
+.report{max-width:820px;margin:18px auto 6px;text-align:left}.report h3{font-size:22px}.report dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}.report dl div{padding:11px 14px;display:flex;flex-direction:column;justify-content:space-between}.report dt{font-size:14px;line-height:1.3;color:var(--bone-dim)}.report dd{margin:3px 0 0;font:500 25px/1.1 var(--font-display);font-variant-numeric:lining-nums}
+.links{display:flex;flex-wrap:wrap;margin-top:6px}
+.tale{display:grid;grid-template-columns:1fr auto 1fr;gap:6px 22px;padding:18px 24px;font-weight:500}
+.tale span:nth-child(3n+1){text-align:right}.tale span:nth-child(3n+2){text-align:center;font-weight:400;color:var(--bone-dim)}
+.tale span:nth-child(-n+3){font:500 20px/1.3 var(--font-display)}.tale span:first-child{color:var(--you)}.tale b{font-weight:500}
+.field{display:grid;gap:6px;margin-top:14px;font-size:14px;font-weight:500;color:var(--bone-dim)}.field select{font:400 16px var(--font-ui);height:46px;border:1px solid var(--btn-line);border-radius:3px;background:var(--ink-1);color:var(--bone);padding:0 12px;max-width:420px}
+.modes{display:grid;gap:10px}
+.end{text-align:center}.end>p{margin-top:4px;color:var(--bone-dim)}
+
+/* sheets */
+#sheet{border:1px solid var(--line);padding:0;background:var(--ink-1);color:var(--bone);width:min(820px,94vw);max-height:88dvh;margin:auto;border-radius:4px;overflow:auto}
+#sheet::backdrop{background:rgba(18,19,19,.6)}#sheetBody{padding:24px 28px}
+#sheet h2{font-size:30px}#sheet h3{font-size:20px;margin-top:18px}#sheet .top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--ink-1);padding:6px 0 10px;margin-top:-8px;z-index:1}#sheet .top .quiet{margin:0}
+.trick{padding:12px 0;border-top:1px solid var(--line)}.trick b{font:500 19px/1.3 var(--font-display)}.trick p{font-size:15px}.trick small{color:var(--bone-dim);font-size:14px}
+.log{list-style:none;padding:0;margin:8px 0 0}.log li{padding:7px 0;border-top:1px solid var(--line-soft);font-size:15px}.log li.r{font:500 19px/1.3 var(--font-display);border-color:var(--bone-dim)}.log small{color:var(--bone-dim)}
+.locs{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}.locs td,.locs th{padding:7px 6px;border-top:1px solid var(--line);text-align:left}.locs th{font-weight:500;color:var(--bone-dim)}.locs :is(td,th):nth-child(n+2){text-align:right}
+.toggle{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.toggle p{font-size:14px;color:var(--bone-dim)}.toggle p b{display:block;font-size:16px;font-weight:500;color:var(--bone)}.toggle .field{margin:0}
+.seg{display:flex;border:1px solid var(--btn-line);border-radius:999px;padding:3px;background:var(--ink-0);flex:none}.seg button{min-height:38px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500;color:var(--bone-dim)}.seg button[aria-pressed=true]{background:var(--bone);color:var(--ink-0)}
+[data-screen=fight] .fb-button{display:none}
+/* in a fight crimson means damage and nothing else */
+[data-screen=fight] #bar button:hover{color:var(--bone)}[data-screen=fight] #deck .quiet{color:var(--bone-dim)}
+[data-screen=fight] .opt.go:hover{background:var(--you);border-color:var(--you);color:var(--ink-1)}
+
+/* how it ended: laid out like the front page, the headline beside the one left standing */
+#outcome{display:none}#outcome h2{font-size:clamp(46px,min(7vw,10.5vh),96px);letter-spacing:-.03em;line-height:.98;margin-bottom:14px}#outcome p{font-size:18px;color:var(--bone-dim)}#outcome .kick{font:600 15px/1.3 var(--font-ui);color:var(--accent);margin-bottom:12px}
+[data-ended] #outcome{display:block;position:absolute;z-index:1;left:20px;top:50%;transform:translateY(-50%)}
+[data-ended] #plates{display:none!important}[data-ended=lost] #stage{filter:saturate(.35) brightness(.92)}
+[data-ended] #outcome>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}#outcome>:nth-child(2){animation-delay:.08s!important}#outcome>:nth-child(n+3){animation-delay:.2s!important}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.end .ranks .done:nth-last-child(1 of .done){background:linear-gradient(var(--bone),var(--bone)) left/100% 100% no-repeat var(--line);animation:fill .7s .5s ease-out both}@keyframes fill{from{background-size:0 100%}}
+
+/* PC (owner, 2026-12-25: PC only). Below 900px it only has to hold together */
+@media(min-width:900px){
+  [data-screen=fight] #app{grid-template-rows:auto minmax(0,1fr) auto}
+  #plates{position:absolute;top:62px;left:16px;right:16px;padding:0;display:flex;justify-content:space-between;pointer-events:none;z-index:2}
+  .plate{pointer-events:auto;width:min(300px,25vw)}.plate svg{height:78px}
+  #rails{position:absolute;top:62px;left:50%;transform:translateX(-50%);width:min(680px,calc(100vw - min(600px,50vw) - 80px));padding:0;z-index:2}
+  #tell{height:clamp(220px,31vh,340px)}
+  /* the picture gets the room while things happen; the panel comes up when there is something to choose */
+  [data-screen=fight]:not([data-ended]) #tell{height:116px;min-height:0;transition:height .28s ease .4s}
+  [data-screen=fight]:not([data-ended]) #tell:has(.opts){height:clamp(230px,34vh,360px);transition-delay:0s}
+  #deck{padding:18px max(24px,calc(50vw - 680px)) 20px}
+  .opts{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}.body .opts{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  [data-screen=list] #deck,[data-screen=road] #deck{padding-top:26px}[data-screen=road] #tell{height:auto}
+  /* the front page is the Home page's: words on the left, the picture coming out of the paper on the right */
+  [data-screen=menu] #app{grid-template-rows:auto minmax(0,1fr)}
+  [data-screen=menu] :is(#scene,#tell){grid-area:2/1}[data-screen=menu] #scene{border-bottom:0}
+  [data-screen=menu] #stage{left:36%;width:64%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%);mask-image:linear-gradient(90deg,transparent 0,#000 30%)}
+  [data-screen=menu] #title{position:absolute;top:min(72px,8vh);left:max(24px,calc(50vw - 580px));width:460px}
+  [data-screen=menu] #tell{z-index:2;margin:calc(min(72px,8vh) + 196px) 0 0 max(24px,calc(50vw - 580px));width:460px;align-self:start}[data-screen=menu] #deck{padding:0}
+  .road{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 56px;align-items:start}.road>.full{grid-column:1/-1}.road p{font-size:17px;margin-top:8px;color:var(--prose)}.road h2{font-size:52px;letter-spacing:-.02em}.road h3{font-size:26px;margin-top:22px}.road .opt.go{text-align:center;min-height:56px}.road .opt.go b{font-size:18px}
+  [data-ended] #tell{height:auto;max-height:54vh}[data-ended] #stage{left:34%;width:66%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%);mask-image:linear-gradient(90deg,transparent 0,#000 30%)}
+  [data-ended] #outcome{left:max(24px,calc(50vw - 680px));width:min(520px,35vw)}
+  .end .ranks{max-width:none;margin:4px 0 40px}.end{text-align:left}.report{max-width:none;margin-top:0}.end>p+.report{margin-top:16px}
+}
+@media(max-width:899px){[data-screen=menu] #title{position:absolute;top:24px;left:20px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* the replay: nothing but the fight, a line saying what was done, and three controls */
+[data-film] :is(#plates,#rails,#openBook,#openLog){display:none!important}
+.film{display:flex;align-items:center;gap:8px}.film .say{flex:1}.film .opt{min-height:46px;padding:8px 16px;flex:none}
+@media(min-width:900px){[data-film][data-screen=fight] #tell{height:84px!important;transition:none}}

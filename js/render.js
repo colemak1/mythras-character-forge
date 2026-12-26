@@ -618,84 +618,19 @@ function allocTable(phase,rows,pool,min,max,quote,groupOrder){
 function rowFor(key,required){const em=entryMap();const e=em[key];if(!e)return null;
   return {key,label:e.label,base:e.base,required:!!required,plus40:(key==="std:Customs"||key==="std:Native Tongue")};}
 
-/* ---- Combat Style builder (weapons + traits) ----
-   Lives inline on whichever step actually names the style (Culture,
-   Career, Quick Skills) -- it used to sit alone on the Finish step, after
-   everything else was already decided, which read as a bolted-on chore
-   instead of part of building the character. A linked Career style (see
-   stepCareer) points back at the Culture step's editor instead of
-   duplicating it -- there's only ever one real set of weapons/traits per
-   style, however many places reference it.
-
-   CSTYLE_UI is transient browser-session UI state (search text, which
-   trait categories are expanded) -- not part of the character, never
-   saved/exported, keyed by the same style key as S.styleDefs. */
-let CSTYLE_UI={};
-function cstyleUI(key){return CSTYLE_UI[key]||(CSTYLE_UI[key]={search:"",openCats:{}});}
-function cstyleDomId(key){return "cstyleSearch_"+key.replace(/[^a-zA-Z0-9]/g,"_");}
-// One trait as a full-width row: name, one-line summary and category tag
-// all visible before it's ever selected. A native title tooltip used to be
-// the only way to read the full rules text past the 100-char summary --
-// invisible on touch devices, slow to appear, and easy to never discover.
-// <details>/<summary> instead, matching the same click-to-expand pattern
-// Play Mode's Special Effects tab already uses: clicking the row's body
-// expands the full description inline; the pick/unpick toggle is its own
-// button inside <summary> with stopPropagation so it fires without also
-// expanding the row (identical trick to the "cast" button inside
-// specialEffectsPanel's magic <details>, see play.js).
-//
-// The full description used to live in a <p> *after* </summary> -- but a
-// <summary>'s own content never hides when its <details> opens (that's the
-// whole mechanism <details> relies on), so that truncated one-line summary
-// stayed on screen right above the newly-revealed full paragraph: for any
-// trait long enough to actually get truncated, the reader saw the same
-// opening text twice; for one short enough that the "summary" already was
-// the full description, they saw it twice verbatim. It also sat at a
-// different left indent than the summary text above it (a sibling of
-// <summary> picking up only the row's own padding, not the flex offset
-// .cstyle-traitbody gets from sitting after the checkbox+gap inside
-// <summary>), which read as inconsistent indentation on top of the
-// duplication. Fixed by making both spans genuine siblings inside the same
-// .cstyle-traitbody flex column -- guaranteed identical left edge, no
-// magic-number margin to keep in sync -- and letting CSS show exactly one
-// of the two based on the <details>'s own [open] state (see
-// .cstyle-traitrow[open] in styles.css) instead of showing both at once.
-function cstyleTraitRow(styleKey,t,on){
-  const summary=t.desc.length>100?t.desc.slice(0,97)+"…":t.desc;
-  return '<details class="cstyle-traitrow'+(on?" on":"")+'">'
-   +'<summary>'
-   +'<button class="cstyle-traitcheck" onclick="event.preventDefault();event.stopPropagation();APP.toggleStyleTrait(\''+jsq(styleKey)+'\',\''+jsq(t.name)+'\')" aria-label="'+(on?"Remove":"Add")+' '+esc(t.name)+'">'+(on?"&#10003;":"")+'</button>'
-   +'<span class="cstyle-traitbody"><b>'+esc(t.name)+'</b><span class="cstyle-traitcat">'+esc(t.category)+' &middot; '+esc(t.source)+'</span>'
-   +'<span class="cstyle-traitsum">'+esc(summary)+'</span>'
-   +'<span class="cstyle-traitfull">'+esc(t.desc)+'</span></span>'
-   +'</summary>'
-   +'</details>';
-}
+/* ---- Combat Style summary ----
+   What the style holds so far, on whichever step names it (Culture, Career,
+   Bonus Skills, Quick Skills). Weapons and traits are chosen in the Combat
+   Style creator (js/combat-style.js), which the button opens. A linked Career
+   style points back at the Culture step instead: there is only ever one set
+   of weapons and traits per style. */
 function combatStyleBuilderHTML(s){
-  const d=styleDef(s.key),ui=cstyleUI(s.key),domId=cstyleDomId(s.key);
-  let h='<div class="field"><label>Weapons ('+d.weapons.length+' selected)</label><div class="choicechips">'
-   +allWeapons().map(w=>'<button class="chip '+(d.weapons.includes(w.name)?"on":"")+'" onclick="APP.toggleStyleWeapon(\''+jsq(s.key)+'\',\''+jsq(w.name)+'\')" title="'
-     +esc(w.group+" · "+w.dmg+" · Size "+w.size+" · Reach "+w.reach+(w.traits?" · "+w.traits:""))+'">'+esc(w.name)+(w.custom?' <i class="hbmark" title="Homebrew">&#9733;</i>':"")+'</button>').join("")+'</div></div>';
-  h+='<div class="field"><label>Combat Style Traits ('+d.traits.length+' selected)</label>';
-  const offered=offeredCombatTraits(),core=new Set(offered.map(t=>t.name));
-  if(d.traits.length)h+='<div class="cstyle-selectedbar">'+d.traits.map(tn=>'<button class="chip on sm" onclick="APP.toggleStyleTrait(\''+jsq(s.key)+'\',\''+jsq(tn)+'\')" title="Click to remove">'+esc(tn)+(core.has(tn)?'':' <i class="note">(supplement)</i>')+' &times;</button>').join("")+'</div>';
-  h+='<input type="text" class="cstyle-search" id="'+domId+'" placeholder="Search the '+offered.length+' Core Combat Style Traits by name or effect&hellip;" value="'+esc(ui.search)+'" oninput="APP.cstyleSearch(\''+jsq(s.key)+'\',this.value)">';
-  h+='<p class="note">Core traits only (Core p.89). Traits from supplements will come back as options per book.</p>';
-  const q=ui.search.trim().toLowerCase();
-  if(q){
-    const matches=offered.filter(t=>t.name.toLowerCase().includes(q)||t.desc.toLowerCase().includes(q));
-    h+='<div class="cstyle-searchresults">'+(matches.length?matches.map(t=>cstyleTraitRow(s.key,t,d.traits.includes(t.name))).join(""):'<p class="note" style="padding:8px">No traits match &ldquo;'+esc(ui.search)+'&rdquo;.</p>')+'</div>';
-  }else{
-    h+=[...new Set(offered.map(t=>t.category))].map(cat=>{
-      const items=offered.filter(t=>t.category===cat);
-      const selCount=items.filter(t=>d.traits.includes(t.name)).length;
-      return '<details class="cstyle-traitgroup" '+(ui.openCats[cat]?"open":"")+' ontoggle="APP.cstyleToggleCat(\''+jsq(s.key)+'\',\''+jsq(cat)+'\',this.open)">'
-       +'<summary><span>'+esc(cat)+'</span><span class="cstyle-catcount">'+items.length+(selCount?' &middot; '+selCount+' selected':'')+'</span></summary>'
-       +'<div class="cstyle-traitlist">'+items.map(t=>cstyleTraitRow(s.key,t,d.traits.includes(t.name))).join("")+'</div></details>';
-    }).join("");
-  }
-  h+='</div>';
-  return h;
+  const d=styleDef(s.key),core=new Set(offeredCombatTraits().map(t=>t.name)),begun=d.weapons.length||d.traits.length;
+  return '<div class="cs-summary">'
+   +'<p><b>Weapons:</b> '+(d.weapons.length?d.weapons.map(esc).join(", "):"none yet")+'</p>'
+   +'<p><b>Trait'+(d.traits.length>1?"s":"")+':</b> '+(d.traits.length?d.traits.map(n=>esc(n)+(core.has(n)?"":' <i class="note">(supplement)</i>')
+     +' <button type="button" class="cs-summary-remove" aria-label="Remove '+esc(n)+'" onclick="APP.toggleStyleTrait(\''+jsq(s.key)+'\',\''+jsq(n)+'\')">&times;</button>').join(", "):"none yet")+'</p>'
+   +'<button type="button" class="cs-open" data-cs-open="'+esc(s.key)+'" onclick="APP.csOpen(\''+jsq(s.key)+'\')">'+(begun?"Edit in the Combat Style creator":"Open the Combat Style creator")+'</button></div>';
 }
 /* ---- step: culture ---- */
 function stepCulture(){
@@ -810,7 +745,7 @@ function stepCareerCore(){
        +(cs.mode==="new"?'<input type="text" value="'+esc(cs.name)+'" placeholder="style name" onchange="APP.carStyleName('+i+',this.value)">':'<span class="note">'+esc(S.cultStyleName||"Cultural Combat Style")+'</span>')
        +'</div>';
       if(cs.mode==="link")h+='<p class="note">Uses <b>'+esc(S.cultStyleName||"Cultural Combat Style")+'</b>&rsquo;s weapons &amp; traits &mdash; edit those back on the Culture step.</p>';
-      else if((cs.name||"").trim())h+=combatStyleBuilderHTML({key:"style:k"+i,name:cs.name});
+      else h+=combatStyleBuilderHTML({key:"style:k"+i,name:cs.name});
     });
     h+='<p class="note">&ldquo;Choosing a Style or Professional Skill previously gained via cultural background simply allows the character to further apply some of their career skill points.&rdquo;</p></div>';
   }
@@ -839,7 +774,7 @@ function stepBonus(){
    +'<option value="__combat_style__" '+(S.hobby==="__combat_style__"?"selected":"")+'>Combat Style</option>'
    +hobOff.map(n=>'<option '+(S.hobby===n?"selected":"")+'>'+n+'</option>').join("")+'</select>'
    +(S.hobby?'<input type="text" value="'+esc(S.hobbySpec)+'" placeholder="speciality / combat style name" onchange="APP.hobbySpec(this.value)">':"")
-   +'</div></div>';
+   +'</div>'+(S.hobby==="__combat_style__"?combatStyleBuilderHTML({key:"style:hobby",name:S.hobbySpec}):"")+'</div>';
   h+=literacyLinksHTML();
   const es=allEntries();
   h+='<div class="card"><h3>Allocate '+pool+' bonus points</h3>'
