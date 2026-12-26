@@ -161,9 +161,10 @@ function aimed(m,body,T,w,part){
 }
 
 /* ---------- a fighter, and where they stand ---------- */
+let vary=Math.random;const setVary=f=>{vary=f||Math.random;pend=null;};
 let pend=null;
 function fighter(id,wk,swap,look){
-  if(!pend||pend[id])pend={r:1+Math.floor(Math.random()*1e9),fx:[]};
+  if(!pend||pend[id])pend={r:1+Math.floor(vary()*1e9),fx:[]};
   const f=id==='a'?1:-1,m={id,face:f,base:600-f*110,prof:profile(wk),wk,weapon:{key:wk.kind,len:wk.len},shield:!!(look&&look.shield),shieldKey:look&&look.shieldKey,pair:pend,keys:[],last:{...POSE.guard,ae:-1,oe:-1},down:false,over:false,hurt:false,stance:null};
   pend[id]=m;m.keys.push({t:-1e9,v:{hx:m.base,hy:68,rot:0,lean:0,curl:0,head:0,ua:-30,fa:20,oa:-30,of:10,w:50,fa1:-70,fl:70,ba1:-110,bl:70,fx:m.base,fy:0,bx:m.base,by:0},e:'lin',arc:0,face:f,mf:'plant',mb:'plant'});return m;
 }
@@ -488,6 +489,6 @@ function withdraw(M,aid,t,s){
 }
 function speed(m,t){const a=joints(m,t-8),b=joints(m,t+8),d=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1])/16;return {body:d(a.P,b.P),tip:d(a.tip,b.tip),foot:Math.max(d(a.F,b.F),d(a.bF,b.bF))};}
 
-const api={DIM,SHIELD_R,POSE,extent,profile,fighter,gap,place,setRange,intent,blow,trip,counterDisarm,press,overextend,flinch,fall,stand,recover,lower,celebrate,surrender,withdraw,partAt,joints,sample,speed,takeFx,key,cut,STRIKE,seed:(m,n)=>{m.pair.r=1+Math.abs(n)%2147483000;}};
+const api={DIM,SHIELD_R,POSE,extent,profile,fighter,gap,place,setRange,vary:setVary,intent,blow,trip,counterDisarm,press,overextend,flinch,fall,stand,recover,lower,celebrate,surrender,withdraw,partAt,joints,sample,speed,takeFx,key,cut,STRIKE,seed:(m,n)=>{m.pair.r=1+Math.abs(n)%2147483000;}};
 root.PitMoves=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

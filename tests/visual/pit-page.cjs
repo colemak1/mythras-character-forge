@@ -26,9 +26,15 @@ const server=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent
       const o=PIT.bout.S.over,M=PIT.stage.M,C=PitMoves,t=PIT.stage.st.clock,hip=id=>C.joints(M[id],t).P[1];
       return {foe:f.name,bad,steps,done,how:o&&o.how,winner:o&&o.winner,hip:{a:hip('a'),b:hip('b')},end:!!document.querySelector('#deck .end'),scroll:document.documentElement.scrollHeight>innerHeight+1,rounds:PIT.bout.S.round};
     },i);
+    // and again: the replay is the same fight, event for event, and hands back the same result screen
+    const w=await page.evaluate(async i=>{const before=document.querySelector('#deck').innerHTML,rank=PIT.save.rank,over=JSON.stringify(PIT.bout.S.over),hp=JSON.stringify([PIT.bout.F.a.hp,PIT.bout.F.b.hp]);let done=false,steps=0,lingered=false,film=false;PIT.watch().then(()=>done=true);
+      if(i%3===1)[...document.querySelectorAll('.film .opt')][1].click();if(i%3===2)[...document.querySelectorAll('.film .opt')][2].click();
+      while(!done&&steps<40000){for(let q=0;q<6;q++){PIT.stage.step(24);steps++;await null;}lingered=lingered||PIT.stage.st.linger;film=film||!!document.body.dataset.film;await new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0);});}
+      return {done,film,lingered,secs:steps*.024,same:PIT.tape.same,deck:document.querySelector('#deck').innerHTML===before,over:JSON.stringify(PIT.bout.S.over)===over,hp:JSON.stringify([PIT.bout.F.a.hp,PIT.bout.F.b.hp])===hp,rank:PIT.save.rank===rank,ended:!!document.body.dataset.ended};},i);
+    assert(w.done&&w.same&&w.deck&&w.over&&w.hp&&w.rank&&w.ended&&w.film===(i%3!==2),'replay '+i+': '+JSON.stringify(w));
     assert(r.done&&r.end,'bout '+i+' against '+r.foe+' never ended');assert.deepEqual(r.bad,[]);assert(!r.scroll,'the page scrolls');
     if(r.winner&&r.how==='injury'){const l=r.winner==='a'?'b':'a';assert(r.hip[l]<40,'bout '+i+' against '+r.foe+': the loser is still up, hips at '+r.hip[l].toFixed(0));}
-    console.log('PASS bout '+i+' against '+r.foe+': '+r.how+' in '+r.rounds+' rounds');
+    console.log('PASS bout '+i+' against '+r.foe+': '+r.how+' in '+r.rounds+' rounds; replayed in '+w.secs.toFixed(0)+' s'+(i%3===1?', skipping to the finish':i%3===2?', closed at once':'')+(w.lingered?', last blow slowed':''));
   }
   // a character from the Forge is the first thing on offer; an edited sheet goes in as it stands, whole, and the rank stays
   const locs=['Head','Chest','Abdomen','Right Arm','Left Arm','Right Leg','Left Leg'],all=n=>Object.fromEntries(locs.map(l=>[l,n]));

@@ -5,6 +5,19 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The rebuilt Pits: watch the fight again (preview behind `?pits=new`)
+
+Owner, 2026-12-26: "Do we have fight replay after?" The result screen has **Watch the fight** (or W): the whole bout as one
+scene, with no dice, plates or stops, a line naming each round and Special Effect, and the last blow slowed with the camera in
+close. Pause (Space), skip to the finish, or go back to the result at any time.
+
+- It is the same bout, not a recording: the engine runs again from the seed and the choices made, and the stage picks the same
+  moves (`watch` in `experiments/pit/ui.js`). It covers the fight just finished; nothing is stored.
+- `tests/visual/pit-page.cjs` replays all 26 of its bouts and checks every event, the Hit Points and the result against the
+  first showing.
+
+---
+
 ## The rebuilt Pits: a louder arena and a proper ending (preview behind `?pits=new`)
 
 Owner, 2026-12-26: "I trust you make your fixes", to four things Claude did not like about the restyled screen.

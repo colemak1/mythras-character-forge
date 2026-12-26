@@ -44,8 +44,8 @@ const bodySvg=(f,pick)=>'<svg viewBox="4 0 52 96" '+(pick?'role="group"':'aria-h
 
 /* ---------- screens ---------- */
 let token=0,B=null,G=null;                          // G: the game around the bout
-function screen(name,where){delete document.body.dataset.ended;document.body.dataset.screen=name;$('#where').textContent=where||'The Pits';deck.scrollTop=0;stage[name==='list'?'stop':'start']();}
-function leave(){token++;dice.reset();stage.leave();B=null;rails.innerHTML='';hurry.hidden=true;pend=null;stage.st.topPad=0;}
+function screen(name,where){delete document.body.dataset.ended;delete document.body.dataset.film;document.body.dataset.screen=name;$('#where').textContent=where||'The Pits';deck.scrollTop=0;stage[name==='list'?'stop':'start']();}
+function leave(){token++;film=null;dice.reset();stage.leave();B=null;rails.innerHTML='';hurry.hidden=true;pend=null;stage.st.topPad=0;}
 const buttons=(list,on)=>{const box=document.createElement('div');box.className='opts';list.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='opt'+(o.go?' go':'');b.disabled=!!o.off;
   b.innerHTML='<b>'+(i<9&&list.length>1?'<kbd>'+(i+1)+'</kbd>':'')+o.label+'</b>'+(o.sub?'<small>'+o.sub+'</small>':'')+(o.side?'<span>'+o.side+'</span>':'');b.onclick=()=>on(o.id);box.appendChild(b);});return box;};
 
@@ -131,21 +131,25 @@ function road(me_){
 }
 
 /* ---------- a bout ---------- */
-let pend=null,log=[],stat=null,last=null;
+let pend=null,log=[],stat=null,last=null,tape=null,film=null;
 const paceOf=()=>save.set.pace;
 async function fight(g){
   leave();G=g;const t=token,human2=g.kind==='versus';screen('fight',g.where);log=[];
   stat={...noTally(),fx:{},bouts:1};last=null;
   const alive=()=>{if(t!==token)throw new Error('left');};
-  B=E.createBout({tables:T,a:{...g.a,kind:'human'},b:{...g.b,kind:human2?'human':'ai'},seed:g.seed,
-    ask:async(id,q)=>{alive();const r=B.F[id].kind==='human'?await askHuman(id,q):await computerThinks(id,q);alive();return r;},
-    emit:async e=>{alive();note(e);await show(e);alive();}});
-  stage.st.pace=paceOf()==='fast'?1.6:1;stage.st.topPad=0;stage.setup(B,g.sky);hud();plates.className='';
+  // what the replay needs: who went in, the seed, every choice made, and which blow was the last
+  const sides={a:{...g.a,kind:'human'},b:{...g.b,kind:human2?'human':'ai'}};tape={g,sides:JSON.stringify(sides),asks:[],events:[],swing:-1,from:-1,last:-1};
+  B=E.createBout({tables:T,...sides,seed:g.seed,
+    ask:async(id,q)=>{alive();draws=0;const r=B.F[id].kind==='human'?await askHuman(id,q):await computerThinks(id,q);alive();tape.asks.push({v:JSON.stringify(r===undefined?null:r),draws});return r;},
+    emit:async e=>{alive();note(e);taped(e);await show(e);alive();}});
+  stage.st.pace=paceOf()==='fast'?1.6:1;stage.st.topPad=0;stage.setup(B,g.sky,g.seed);hud();plates.className='';
   deck.innerHTML='<p class="say">'+esc(g.b.name)+' is waiting.</p>';
   try{const over=await B.run();alive();await hold(1500);alive();result(over);}
   catch(e){if(t===token){console.error(e);deck.innerHTML='<p class="say bad">Something broke in that bout. It is not your fault.</p>';deck.appendChild(buttons([{id:1,label:'Back to the gate',go:1}],menu));}}
 }
-async function computerThinks(id,q){if(q.k==='react'||q.k==='range')await stage.wait(200);return E.computer(B,id,q);}
+async function computerThinks(id,q){if(q.k==='react'||q.k==='range')await stage.wait(200);return think(id,q);}
+// the computer's own dice are counted, so that a replay can throw the same ones away
+let draws=0;const think=(id,q)=>E.computer(B,id,q,()=>{draws++;return B.rnd();});
 // what the report counts
 function note(e){
   const t=stat;if((e.t==='blow'||e.t==='withdraw')&&e.lost>0)last={by:e.atk,lost:e.lost,loc:e.loc};
@@ -278,7 +282,7 @@ function put(head,sub,tip,list,on,extra){
 }
 function askHuman(id,q){
   const t=token,f=B.F[id],d=B.other(f),two=G.kind==='versus',who=two?esc(f.name)+': ':'';
-  if(window.PIT_AUTO)return Promise.resolve(E.computer(B,id,q));
+  if(window.PIT_AUTO)return Promise.resolve(think(id,q));
   hud();for(const p of plates.children)p.classList.toggle('now',p.dataset.id===id);
   return new Promise((res,rej)=>{
     const done=v=>{if(t!==token)return rej(new Error('left'));Sound.wake();Sound.play('pick');deck.innerHTML='<p class="say">…</p>';res(v);};
@@ -345,14 +349,52 @@ function askPin(q,f,d,done,who){put(who+'Pin what?','','',q.list.map((x,i)=>({id
 function askWatch(q,f,d,done,who){put(who+'What will they try?','Name an effect. If they pick it against you, yours happens instead.','',q.list.map(x=>({id:x,label:esc(CR.specialEffect(x).name)})),done);}
 function askBack(q,f,d,done,who){put(who+'And what do they get instead?','It works without a roll.','',q.list.map((x,i)=>({id:x,label:esc(CR.specialEffect(x).name),go:i===0})),done);}
 
+/* ---------- the replay (owner, 2026-12-26) ---------- */
+// The same bout run again from its seed and its choices, with nothing on screen but the two of them.
+const mark=e=>[e.t,e.id||e.atk||'',e.outcome||e.fx||e.how||'',e.roll||0,e.lost||0].join();
+function taped(e){
+  const n=tape.events.push(mark(e))-1;if(e.t==='declare')tape.swing=n;
+  if(e.t==='blow'||e.t==='withdraw'){tape.last=n;tape.from=e.t==='blow'?tape.swing:n;}
+}
+async function watch(){
+  if(!tape||document.body.dataset.film)return;
+  const T_=tape,g=T_.g,kept=[...deck.childNodes],how=document.body.dataset.ended,my=++token,seen=[];let i=0,skipping=false,shut=false,paused=false;
+  const alive=()=>{if(my!==token)throw new Error('left');},quiet=v=>Sound.set(v?false:save.set.sound),pace=k=>{stage.st.pace=k;};
+  stage.leave();stage.start();dice.reset();rails.innerHTML='';hurry.hidden=true;delete document.body.dataset.ended;document.body.dataset.film=1;
+  // back to the result at once; behind it the picture runs on to where the fight ended
+  const shutIt=()=>{if(shut)return;shut=true;film=null;delete document.body.dataset.film;document.body.dataset.ended=how;stage.st.topPad=24;stage.st.linger=false;deck.replaceChildren(...kept);deck.scrollTop=0;};
+  deck.innerHTML='<div class="film"><p class="say" id="cue"></p></div>';const box=deck.firstChild,btn=(html,fn)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.innerHTML='<b>'+html+'</b>';b.onclick=()=>{fn();b.blur();};box.appendChild(b);return b;};
+  const cue=text=>{if(!shut)$('#cue').textContent=text;};
+  const pauseB=btn('<kbd>Space</kbd>Pause',()=>film.pause()),skipB=btn('Skip to the finish',()=>{skipping=true;quiet(true);pace(24);if(paused)film.pause();skipB.disabled=true;});btn('Back to the result',()=>film.quit());
+  film={pause(){paused=!paused;pauseB.firstChild.innerHTML='<kbd>Space</kbd>'+(paused?'Play':'Pause');stage[paused?'stop':'start']();},quit(){if(paused)film.pause();quiet(true);shutIt();pace(40);}};
+  const F=JSON.parse(T_.sides);
+  B=E.createBout({tables:T,...F,seed:g.seed,ask:async()=>{alive();const a=T_.asks[i++];for(let k=0;k<a.draws;k++)B.rnd();return JSON.parse(a.v);},emit:async e=>{
+    alive();const n=seen.push(mark(e))-1;
+    if(n===T_.from){if(skipping&&!shut){skipping=false;quiet(false);pace(1);}skipB.disabled=true;}
+    if(e.t==='declare')cue('Round '+B.S.round);
+    if(e.t==='round')cue('Round '+e.n);
+    else if(e.t==='effect'&&e.name)cue(N(e.id)+': '+e.name);
+    else if(e.t==='end')cue(e.reason);
+    if(n===T_.last&&e.lost>0&&!shut)stage.st.linger=true;
+    if(/^(declare|defend|blow|withdraw|trip|state|end)$/.test(e.t))await stage.event(e);
+    if(n===T_.last)stage.st.linger=false;
+    if(e.t==='blow')await stage.wait(140);
+    alive();}});
+  pace(1);stage.st.topPad=0;stage.setup(B,g.sky,g.seed);cue(g.a.name+' against '+g.b.name);
+  try{await stage.wait(700);await B.run();alive();await stage.wait(1700);alive();}
+  catch(e){if(my===token)console.error(e);}
+  finally{quiet(false);if(my===token){pace(1);T_.same=seen.join('|')===T_.events.join('|');shutIt();}}
+}
+
 /* ---------- afterwards ---------- */
+const WATCH={id:6,label:'Watch the fight',sub:'All of it in one go, without the dice.'};
 function result(over){
   const g=G,won=over.winner==='a';for(const p of plates.children)p.classList.remove('now');
   document.body.dataset.ended=won||g.kind==='versus'?'won':'lost';stage.st.topPad=24;
   // the headline stands beside the two of them; everything to read or press is under it
   const box=(h,body,kick)=>{$('#outcome').innerHTML=(kick?'<p class="kick">'+kick+'</p>':'')+'<h2>'+h+'</h2><p>'+esc(over.reason)+'</p><p>'+(last&&over.how==='injury'&&last.by===over.winner&&over.reason.includes(last.loc)?'The last blow: '+last.lost+' to the '+last.loc+'. ':'')+'Round '+B.S.round+'.</p>';
     deck.innerHTML='<div class="end">'+body+'</div>';deck.scrollTop=0;};
-  if(g.kind==='versus'){box(over.winner?esc(N(over.winner))+' wins':'Nobody wins','');deck.appendChild(buttons([{id:1,label:'Again',go:1},{id:2,label:'Back to the gate'}],i=>i===1?versus(g.a,g.b):menu()));return;}
+  if(g.kind==='versus'){box(over.winner?esc(N(over.winner))+' wins':'Nobody wins','');deck.appendChild(buttons([{id:1,label:'Again',go:1},WATCH,{id:2,label:'Back to the gate'}],i=>i===6?watch():i===1?versus(g.a,g.b):menu()));return;}
   const me=everyone().find(x=>x.id===g.me.id)||g.me,name=esc(me.name),t=save.tally[me.id]=add(save.tally[me.id]||noTally(),stat),climb=g.kind==='climb',was=save.rank;
   if(climb&&won){if(was<10)save.rank++;else save.best=Math.max(save.best,++save.reign);}
   const over_=climb&&!won&&was>=10,ran=save.reign;if(over_){save.reign=0;reseed();}keep();
@@ -360,8 +402,8 @@ function result(over){
   box(head,(won?'':'<p>'+esc(autopsy())+'</p>')+(!climb?'':was<10?(won?ladder(save.rank)+(was===9?'<p>That was the last rank. From here the challengers keep coming, each better than the last.</p>':''):'')
     :won?reigned(save.reign):'<p>You beat '+plural(ran,'challenger')+' in a row. Your best is '+save.best+'.</p>')+report(t,g.a),climb&&won&&was<9?P.RANKS[save.rank]+' reached':'');
   const edit=me.mine?[{id:3,label:'Edit '+name+' in the Forge',sub:'Change the sheet, come back, fight again.'},{id:4,label:'Change weapon'}]:[{id:5,label:'Pick another fighter'}];
-  deck.appendChild(buttons([climb?{id:1,label:won?'Next fight':'Try again',sub:won?esc(foeNow().name)+'.':over_?'A new line of challengers.':'Same opponent. You go in whole.',go:1}:{id:2,label:'Spar again',sub:'Somebody else, about as good.',go:1},...(climb?[]:[{id:1,label:'Enter the pit',sub:'Climb the ranks as '+name+'.'}]),...edit],
-    i=>i===1?enter(me):i===2?spar(me):i===3?location.assign(editLink(me)):i===4?loadout(me.id,enter,'The Pits',menu):choose('Who goes in?',enter,'The Pits')));
+  deck.appendChild(buttons([climb?{id:1,label:won?'Next fight':'Try again',sub:won?esc(foeNow().name)+'.':over_?'A new line of challengers.':'Same opponent. You go in whole.',go:1}:{id:2,label:'Spar again',sub:'Somebody else, about as good.',go:1},WATCH,...(climb?[]:[{id:1,label:'Enter the pit',sub:'Climb the ranks as '+name+'.'}]),...edit],
+    i=>i===6?watch():i===1?enter(me):i===2?spar(me):i===3?location.assign(editLink(me)):i===4?loadout(me.id,enter,'The Pits',menu):choose('Who goes in?',enter,'The Pits')));
 }
 // one honest sentence about why that went wrong
 function autopsy(){
@@ -391,14 +433,17 @@ function options(){
 // a tap anywhere that is not a button hurries a beat along, or goes on
 $('#tell').addEventListener('click',e=>{if(!hurry.hidden&&!e.target.closest('button'))hurry.click();});
 $('#openBook').onclick=book;$('#openLog').onclick=logs;$('#openSet').onclick=options;
-$('#back').onclick=()=>{if(document.body.dataset.screen==='fight'){if(!B||B.S.over){menu();return;}open('<div class="top"><h2>Leave the bout?</h2></div><p>'+'It will not count.'+'</p>');$('#sheetBody').appendChild(buttons([{id:1,label:'Leave',go:1}],()=>{sheet.close();menu();}));}
+$('#back').onclick=()=>{if(film){film.quit();return;}if(document.body.dataset.screen==='fight'){if(!B||B.S.over){menu();return;}open('<div class="top"><h2>Leave the bout?</h2></div><p>'+'It will not count.'+'</p>');$('#sheetBody').appendChild(buttons([{id:1,label:'Leave',go:1}],()=>{sheet.close();menu();}));}
   else if(G&&G.back)G.back();else menu();};
-document.addEventListener('keydown',e=>{if(sheet.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if((e.key===' '||e.key==='Enter')&&!hurry.hidden&&(document.activeElement===document.body||document.activeElement===deck)){e.preventDefault();hurry.click();}
+document.addEventListener('keydown',e=>{if(sheet.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
+  if(film){if(e.key===' '||e.key==='Escape'){e.preventDefault();e.key===' '?film.pause():film.quit();}return;}
+  if((e.key==='w'||e.key==='W')&&document.body.dataset.ended)return void watch();
+  if((e.key===' '||e.key==='Enter')&&!hurry.hidden&&(document.activeElement===document.body||document.activeElement===deck)){e.preventDefault();hurry.click();}
   const n=+e.key;if(n>0){const b=deck.querySelectorAll('.opt:not([disabled]),.card')[n-1];if(b)b.click();}
   else if(e.key==='Enter'&&hurry.hidden&&document.activeElement.tagName!=='BUTTON'&&document.body.dataset.screen!=='fight')deck.querySelector('.opt.go')?.click();
   else if(e.key==='f'||e.key==='F')full();else if(e.key==='e'||e.key==='E')book();else if(e.key==='l'||e.key==='L')logs();});
 const full=()=>{try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{});}catch(e){}};
 $('#full').onclick=full;
-window.PIT={stage,dice,save,fight,menu,enter,road,get bout(){return B;},get stat(){return stat;}};
+window.PIT={stage,watch,get tape(){return tape;},dice,save,fight,menu,enter,road,get bout(){return B;},get stat(){return stat;}};
 menu();
 }
