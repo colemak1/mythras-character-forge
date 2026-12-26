@@ -36,6 +36,10 @@ it lets you go endless", and "pc only". The November arena is unchanged and stay
   frames, cracked ground and walls, a camera that leads, tilts and follows into the air. Nobody freezes while you choose.
 - **Teaching.** Rolls land on a 1 to 100 track; every choice shows its real chance; a damage strip shows what stopped what; a
   list of every Special Effect; a line on why a fight was lost.
+- **The site's own look** (owner, 2026-12-26: "the same ui as the rest of the site"). The site header, Fraunces and Public Sans,
+  thin ruled cards, ink and crimson buttons, the feedback button (hidden during a fight), light and dark from
+  `sitota-theme.css`. The front page is laid out like Home. The stage is repainted in Home's washed blues, rose and stone;
+  the only new colour is a blue for the player's own fighter, since crimson already means a wound.
 - **Left out:** Combat Style Traits, bracing, unarmed, field first aid, the old replay and fight reports.
 - Tests: `tests/pit-engine.cjs` (3,000 bouts), `tests/pit-dice.cjs` (2,400 dice: each settles flat and reads what was rolled), `tests/pit-moves.cjs` (3,360 exchanges and 504 finishes: the weapon is where
   each contact says, bodies possible, one blow per attack, the dice decide who is down), `tests/visual/pit-page.cjs` (26 bouts in a browser, now in the Tests workflow).

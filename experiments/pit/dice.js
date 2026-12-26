@@ -113,7 +113,7 @@ function cast(list,rnd,box,from){
 }
 
 /* ---------- drawing ---------- */
-const TINT={a:['#17cbbd','#0fa79c','#0a7a72','#06201f'],b:['#fffaf0','#e9ddc6','#c5b392','#17100f'],where:['#3a2925','#2a1c19','#170f0d','#ffe9b8'],hurt:['#e23b45','#bd2430','#8a1420','#fff6df']};
+const TINT={a:['#5f78d6','#4a61b8','#34468c','#ffffff'],b:['#fdfbf5','#e9e4da','#c6bfb2','#1b1a18'],where:['#3b3936','#2b2a27','#191816','#f4f3f0'],hurt:['#bd4331','#a3301f','#741f13','#fff8ef']};
 const RATE=1.25;                                   // a little quicker than life
 const PITCH=56*Math.PI/180,SP=Math.sin(PITCH),CP=Math.cos(PITCH),VIEW=[0,SP,CP],LIGHT=unit([-.5,1,.35]);
 function mount(Sound){
@@ -141,7 +141,7 @@ function mount(Sound){
         c.fillStyle=c.strokeStyle='#17100f';c.lineWidth=r*.2;for(const x of shown){c.beginPath();x.f.on.forEach((v,k)=>k?c.lineTo(X(V[v]),Yy(V[v])):c.moveTo(X(V[v]),Yy(V[v])));c.closePath();c.stroke();}
         for(const {f,i,n} of shown){
           const li=dot(n,LIGHT);c.fillStyle=col[li>.72?0:li>.25?1:2];c.lineWidth=r*.05;c.strokeStyle='#17100f';c.beginPath();f.on.forEach((v,k)=>k?c.lineTo(X(V[v]),Yy(V[v])):c.moveTo(X(V[v]),Yy(V[v])));c.closePath();c.fill();c.stroke();
-          const put=(text,at,right,up,size)=>{const a=qrot(q,right),b=qrot(q,up),o=add(qrot(q,at),p);c.save();c.transform(a[0]*r,(a[2]*SP-a[1]*CP)*r,-b[0]*r,-(b[2]*SP-b[1]*CP)*r,X(o),Yy(o));c.scale(size/100,size/100);c.font='800 100px Figtree,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=col[3];c.fillText(text,0,6);
+          const put=(text,at,right,up,size)=>{const a=qrot(q,right),b=qrot(q,up),o=add(qrot(q,at),p);c.save();c.transform(a[0]*r,(a[2]*SP-a[1]*CP)*r,-b[0]*r,-(b[2]*SP-b[1]*CP)*r,X(o),Yy(o));c.scale(size/100,size/100);c.font='700 100px "Public Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=col[3];c.fillText(text,0,6);
             if(/^(6|9|60|90)$/.test(text)&&d.s.n>6)c.fillRect(-26*text.length,44,52*text.length,9);c.restore();};
           if(d.corners){for(const v of f.on){const o=sub(d.s.P[v],f.mid),u=unit(o);put(String(d.corners[v]),add(f.mid,mul(o,.5)),cross(u,f.n),u,.5);}}
           else{const t=d.marks[i];put(t,add(f.mid,d.s.n===10?mul(f.up,-.05):[0,0,0]),f.right,f.up,f.r*(t.length>1?1.02:1.34));}

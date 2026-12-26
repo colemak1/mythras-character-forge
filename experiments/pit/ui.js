@@ -68,7 +68,7 @@ async function attract(){
   while(t===token){
     const r=E.rngFrom(Date.now()+n*77),a={...P.HOUSE[Math.floor(r()*4)],luck:0},b=P.stranger(3+Math.floor(r()*9),r),bout=E.createBout({tables:T,a,b,seed:Date.now()|0,
       ask:async(id,q)=>E.computer(bout,id,q),emit:async e=>{if(t!==token)throw new Error('left');if(e.t==='compare')await stage.wait(260);else await stage.event(e);if(t!==token)throw new Error('left');}});
-    const on=Sound.on;stage.st.pace=1;stage.st.topPad=$('#title').offsetTop+$('#title').offsetHeight;stage.setup(bout,['dusk','noon','dawn','night'][n++%4]);
+    const on=Sound.on;stage.st.pace=1;stage.st.topPad=innerWidth<900?$('#title').offsetTop+$('#title').offsetHeight:40;stage.setup(bout,['dusk','noon','dawn','night'][n++%4]);
     try{Sound.set(false);await bout.run();await stage.wait(2600);}catch(e){if(t!==token)return;console.error(e);return;}finally{Sound.set(on&&save.set.sound);}
   }
 }
@@ -197,7 +197,7 @@ const toss=(list,side)=>{Sound.wake();return dice.toss(list,side,ms=>stage.wait(
 async function spin(d,o){
   const out=d.querySelector('output'),pin=d.querySelector('b');
   await toss(dice.percent(o.roll,o.id),sideOf(o.id));
-  out.innerHTML=(o.roll===100?'00':String(o.roll).padStart(2,'0'))+'<small>'+o.name+'</small>';out.style.color=o.grade===3?'var(--a)':o.grade===0?'var(--red)':'';pin.style.opacity=1;pin.style.left=o.roll+'%';Sound.play(o.grade>=2?'good':o.grade===0?'bad':'land');
+  out.innerHTML=(o.roll===100?'00':String(o.roll).padStart(2,'0'))+'<small>'+o.name+'</small>';out.style.color=o.grade===3?'var(--you)':o.grade===0?'var(--accent)':'';pin.style.opacity=1;pin.style.left=o.roll+'%';Sound.play(o.grade>=2?'good':o.grade===0?'bad':'land');
 }
 const clear=()=>{rails.innerHTML='';dice.clear();room();};
 const room=()=>{const r=rails.getBoundingClientRect(),c=$('#scene').getBoundingClientRect();stage.st.topPad=r.height&&r.top<c.bottom?Math.min(r.bottom-c.top+10,c.height*.5):0;};
