@@ -12,8 +12,11 @@
 
 /* Ready-made styles. The culture examples' NAMES are the ones each culture
    already listed; the weapons and trait in every set are the Forge's own
-   suggestions, not rulebook text, and the window says so. */
+   suggestions, not rulebook text, and the window says so. The two marked
+   core are the book's worked example, weapons and trait included (p.89). */
 const CS_STARTERS=[
+ {name:"Meerish Infantry",core:true,blurb:"Spear and big shield, shoulder to shoulder.",weapons:["Shortspear","Hoplite","Javelin"],trait:"Formation Fighting"},
+ {name:"Meerish Slinger",core:true,blurb:"Slings on the run, with a sword for close work.",weapons:["Sling","Shortsword","Peltast"],trait:"Skirmishing"},
  {name:"Barbarian Fyrdman",culture:"Barbarian",blurb:"Farmer-soldier who stands in the shield line.",weapons:["Shortspear","Hatchet","Viking"],trait:"Shield Wall"},
  {name:"Berserker",culture:"Barbarian",blurb:"Big axe, loud voice, no shield.",weapons:["Great axe","Battleaxe","Hatchet"],trait:"Intimidating Scream"},
  {name:"Horse Eater",culture:"Barbarian",blurb:"Rides down other riders.",weapons:["Battleaxe","Shortspear","Target"],trait:"Mounted Combat"},
@@ -64,9 +67,12 @@ const CS_TRAIT_NEEDS={
 };
 // Traits Play Mode acts on by itself; the rest are reminders for the table.
 const CS_TRAITS_AUTOMATIC={"Assassination":"Play Mode offers Kill Silently with this style"};
-// Forge guidance, not a rulebook limit (none is on record): above these the
-// window suggests asking the GM. It never blocks anything.
-const CS_ASK_GM_WEAPONS=6,CS_ASK_GM_TRAITS=1;
+// Core pp.87-88 suggests two to three weapons for a cult or school's style and
+// three or four for a career's; broader styles (a whole weapon class, or
+// everything) are a campaign choice. A style "may gain one or more traits"
+// (p.88), which the GM grants (p.89). So above these the window says to ask
+// the GM. It never blocks anything.
+const CS_ASK_GM_WEAPONS=4,CS_ASK_GM_TRAITS=1;
 
 const csFresh=()=>({key:null,tab:"All",find:"",traitFind:"",undo:null,msg:""});
 let CS=csFresh();
@@ -102,9 +108,9 @@ const csEffects=w=>String(w.effects||"").split(/,\s*/).filter(e=>/[a-z]/i.test(e
    "gm" (unusual, ask first) or "tip". Advice only: nothing here blocks. */
 function csAdvice(key){
   const d=styleDef(key),ws=csWeapons(key),out=[];
-  if(!d.weapons.length)out.push({kind:"need",text:"Pick at least one weapon. A weapon outside your style is usually harder to use."});
-  if(d.weapons.length>CS_ASK_GM_WEAPONS)out.push({kind:"gm",text:d.weapons.length+" weapons is a lot for one style. Ask your GM if it’s all right."});
-  if(d.traits.length>CS_ASK_GM_TRAITS)out.push({kind:"gm",text:d.traits.length+" traits on one style. Ask your GM if it’s all right."});
+  if(!d.weapons.length)out.push({kind:"need",text:"Pick at least one weapon. The book suggests two to four for most styles (Core pp.87–88)."});
+  if(d.weapons.length>CS_ASK_GM_WEAPONS)out.push({kind:"gm",text:d.weapons.length+" weapons. The book suggests two to four for most styles (Core pp.87–88). Broader ones depend on the campaign."});
+  if(d.traits.length>CS_ASK_GM_TRAITS)out.push({kind:"gm",text:d.traits.length+" traits. A style may have more than one if your GM grants them (Core pp.88–89)."});
   if(ws.length&&!ws.some(weaponCanParry))out.push({kind:"tip",text:"Nothing here can parry. Up close you’d rely on Evade."});
   for(const t of d.traits){
     const n=CS_TRAIT_NEEDS[t];
@@ -129,15 +135,16 @@ function csPitsBlock(key){
 const CS_TABS=[["All","All"],["One-Handed","One-handed"],["Two-Handed","Two-handed"],["Shield","Shields"],["Ranged","Ranged"]];
 function csStartersHTML(key){
   const mine=CS_STARTERS.filter(s=>s.culture&&s.culture===S.culture&&S.creationMode!=="quick");
-  const general=CS_STARTERS.filter(s=>!s.culture);
+  const core=CS_STARTERS.filter(s=>s.core),general=CS_STARTERS.filter(s=>!s.culture&&!s.core);
   const others=CS_STARTERS.filter(s=>s.culture&&!mine.includes(s));
   const card=s=>'<button type="button" class="cs-start" data-f="start:'+esc(s.name)+'" onclick="APP.csStart(\''+jsq(s.name)+'\')">'
     +'<b>'+esc(s.name)+'</b><span>'+esc(s.blurb)+'</span><small>'+esc(s.weapons.join(", "))+'</small><small class="cs-start-trait">'+esc(s.trait)+'</small></button>';
   const grid=list=>'<div class="cs-starts">'+list.map(card).join("")+'</div>';
   return '<section class="cs-sec"><h3><span>1</span>Start from a ready-made style <i>optional</i></h3>'
-   +'<p class="cs-note">Choosing one fills in the weapons and trait, and you can change anything after. The sets are Forge suggestions, not from the rulebook.</p>'
+   +'<p class="cs-note">Choosing one fills in the weapons and trait, and you can change anything after. Sets are Forge suggestions unless marked as the rulebook’s.</p>'
    +(mine.length?'<h4>'+esc(S.culture)+' styles</h4>'+grid(mine):"")
    +'<h4>By how you want to fight</h4>'+grid(general)
+   +'<h4>From the rulebook (Core p.89)</h4>'+grid(core)
    +'<details class="cs-more"'+(CS.more?" open":"")+' ontoggle="APP.csMore(this.open)"><summary>'+(mine.length?"Styles from other cultures":"Styles by culture")+' ('+others.length+')</summary>'+grid(others)+'</details></section>';
 }
 function csWeaponRow(key,w,on){
@@ -170,16 +177,16 @@ function csWeaponsHTML(key){
 }
 function csTraitsHTML(key){
   const d=styleDef(key),ws=csWeapons(key),q=CS.traitFind.trim().toLowerCase(),offered=offeredCombatTraits();
-  const list=offered.filter(t=>!q||t.name.toLowerCase().includes(q)||t.desc.toLowerCase().includes(q));
+  const list=offered.filter(t=>!q||t.name.toLowerCase().includes(q)||(t.desc+" "+(t.note||"")).toLowerCase().includes(q));
   const saved=d.traits.filter(n=>!offered.some(t=>t.name===n));
   return '<section class="cs-sec"><h3><span>3</span>Choose a trait <i>'+d.traits.length+' chosen</i></h3>'
-   +'<p class="cs-note">A trait is the special trick your style teaches. Most are reminders: you and your GM apply them at the table.</p>'
+   +'<p class="cs-note">Your GM decides which trait a style gets, and it only works with that style’s weapons (Core pp.88–89). Most are reminders you apply at the table.</p>'
    +(saved.length?'<p class="cs-saved">Kept from an older version: '+saved.map(n=>'<button type="button" onclick="APP.csTrait(\''+jsq(n)+'\')">'+esc(n)+' (supplement) ×</button>').join(" ")+'</p>':"")
    +'<div class="cs-bar"><input type="search" data-f="traitfind" aria-label="Search traits" placeholder="Search the '+offered.length+' Core Combat Style Traits by name or effect" value="'+esc(CS.traitFind)+'" oninput="APP.csTraitFind(this.value)"></div>'
    +(list.length?'<div class="cs-traits">'+list.map(t=>{
      const on=d.traits.includes(t.name),n=CS_TRAIT_NEEDS[t.name],unmet=n&&ws.length&&!n.test(ws);
      return '<button type="button" class="cs-trait'+(on?" on":"")+(unmet?" unmet":"")+'" role="checkbox" aria-checked="'+on+'" data-f="t:'+esc(t.name)+'" onclick="APP.csTrait(\''+jsq(t.name)+'\')">'
-      +'<b>'+esc(t.name)+(on?' <em>✓</em>':"")+'</b><span>'+esc(t.desc)+'</span>'
+      +'<b>'+esc(t.name)+(on?' <em>✓</em>':"")+'</b><span>'+esc(t.desc)+'</span>'+(t.note?'<small>'+esc(t.note)+'</small>':"")
       +(CS_TRAITS_AUTOMATIC[t.name]?'<small class="auto">Built in: '+esc(CS_TRAITS_AUTOMATIC[t.name])+'</small>':"")
       +(unmet?'<small class="need">Needs '+esc(n.need)+'</small>':"")+'</button>';}).join("")+'</div>'
     :'<p class="cs-empty">No traits match that search.</p>')+'</section>';
@@ -198,7 +205,7 @@ function csPreviewHTML(key){
     :'<p class="cs-note">No weapons yet.</p>');
   if(effects.length)h+='<h4>Special Effects these weapons add</h4><p class="cs-fx">'+effects.map(x=>'<span>'+esc(x)+'</span>').join("")+'</p>';
   if(d.traits.length)h+='<h4>What your trait'+(d.traits.length>1?'s do':' does')+'</h4>'+d.traits.map(n=>{const t=COMBAT_TRAITS.find(x=>x.name===n);
-    return '<p class="cs-does"><b>'+esc(n)+'.</b> '+esc(t?t.desc:"")+'</p>';}).join("");
+    return '<p class="cs-does"><b>'+esc(n)+'.</b> '+esc(t?[t.desc,t.note].filter(Boolean).join(" "):"")+'</p>';}).join("");
   if(advice.length)h+='<ul class="cs-advice">'+advice.map(a=>'<li class="'+a.kind+'"><b>'+label[a.kind]+'</b>'+esc(a.text)+'</li>').join("")+'</ul>';
   h+='<div class="cs-try"><button type="button" class="cs-btn" data-f="pits" '+(block?"disabled ":"")+'onclick="APP.csPits()">Try it in the Pits</button>'
    +'<small>'+(block?esc(block):"Opens in a new tab with this character. Nothing that happens there changes your sheet.")+'</small></div>';

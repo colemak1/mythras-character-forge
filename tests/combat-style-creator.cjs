@@ -30,6 +30,11 @@ test('every ready-made style uses real weapons and an offered trait, and its tra
   assert.deepEqual(json('csAdvice("style:cult")').filter(a=>a.kind!=='tip'),[],s.name+': no warnings');
  }
 });
+test('the two rulebook styles match Core p.89, and no ready-made style goes past the book\'s suggested size',()=>{
+ const st=json('CS_STARTERS'),core=st.filter(s=>s.core).map(s=>[s.name,s.weapons,s.trait]);
+ assert.deepEqual(core,[['Meerish Infantry',['Shortspear','Hoplite','Javelin'],'Formation Fighting'],['Meerish Slinger',['Sling','Shortsword','Peltast'],'Skirmishing']]);
+ assert(st.every(s=>s.weapons.length>=2&&s.weapons.length<=4));
+});
 test('each culture has a ready-made style for every example it lists',()=>{
  const starters=json('CS_STARTERS');
  for(const [culture,list] of json('Object.entries(CULTURES).map(([k,c])=>[k,c.styles.split(",").map(x=>x.trim())])'))
@@ -57,7 +62,7 @@ test('advice: missing weapons, idle traits, no parry and unusual builds are poin
  run('APP.csWeapon("Kite")');assert.doesNotMatch(kinds(),/does nothing yet|can parry/);assert.match(kinds(),/three or more fighters/);
  run('allWeapons().forEach(w=>{if(!styleDef("style:cult").weapons.includes(w.name))APP.csWeapon(w.name)});APP.csTrait("Daredevil")');
  assert.equal(def().weapons.length,run('allWeapons().length'),'nothing is refused');
- assert.match(kinds(),/gm: \d+ weapons is a lot/);assert.match(kinds(),/gm: 2 traits on one style/);
+ assert.match(kinds(),/gm: \d+ weapons\. The book suggests two to four/);assert.match(kinds(),/gm: 2 traits\. A style may have more than one/);
 });
 test('preview damage adds the Damage Modifier only where the weapon uses it',()=>{
  setup();const dmg=n=>run('csDamage(WEAPON_MAP['+JSON.stringify(n)+'])');
