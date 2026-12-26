@@ -356,6 +356,7 @@ function taped(e){
   const n=tape.events.push(mark(e))-1;if(e.t==='declare')tape.swing=n;
   if(e.t==='blow'||e.t==='withdraw'){tape.last=n;tape.from=e.t==='blow'?tape.swing:n;}
 }
+const EASY=.82;                                      // slow enough to follow every swing
 async function watch(){
   if(!tape||document.body.dataset.film)return;
   const T_=tape,g=T_.g,kept=[...deck.childNodes],how=document.body.dataset.ended,my=++token,seen=[];let i=0,skipping=false,shut=false,paused=false;
@@ -364,32 +365,32 @@ async function watch(){
   // back to the result at once; behind it the picture runs on to where the fight ended
   const shutIt=()=>{if(shut)return;shut=true;film=null;delete document.body.dataset.film;document.body.dataset.ended=how;stage.st.topPad=24;stage.st.linger=false;deck.replaceChildren(...kept);deck.scrollTop=0;};
   deck.innerHTML='<div class="film"><p class="say" id="cue"></p></div>';const box=deck.firstChild,btn=(html,fn)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.innerHTML='<b>'+html+'</b>';b.onclick=()=>{fn();b.blur();};box.appendChild(b);return b;};
-  // what is happening, in words: who swings, what the other does, both rolls, and what came of it as it lands
+  // one line for each attack, written as it lands: who swung, what the other did, what came of it, and both rolls
   const cue=(text,small)=>{if(!shut)$('#cue').innerHTML=esc(text)+(small?'<small>'+esc(small)+'</small>':'');};
   let said='',rolls={},fx=[];const tellIt=()=>cue(said,['Round '+B.S.round,...Object.values(rolls),...fx].join(' · '));
-  const outcome=e=>/^full/.test(e.outcome)?'Stopped dead.':e.outcome==='evaded'?'It misses.':/^partial/.test(e.outcome)&&e.lost?'Half stopped, and '+e.lost+' still goes into the '+e.loc+'.':e.lost?e.lost+' to the '+e.loc+'.':blowWords(e);
+  const outcome=e=>(/^(parry|shield)$/.test(e.defend)&&e.defGrade<2&&/^(wound|armour|zero)$/.test(e.outcome)?'It fails. ':'')+result_(e),result_=e=>/^full/.test(e.outcome)?'Stopped dead.':e.outcome==='evaded'?'It misses.':/^partial/.test(e.outcome)&&e.lost?'Half stopped, and '+e.lost+' still goes into the '+e.loc+'.':e.lost?e.lost+' to the '+e.loc+'.':blowWords(e);
   const pauseB=btn('<kbd>Space</kbd>Pause',()=>film.pause()),skipB=btn('Skip to the finish',()=>{skipping=true;quiet(true);pace(24);if(paused)film.pause();skipB.disabled=true;});btn('Back to the result',()=>film.quit());
   film={pause(){paused=!paused;pauseB.firstChild.innerHTML='<kbd>Space</kbd>'+(paused?'Play':'Pause');stage[paused?'stop':'start']();},quit(){if(paused)film.pause();quiet(true);shutIt();pace(40);}};
   const F=JSON.parse(T_.sides);
   B=E.createBout({tables:T,...F,seed:g.seed,ask:async()=>{alive();const a=T_.asks[i++];for(let k=0;k<a.draws;k++)B.rnd();return JSON.parse(a.v);},emit:async e=>{
     alive();const n=seen.push(mark(e))-1;
-    if(n===T_.from){if(skipping&&!shut){skipping=false;quiet(false);pace(1);}skipB.disabled=true;}
-    if(e.t==='declare'){said=N(e.id)+(e.tool==='shield'?' swings the shield.':e.vsWeapon?' swings at the weapon.':' attacks.');rolls={};fx=[];tellIt();}
-    else if(e.t==='roll'){rolls[e.id]=N(e.id)+' '+e.roll+' of '+e.pct+'%, '+e.name.toLowerCase();tellIt();}
-    else if(e.t==='defend'){said+=' '+N(e.id)+({parry:' parries.',shield:' brings the shield across.',evade:' tries to dive clear.'}[e.how]||(e.noAp?' has no actions left to defend with.':' does not defend.'));tellIt();}
-    else if(e.t==='effect'&&e.name){fx.push(N(e.id)+': '+e.name);tellIt();}
+    if(n===T_.from){if(skipping&&!shut){skipping=false;quiet(false);pace(EASY);}skipB.disabled=true;}
+    if(e.t==='declare'){said=N(e.id)+(e.tool==='shield'?' swings the shield.':e.vsWeapon?' swings at the weapon.':' attacks.');rolls={};fx=[];}
+    else if(e.t==='roll'){rolls[e.id]=N(e.id)+' '+e.roll+' of '+e.pct+'%, '+e.name.toLowerCase();}
+    else if(e.t==='defend'){said+=' '+N(e.id)+({parry:' goes to parry.',shield:' goes to block.',evade:' tries to dive clear.'}[e.how]||(e.noAp?' has no actions left to defend with.':' does not defend.'));}
+    else if(e.t==='effect'&&e.name){fx.push(N(e.id)+': '+e.name);}
     else if(e.t==='move'||e.t==='state'&&e.say)cue(e.say,'Round '+B.S.round);
     else if(e.t==='withdraw')cue(N(e.atk)+' pulls the weapon out: '+e.lost+' more to the '+e.loc+'.','Round '+B.S.round);
-    else if(e.t==='round')cue('Round '+e.n);
+    else if(e.t==='round'&&e.n===1)cue('Round 1');
     else if(e.t==='end')cue(e.reason);
     if(n===T_.last&&e.lost>0&&!shut)stage.st.linger=true;
     landed=e.t==='blow'?()=>{landed=null;said+=' '+outcome(e);tellIt();}:null;
     if(/^(declare|defend|blow|withdraw|trip|state|end)$/.test(e.t))await stage.event(e);
     if(n===T_.last)stage.st.linger=false;
-    if(e.t==='blow'){if(landed)landed();await stage.wait(skipping||shut?0:750);}
+    if(e.t==='blow'){if(landed)landed();}
     alive();}});
-  pace(1);stage.st.topPad=0;stage.setup(B,g.sky,g.seed);cue(g.a.name+' against '+g.b.name);
-  try{await stage.wait(700);await B.run();alive();await stage.wait(1700);alive();}
+  pace(EASY);stage.st.topPad=0;stage.setup(B,g.sky,g.seed);stage.st.flow=true;cue(g.a.name+' against '+g.b.name);
+  try{await stage.wait(450);await B.run();alive();await stage.wait(1700);alive();}
   catch(e){if(my===token)console.error(e);}
   finally{quiet(false);if(my===token){pace(1);T_.same=seen.join('|')===T_.events.join('|');shutIt();}}
 }

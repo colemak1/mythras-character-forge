@@ -13,8 +13,9 @@ Owner, 2026-12-26: "I'm not sure I like multiple hits showing when it was only o
   So are the flourishes that read as a second swing. The blow comes down from wherever the weapon was raised, and a half-stopped
   blow is one motion that shoves through the guard. Only the last blow of a fight goes further.
 - **Reactions follow the wound.** A stagger for a Minor Wound, spun round by a Serious one, off the feet for a Major one.
-- **The replay says what happened:** who attacks, what the other does, both rolls against their skill, the Special Effects, and
-  the result as it lands.
+- **The replay is one continuous fight** (owner: "it should still show as one continuous fluid fight at the end"). Each move runs
+  into the next, with no stop where a choice was made; the browser test fails if both fighters stand still for over a quarter of a
+  second. One line per attack, written as it lands, gives the defence, the result, both rolls and the Special Effects.
 - `tests/pit-moves.cjs` now fails if any of its 3,360 ordinary exchanges shows more than one swing or contact.
 
 ---

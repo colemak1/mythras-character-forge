@@ -79,7 +79,7 @@ function mount(canvas){
   /* ----- set the scene ----- */
   // seed: the same number gives the same choice of moves, so that a fight can be watched again as it was
   function setup(b,where,seed){
-    vary=seed==null?Math.random:root.PitEngine.rngFrom(seed);C.vary(vary);st.linger=false;swung={a:-1,b:-1};
+    vary=seed==null?Math.random:root.PitEngine.rngFrom(seed);C.vary(vary);st.linger=false;st.flow=false;swung={a:-1,b:-1};
     bout=b;sky=SKY[where]||SKY.dusk;st.epoch++;st.clock=0;st.stop=0;st.busy=0;slow=0;st.rate=1;
     parts=[];words=[];queue=[];active=[];drops=[];scarf={};trail={a:[],b:[]};cheer=0;barT=0;inkT=0;flash=0;cracks=[];idleK=0;cam.y=cam.roll=cam.rollTo=0;cam.init=false;cam.hold=1;cam.holdT=0;
     M={a:null,b:null};
@@ -112,7 +112,8 @@ function mount(canvas){
   }
   let waiters=[];
   function wait(ms){const e=st.epoch,end=real+ms/st.pace;return new Promise((res,rej)=>{const look=()=>{if(e!==st.epoch)return rej(new Error('left'));if(real>=end)return res();waiters.push(look);};look();});}
-  const freeze=ms=>{if(!reduced())st.stop=Math.max(st.stop,ms);return wait(ms*st.pace);};
+  // flow: a replay. Nobody is choosing anything, so each move runs straight into the next
+  const freeze=ms=>{if(st.flow&&ms<300)ms*=.45;if(!reduced())st.stop=Math.max(st.stop,ms);return wait(ms*st.pace);};
 
   /* ----- what the movement asks for, and what a hit looks like ----- */
   function dust(x,n,dir,s){for(let i=0;i<(n||5);i++)add({k:'dust',x:x+rnd(-1,1)*(s||14),y:rnd(1,6),vx:(dir||0)*rnd(.04,.2)+rnd(-.04,.04),vy:rnd(.02,.09),g:0,life:rnd(380,760),r:rnd(5,11)});}
@@ -124,7 +125,7 @@ function mount(canvas){
   const ring=(w,r)=>add({k:'ring',x:w[0],y:w[1],vx:0,vy:0,g:0,life:300,r1:r||60});
   const shake=k=>{if(!reduced())cam.shake=Math.min(26,Math.max(cam.shake,7*k));};
   const punch=p=>{if(!reduced())cam.punch=Math.min(.2,Math.max(cam.punch,.045+p*.012));};
-  function word(w,text,tone,big){words.push({x:w[0],y:w[1]+30,text,tone:tone||'ink',big:!!big,age:0,life:big?1500:1150});}
+  function word(w,text,tone,big){words.push({x:w[0],y:w[1]+30,text,tone:tone||'ink',big:!!big,age:0,life:st.flow?560:big?1500:1150});}
   function rubble(w,n,power){for(let i=0;i<n;i++)add({k:'shard',x:w[0]+rnd(-20,20),y:Math.max(4,w[1]),vx:rnd(-.5,.5)*power,vy:rnd(.25,.85)*power,g:-.0026,life:rnd(900,1500),s:rnd(4,12),rot:rnd(0,6),vr:rnd(-.02,.02),col:sky.wall});}
   function crack(x,y,size,flat){const L=[],n=flat?9:12;for(let i=0;i<n;i++){let a=flat?(i<5?rnd(-.35,.35):Math.PI+rnd(-.35,.35)):i/n*6.28+rnd(-.12,.12),px=x+(flat?0:Math.cos(a)*15),py=y+(flat?0:Math.sin(a)*15);const q=[[px,py]],l=size*(flat?rnd(.5,1):i%2?.5:rnd(.8,1));
     for(let k=1;k<4;k++){a+=rnd(-.22,.22);px+=Math.cos(a)*l/3;py=Math.max(flat?-9:3,py+Math.sin(a)*l/3*(flat?.18:1));q.push([px,py]);}L.push(q);}cracks.push({L,flat,x,y});if(cracks.length>6)cracks.shift();}
@@ -165,8 +166,8 @@ function mount(canvas){
   /* ----- the engine's events ----- */
   const drain=()=>{const l=C.takeFx(M.a);if(l.length){queue.push(...l);queue.sort((p,q)=>p.t-q.t);}};
   async function event(e){
-    if(e.t==='declare'){await until(st.busy);const end=C.intent(M[e.id],st.clock,e.tool==='shield'?'shield-strike':'attack',vary());cam.creep=0;await until(end);}
-    else if(e.t==='defend'&&e.how!=='none'&&M[e.id].keys){const end=C.intent(M[e.id],st.clock,e.how,vary());await until(end);}
+    if(e.t==='declare'){await until(st.busy);const end=C.intent(M[e.id],st.clock,e.tool==='shield'?'shield-strike':'attack',vary());cam.creep=0;await until(st.flow?end-70:end);}
+    else if(e.t==='defend'&&e.how!=='none'&&M[e.id].keys){const end=C.intent(M[e.id],st.clock,e.how,vary());if(!st.flow)await until(end);}
     else if(e.t==='blow')await blow(e);
     else if(e.t==='trip')await doTrip(e.by,e.on,e.fell,false);
     else if(e.t==='withdraw')await pull(e);
@@ -223,6 +224,8 @@ function mount(canvas){
       first=false;
     }
     if(!hurt&&onContact)onContact(e);
+    // everything but the walk back to guard, which the next move takes over
+    if(st.flow&&!mine&&!e.defeated&&!e.overextend&&!e.press&&!e.self){r.end=Math.max(st.clock+60,r.end-(D.down?40:250));st.busy=r.end;}
     if(e.self){word(C.partAt(A,st.clock,LOCKEY[e.self.loc]),'−'+e.self.lost,'red',true);impact(C.partAt(A,st.clock,LOCKEY[e.self.loc]),'hit',e.self.lost,-A.face);const t=C.flinch(A,st.clock,LOCKEY[e.self.loc]);r.end=Math.max(r.end,t);st.busy=r.end;}
     await until(r.end);
     if(mine)await doTrip(e.atk,e.def,mine.fell,true);
@@ -249,8 +252,9 @@ function mount(canvas){
     for(const id of ['a','b']){const m=M[id],f=bout.F[id];
       if(f.prone&&!m.down)end=Math.max(end,C.fall(m,st.clock));else if(!f.prone&&m.down)end=Math.max(end,C.stand(m,st.clock));}
     const tied=bout.F.a.stuck||bout.F.b.stuck,G=gapNow(),sep=Math.abs(C.joints(M.a,end).P[0]-C.joints(M.b,end).P[0]);
+    if(st.flow&&M.b.base-M.a.base>120&&M.b.base-M.a.base<430){st.busy=end;await until(end);return;}
     if(!tied&&(before!==shownRange||Math.abs(sep-G)>70)){st.busy=end;await until(end);
-      const ends=[];for(const id of ['a','b'])ends.push(C.recover(M[id],st.clock,G));end=Math.max(end,...ends);}
+      const ends=[];for(const id of ['a','b'])ends.push(C.recover(M[id],st.clock,G));end=Math.max(end,...ends);if(st.flow)end-=190;}
     // somebody on the floor: whoever is standing on them gives them room
     const near=G*.62-Math.abs(C.joints(M.a,end).P[0]-C.joints(M.b,end).P[0]);
     if(!tied&&near>24&&(M.a.down||M.b.down)){st.busy=end;await until(end);
@@ -278,7 +282,7 @@ function mount(canvas){
     const lift=Math.max(0,hi-250)*.55;cam.y+=(lift-cam.y)*(1-Math.exp(-dt/110));
     let h=Math.max((sep+Math.min(270,150+W/dpr*.15))/asp,(hi+30-cam.y)/(1-.17-Math.min(.5,pad)),250);
     if(st.linger)h=Math.max(h*.82,(hi+30-cam.y)/(1-.17-Math.min(.5,pad)));                                // the last blow of a replay
-    if(cam.holdT>0){cam.holdT-=dt;h=Math.max(h*cam.hold,(sep+190)/asp,(Math.max(a.Hd[1],b.Hd[1],na.Hd[1],nb.Hd[1])+40-cam.y)/(1-.17-Math.min(.5,pad)));}
+    if(cam.holdT>0){cam.holdT-=dt;h=Math.max(h*cam.hold,(sep+190)/asp,(Math.max(a.Hd[1],b.Hd[1],na.Hd[1],nb.Hd[1])+72-cam.y)/(1-.17-Math.min(.5,pad)));}
     cam.creep=st.clock>=st.go?Math.min(1,cam.creep+dt/2600):0;h*=1-.07*cam.creep;
     const tx=(a.P[0]+b.P[0]+na.P[0]+nb.P[0])/4;if(!cam.init){cam.x=tx;cam.h=h*1.25;cam.init=true;}
     cam.x+=(tx-cam.x)*(1-Math.exp(-dt/80));cam.h+=(h-cam.h)*(1-Math.exp(-dt/(h>cam.h?95:330)));
