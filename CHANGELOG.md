@@ -26,6 +26,22 @@ Owner, 2026-12-26: improve the Combat Style creator, PC first ("Phone is last pr
   exact Core wording waits for the pages (Core pp.88-89). Play Mode still applies only Assassination by itself.
 - Tests: `tests/combat-style-creator.cjs`.
 
+---
+
+## The rebuilt Pits: a louder arena and a proper ending (preview behind `?pits=new`)
+
+Owner, 2026-12-26: "I trust you make your fixes", to four things Claude did not like about the restyled screen.
+
+- **More room to fight.** The site header steps out of the way during a bout, and the panel under the arena only comes up when
+  there is something to choose. The header is back on the result screen.
+- **Stronger arena colours.** The menus keep the site's quiet look; the four skies are at full strength.
+- **Crimson means damage during a fight.** Luck Points are gold, the marker on the roll track is ink, a fumble is hatched, and
+  conditions other than Bleeding are outlined.
+- **An ending.** The headline stands beside the one left standing, with the last blow, the round and the new rank; the rank bar
+  fills. A defeat drains the colour out of the arena.
+
+---
+
 ## The Pits, rebuilt: one climb, then for ever (preview behind `?pits=new`)
 
 Owner, 2026-12-25: "rework the pits in your own image. Stick figure animations with accurate Mythras combat rules are the only
