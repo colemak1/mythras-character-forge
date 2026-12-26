@@ -5,6 +5,28 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Combat Style creator
+
+Owner, 2026-12-26: improve the Combat Style creator, PC first ("Phone is last prio always. All my players use pc").
+
+- **A full-width creator** opens from the Culture, Career, Bonus Skills and Quick Skills steps. It replaces the wall of 64
+  weapon buttons, whose damage, Size and Reach only showed on hover.
+- **34 ready-made styles:** one for each of the 24 example styles the cultures list, eight by how you want to fight, and the
+  rulebook's own two (Meerish Infantry and Meerish Slinger, Core p.89).
+  Each fills in weapons and a trait, keeps a name you typed, and can be undone. Apart from the
+  rulebook's two, the sets are the Forge's suggestions, and the window says so.
+- **Weapons in a table** by type, with damage (your Damage Modifier included), Size, reach or range, Special Effects and
+  ENC, and a search by name or effect.
+- **Traits** show their full text, and say when they need something the style lacks (Shield Wall needs a shield).
+- **A live preview** gives the style's percentage, weapons, Special Effects and trait, with advice: unfinished parts, no way
+  to parry, and builds worth asking the GM about (more than four weapons or one trait), from the
+  guidance on Core pp.87-89. Nothing is blocked.
+- **Try it in the Pits** opens the arena in a new tab with the unsaved character and this style first.
+- **Fixed on the way:** a Combat Style taken as a hobby could never be given weapons or a trait; it now can.
+- Saved characters are unchanged (`S.styleDefs` as before). The 26 Core traits now match Core p.89 word for
+  word (six differed slightly), with rules from other pages kept apart as notes. Play Mode still applies only Assassination by itself.
+- Tests: `tests/combat-style-creator.cjs`, `tests/core-trait-text.cjs`.
+
 ## The rebuilt Pits: watch the fight again (preview behind `?pits=new`)
 
 Owner, 2026-12-26: "Do we have fight replay after?" The result screen has **Watch the fight** (or W): the whole bout as one

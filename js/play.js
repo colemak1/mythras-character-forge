@@ -2425,7 +2425,7 @@ function combatStylesReadOnlyHTML(){
     if(d.traits.length){
       h+=d.traits.map(tn=>{
         const t=COMBAT_TRAITS.find(x=>x.name===tn);if(!t)return"";
-        return '<details class="pm-fx-item"><summary>'+esc(t.name)+' <span class="pm-fx-badge">'+esc(t.category)+'</span></summary><p>'+esc(t.desc)+'</p></details>';
+        return '<details class="pm-fx-item"><summary>'+esc(t.name)+' <span class="pm-fx-badge">'+esc(t.category)+'</span></summary><p>'+esc(t.desc)+'</p>'+(t.note?'<p>'+esc(t.note)+'</p>':'')+'</details>';
       }).join("");
     }else h+='<p class="pm-empty">No Combat Style Traits attached.</p>';
     h+='</div>';
