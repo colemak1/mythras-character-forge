@@ -271,9 +271,11 @@ Object.assign(APP,{
      const snap=practiceSnapshot({state:S,campaignId:S.campaignId||null,name:S.concept.name});
      // The arena starts with the first style that has a weapon.
      snap.styles.sort((a,b)=>(b.key===key)-(a.key===key));
-     // The new tab gets a copy of this tab's sessionStorage. A roster left by
-     // The Pits tab would offer the saved characters instead, so clear it.
-     sessionStorage.removeItem("sitota-practice-roster-v1");
+     // The new tab gets a copy of this tab's sessionStorage. Both versions of
+     // The Pits read a roster, so hand over one holding this character alone
+     // ("new" is the route of a draft that has no saved id yet).
+     const id=String(S._libId||"new");
+     sessionStorage.setItem("sitota-practice-roster-v1",JSON.stringify({version:1,pick:id,fighters:[{id,name:snap.name,profile:snap}]}));
      sessionStorage.setItem("sitota-practice-character-v1",JSON.stringify(snap));
      const page=typeof pitsPage==="function"?pitsPage():"experiments/practice-combat.html";
      CS.msg=window.open(page+"?forge=1","_blank")?"The Pits opened in a new tab.":"Your browser blocked the new tab. Allow pop-ups for this site and try again.";
