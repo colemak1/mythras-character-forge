@@ -1,11 +1,11 @@
 /* The Pits, rebuilt, in the site's own look (owner, 2026-12-26: "the same ui as the rest of the site"). Colours, type and
    light/dark come from sitota-theme.css; the only colour added here is --you, the blue of the player's own fighter. */
-:root{--you:#4258a6;--you-soft:#dfe3f1}
-html[data-mode="dark"]{--you:#93a5ea;--you-soft:#2a3049}
+:root{--luck:#b98514;--you:#4258a6;--you-soft:#dfe3f1}
+html[data-mode="dark"]{--luck:#e0b04a;--you:#93a5ea;--you-soft:#2a3049}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}html{scrollbar-gutter:auto}
 body{display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
-.sitota-header{flex:none}:fullscreen .sitota-header{display:none}
+.sitota-header{flex:none}:fullscreen .sitota-header,[data-screen=fight]:not([data-ended]) .sitota-header{display:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
 h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:500;line-height:1.12;color:var(--bone)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -40,8 +40,8 @@ html[data-mode="dark"] #stage{filter:brightness(.8) saturate(.92)}
 .rail output{font:500 32px/1 var(--font-display);font-variant-numeric:lining-nums tabular-nums;text-align:right;grid-row:1/3;grid-column:2;min-width:96px}
 .rail output small{display:block;font:500 13px/1.2 var(--font-ui);margin-top:3px;color:var(--bone-dim)}
 .track{position:relative;height:12px;display:flex;border:1px solid var(--btn-line);background:var(--ink-0)}
-.track i{display:block;height:100%}.track .c{background:var(--bone)}.track .s{background:color-mix(in srgb,var(--you) 62%,var(--ink-1))}.track .x{background:var(--accent)}
-.track b{position:absolute;top:-6px;width:4px;height:22px;margin-left:-2px;background:var(--accent);box-shadow:0 0 0 2px var(--ink-1)}
+.track i{display:block;height:100%}.track .c{background:var(--bone)}.track .s{background:color-mix(in srgb,var(--you) 62%,var(--ink-1))}.track .x{background:repeating-linear-gradient(135deg,var(--bone) 0 2px,transparent 2px 4px)}
+.track b{position:absolute;top:-6px;width:4px;height:22px;margin-left:-2px;background:var(--bone);box-shadow:0 0 0 2px var(--ink-1)}
 .track u{position:absolute;top:-4px;width:2px;height:18px;margin-left:-1px;background:var(--bone-dim)}
 .verdict{background:var(--bone);color:var(--ink-0);border-radius:3px;padding:8px 14px;font-weight:500;font-size:16px;text-align:center}.verdict em{font-style:normal;font-weight:700}
 .sum{padding:10px 12px}.sum ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
@@ -58,8 +58,8 @@ html[data-mode="dark"] #stage{filter:brightness(.8) saturate(.92)}
 .plate strong{display:block;font:500 21px/1.15 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pips{display:flex;gap:5px;margin:7px 0;align-items:center;flex-wrap:wrap}.plate.b .pips,.plate.b .chips{justify-content:flex-end}
 .pips i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--bone-dim)}.pips i.on{background:var(--bone);border-color:var(--bone)}.plate.a .pips i.on{background:var(--you);border-color:var(--you)}
-.pips i.l{border-radius:1px;transform:rotate(45deg) scale(.8)}.pips i.l.on,.plate.a .pips i.l.on{background:var(--accent);border-color:var(--accent)}.pips s{width:5px}
-.chips{display:flex;gap:4px;flex-wrap:wrap}.chips span{font-size:13px;font-weight:500;line-height:1;padding:4px 7px;border-radius:2px;background:var(--accent);color:var(--on-accent);white-space:nowrap}.chips span.ok{background:none;color:var(--bone-dim);padding-inline:0;font-weight:400}
+.pips i.l{border-radius:1px;transform:rotate(45deg) scale(.8)}.pips i.l.on,.plate.a .pips i.l.on{background:var(--luck);border-color:var(--luck)}.pips s{width:5px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}.chips span{font-size:13px;font-weight:500;line-height:1;padding:4px 7px;border-radius:2px;border:1px solid var(--bone-dim);color:var(--bone);white-space:nowrap}.chips .hurt{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.chips span.ok{border-color:transparent;color:var(--bone-dim);padding-inline:0;font-weight:400}
 svg .z{fill:var(--bone);stroke:var(--ink-1);stroke-width:1.5}svg .minor{fill:#c98a3c}svg .serious{fill:var(--accent)}svg .major{fill:#6d0912}svg .plateon{stroke:var(--bone-dim);stroke-width:3}svg .ward{stroke:var(--you);stroke-width:3.5}
 
 /* where you choose */
@@ -95,7 +95,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .tale span:nth-child(-n+3){font:500 20px/1.3 var(--font-display)}.tale span:first-child{color:var(--you)}.tale b{font-weight:500}
 .field{display:grid;gap:6px;margin-top:14px;font-size:14px;font-weight:500;color:var(--bone-dim)}.field select{font:400 16px var(--font-ui);height:46px;border:1px solid var(--btn-line);border-radius:3px;background:var(--ink-1);color:var(--bone);padding:0 12px;max-width:420px}
 .modes{display:grid;gap:10px}
-.end{text-align:center}.end>h2{font-size:46px;letter-spacing:-.02em}.end>p{margin-top:4px;color:var(--bone-dim)}
+.end{text-align:center}.end>p{margin-top:4px;color:var(--bone-dim)}
 
 /* sheets */
 #sheet{border:1px solid var(--line);padding:0;background:var(--ink-1);color:var(--bone);width:min(820px,94vw);max-height:88dvh;margin:auto;border-radius:4px;overflow:auto}
@@ -107,6 +107,17 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .toggle{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.toggle p{font-size:14px;color:var(--bone-dim)}.toggle p b{display:block;font-size:16px;font-weight:500;color:var(--bone)}.toggle .field{margin:0}
 .seg{display:flex;border:1px solid var(--btn-line);border-radius:999px;padding:3px;background:var(--ink-0);flex:none}.seg button{min-height:38px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500;color:var(--bone-dim)}.seg button[aria-pressed=true]{background:var(--bone);color:var(--ink-0)}
 [data-screen=fight] .fb-button{display:none}
+/* in a fight crimson means damage and nothing else */
+[data-screen=fight] #bar button:hover{color:var(--bone)}[data-screen=fight] #deck .quiet{color:var(--bone-dim)}
+[data-screen=fight] .opt.go:hover{background:var(--you);border-color:var(--you);color:var(--ink-1)}
+
+/* how it ended: laid out like the front page, the headline beside the one left standing */
+#outcome{display:none}#outcome h2{font-size:clamp(52px,7vw,96px);letter-spacing:-.03em;line-height:.98;margin-bottom:14px}#outcome p{font-size:18px;color:var(--bone-dim)}#outcome .kick{font:600 15px/1.3 var(--font-ui);color:var(--accent);margin-bottom:12px}
+[data-ended] #outcome{display:block;position:absolute;z-index:1;left:20px;top:50%;transform:translateY(-50%)}
+[data-ended] #plates{display:none!important}[data-ended=lost] #stage{filter:saturate(.35) brightness(.92)}
+[data-ended] #outcome>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}#outcome>:nth-child(2){animation-delay:.08s!important}#outcome>:nth-child(n+3){animation-delay:.2s!important}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.end .ranks .done:nth-last-child(1 of .done){background:linear-gradient(var(--bone),var(--bone)) left/100% 100% no-repeat var(--line);animation:fill .7s .5s ease-out both}@keyframes fill{from{background-size:0 100%}}
 
 /* PC (owner, 2026-12-25: PC only). Below 900px it only has to hold together */
 @media(min-width:900px){
@@ -115,6 +126,9 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
   .plate{pointer-events:auto;width:min(300px,25vw)}.plate svg{height:78px}
   #rails{position:absolute;top:62px;left:50%;transform:translateX(-50%);width:min(680px,calc(100vw - min(600px,50vw) - 80px));padding:0;z-index:2}
   #tell{height:clamp(220px,31vh,340px)}
+  /* the picture gets the room while things happen; the panel comes up when there is something to choose */
+  [data-screen=fight]:not([data-ended]) #tell{height:116px;min-height:0;transition:height .28s ease .4s}
+  [data-screen=fight]:not([data-ended]) #tell:has(.opts){height:clamp(230px,34vh,360px);transition-delay:0s}
   #deck{padding:18px max(24px,calc(50vw - 680px)) 20px}
   .opts{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}.body .opts{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
   [data-screen=list] #deck,[data-screen=road] #deck{padding-top:26px}[data-screen=road] #tell{height:auto}
@@ -125,7 +139,9 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
   [data-screen=menu] #title{position:absolute;top:min(72px,8vh);left:max(24px,calc(50vw - 580px));width:460px}
   [data-screen=menu] #tell{z-index:2;margin:calc(min(72px,8vh) + 196px) 0 0 max(24px,calc(50vw - 580px));width:460px;align-self:start}[data-screen=menu] #deck{padding:0}
   .road{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 56px;align-items:start}.road>.full{grid-column:1/-1}.road p{font-size:17px;margin-top:8px;color:var(--prose)}.road h2{font-size:52px;letter-spacing:-.02em}.road h3{font-size:26px;margin-top:22px}.road .opt.go{text-align:center;min-height:56px}.road .opt.go b{font-size:18px}
-  [data-ended] #tell{height:auto;max-height:68vh}
+  [data-ended] #tell{height:auto;max-height:54vh}[data-ended] #stage{left:34%;width:66%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%);mask-image:linear-gradient(90deg,transparent 0,#000 30%)}
+  [data-ended] #outcome{left:max(24px,calc(50vw - 680px));width:min(520px,40vw)}
+  .end .ranks{max-width:none;margin:4px 0 40px}.end{text-align:left}.report{max-width:none;margin-top:0}.end>p+.report{margin-top:16px}
 }
 @media(max-width:899px){[data-screen=menu] #title{position:absolute;top:24px;left:20px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
