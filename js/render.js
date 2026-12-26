@@ -128,8 +128,11 @@ function renderRail(){
    +currentSteps().map((s,i)=>{
     const cls=["railstep"];if(i===S.step)cls.push("active");
     if(i<S.step&&stepPassed(i))cls.push("done");
-    return '<button class="'+cls.join(" ")+'" onclick="APP.go('+i+')"><span class="n">'+(i+1)+'</span><span class="lbl">'+s+'</span></button>';
+    return '<button class="'+cls.join(" ")+'"'+(i===S.step?' aria-current="step"':'')+' aria-label="Step '+(i+1)+' of '+currentSteps().length+': '+s+'" onclick="APP.go('+i+')"><span class="n">'+(i+1)+'</span><span class="lbl">'+s+'</span></button>';
   }).join("");
+  // Phones show the steps as a sideways strip: keep the current one in view.
+  const rail=$("#rail"),on=rail.querySelector&&rail.querySelector(".railstep.active");
+  if(on&&rail.scrollWidth>rail.clientWidth)rail.scrollLeft=on.offsetLeft-rail.offsetLeft-(rail.clientWidth-on.offsetWidth)/2;
 }
 function renderLedger(){
   let h='<h3>Characteristics</h3><div class="ledchars">'+CHARS.map(c=>'<div class="lc"><b>'+(effectiveChars()[c]??"&mdash;")+'</b><span>'+c+'</span></div>').join("")+'</div>';
@@ -165,7 +168,7 @@ function renderFoot(){
   const foot=$("#foot");
   foot.innerHTML=
    '<button class="nav" onclick="APP.go('+(S.step-1)+')" '+(S.step===0?"disabled":"")+'>&#8592; Back</button>'
-  +'<span class="vmsg '+(v.ok?"okmsg":"warn")+'">'+esc(v.msg||(v.ok&&!last?"Step complete.":""))+'</span>'
+  +'<span class="vmsg '+(v.ok?"okmsg":"warn")+'">'+esc(v.msg||(v.ok&&!last?(steps[S.step]==="Concept"&&!String(S.concept.name||"").trim()?"No name yet. You can add one later.":"Step complete."):""))+'</span>'
   +(overridable&&!v.ok?'<label><input type="checkbox" '+(S.overrides[S.step]?"checked":"")+' onchange="APP.override('+S.step+',this.checked)"> GM override &mdash; proceed anyway</label>':"")
   +(last?'':'<button class="nav primary" onclick="APP.go('+(S.step+1)+')" '+(stepPassed(S.step)?"":"disabled")+'>Next &#8594;</button>');
   // Footer height varies with wrapping (long validation messages, GM override
@@ -441,7 +444,6 @@ function homelandField(c){
 function stepConcept(){
   const c=S.concept;
   return head("Concept","Who is this character? Keep it simple for now &mdash; the numbers come next.")
-  +modeCard()+archetypeCard()+speciesCard()
   +'<div class="card"><div class="grid2">'
   +fld("Character name",tIn("concept","name",c.name,"e.g. Anathaym"))
   +fld("Player",tIn("concept","player",c.player,""))
@@ -456,7 +458,7 @@ function stepConcept(){
   +fld("Handedness",'<select onchange="APP.set(\'concept\',\'handed\',this.value)">'+["Right","Left","Ambidextrous"].map(o=>'<option '+(c.handed===o?"selected":"")+'>'+o+'</option>').join("")+'</select>')
   +fld("Body frame",'<select onchange="APP.set(\'concept\',\'frame\',this.value)">'+["Lithe","Medium","Heavy"].map(o=>'<option '+(c.frame===o?"selected":"")+'>'+o+'</option>').join("")+'</select>')
   +'</div>'+fld("Concept notes",'<textarea rows="3" onchange="APP.set(\'concept\',\'notes\',this.value)">'+esc(c.notes)+'</textarea>')
-  +'</div>'+ageCard()+heightWeightCard();
+  +'</div>'+modeCard()+archetypeCard()+speciesCard()+ageCard()+heightWeightCard();
 }
 
 function stepChars(){
@@ -596,7 +598,7 @@ function allocTable(phase,rows,pool,min,max,quote,groupOrder){
    +'<div class="pbar"><i style="width:'+Math.min(100,spent/pool*100)+'%"></i></div><span class="note">'+rem+' left'+(min?' &middot; '+min+'&ndash;'+max+' each':' &middot; max '+max+' each')+'</span></div>'
    +(quote?'<div class="rulequote">'+quote+'</div>':"")
    +Object.keys(S.alloc[phase]).filter(k=>aGet(phase,k)>0&&!seen.has(k)).map(k=>'<p class="note">Unavailable skill: '+esc(k)+' ('+aGet(phase,k)+' points). <button type="button" onclick="APP.clearAllocation(\''+phase+'\',\''+jsq(k)+'\')">Return points to pool</button></p>').join('')
-   +'<table class="alloc"><tr><th>Skill</th><th class="num">Base</th><th>'+phase+' pts</th><th class="num">Total %</th></tr>'
+   +'<table class="alloc allocpts"><tr><th>Skill</th><th class="num">Base</th><th>'+phase+' pts</th><th class="num">Total %</th></tr>'
    +rows.map((r,i)=>{
      const v=aGet(phase,r.key);
      const styleException=phase==="culture"&&r.key==="style:cult"&&S.cultStyleSmallAlloc;

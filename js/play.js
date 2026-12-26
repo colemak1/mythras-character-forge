@@ -1362,7 +1362,7 @@ function pmActionsInfoHTML(){
    +FREE_ACTIONS.map(([n,t])=>'<div><dt>'+esc(n)+' <span class="pmx-dim">Free</span></dt><dd>'+esc(t)+'</dd></div>').join("")+'</dl>';
 }
 function pmActionsPanelHTML(){
-  let h='<div class="pm-box pmx-actions"><h3>Actions <span class="pmx-dim">tap to spend AP</span></h3>';
+  let h='<div class="pm-box pmx-actions"><h3>Actions <span class="pmx-dim">tap to spend AP; the weapon and Evade buttons already do</span></h3>';
     // AP costs verified against Core pp.91–93, 106, 109.
     const maxAPnow=playMaxAP(),usedAPnow=Math.min(S.play.apUsed,maxAPnow),remainAPnow=maxAPnow-usedAPnow;
     // Reload is weapon-specific; using the first equipped ranged weapon silently
@@ -1728,6 +1728,18 @@ function pmTurnStripHTML(){
   if(S.play.surprised)h+='<p class="warn pmx-warn" role="status">Surprised (Core p.105): initiative −10; you can\'t defend until your initiative comes up; the first successful attack against you gains one extra Special Effect; no offensive actions for the rest of this round. New round clears it.</p>';
   return h;
 }
+// Attacks, parries and evades cost 1 Action Point each (Core pp.91-92). With
+// none left, the first tap warns and the second acts anyway, as in the Combat
+// Companion: a Luck Point can buy one more, and the GM has the last word.
+let PM_AP_WARN=null;
+function pmPayCombatAP(what){
+  const max=playMaxAP(),used=Math.min(Number(S.play.apUsed)||0,max),id=(S._libId||"")+"|"+what;
+  if(max-used>=1){S.play.apUsed=used+1;PM_AP_WARN=null;return true;}
+  if(PM_AP_WARN===id){PM_AP_WARN=null;return true;}
+  PM_AP_WARN=id;
+  PM_MSG="No Action Points left this round. Tap again to act anyway, or press New round.";
+  render();return false;
+}
 // The roll the combat card works on: the one chosen from the log, else the
 // newest combat roll.
 function pmResolveIndex(){
@@ -1758,7 +1770,7 @@ function pmResolveCardHTML(){
      +pmDamageLineHTML(r,i)
      +'<div class="pmx-doneacts">'+dmgBtn
      +(canRepeat?again("attack","Attack again")+(w&&!weaponCanParry(w)?'':again("defence","Parry")):'')
-     +(r.combatKind==="evade"?'<button type="button" class="pmx-act"'+ro+' onclick="APP.roll(\'std:Evade\')">Evade again</button>':'')
+     +(r.combatKind==="evade"?'<button type="button" class="pmx-act"'+ro+' onclick="APP.playEvade()">Evade again</button>':'')
      +'<button type="button" class="pmx-mini" onclick="PM_FX_EDIT=S.rollLog['+i+'];render()">Change</button>'
      +'<button type="button" class="pmx-mini" onclick="APP.playJumpToInjury()">Record damage</button></div></div>';
   }
@@ -1968,7 +1980,7 @@ function pmWeaponCardsHTML(){
    +'<div class="pmx-wpn-roll"><span class="sty">Unarmed <b>'+pmPctText("std:Unarmed")+'</b></span>'+btns("Unarmed","std:Unarmed","",true)+'</div></div>';
   // Evade is the defence that doesn't use a weapon (Core p.103).
   h+='<div class="pmx-wpn pmx-evade"><div class="pmx-wpn-roll"><span class="sty">Evade <b>'+pmPctText("std:Evade")+'</b> <span class="pmx-dim">dive clear; usually leaves you prone</span></span>'
-   +'<button class="pmx-act"'+(VIEW_ONLY?' disabled':'')+' onclick="APP.roll(\'std:Evade\')">Evade</button></div></div>';
+   +'<button class="pmx-act"'+(VIEW_ONLY?' disabled':'')+' onclick="APP.playEvade()">Evade</button></div></div>';
   if(!pmCarriedWeapons().length)h+='<p class="pm-empty">No weapons carried. Add one from Inventory (search, e.g. "sword") or the Money &amp; Gear step.</p>';
   return h+'</div>';
 }
@@ -2280,7 +2292,7 @@ function characterSheetBody(){
    +((S.community&&S.community.partyTie)?mkv('Party tie',esc(S.community.partyTie)):'')
    +(coreBackgroundLines().length?'<div class="mnotesmini">'+coreBackgroundLines().map(x=>'<div>'+esc(x)+'</div>').join('')+'</div>':'')
    +'<div class="mnotesmini">'+(S.concept.notes?esc(S.concept.notes):'<span class="note">No background notes yet.</span>')+'</div></div>';
-  h+='<div class="mtitlepanel"><div class="logo">Mythra<span>S</span></div><div class="sub2">Character Record</div></div>';
+  h+='<div class="mtitlepanel"><div class="logo">Mythras</div><div class="sub2">Character Record</div></div>';
   h+='<div class="mbox"><div class="mbox-t">Passions (Contacts, Allies &amp; Ties)</div>'
    +(S.passions.length?S.passions.map(p=>mkv(esc(p.name||"(unnamed)"),passionVal(p)+"%")).join(""):'<span class="note">No Passions recorded.</span>')
    +(S.community&&S.community.connections&&S.community.connections.length?'<div class="mnotesmini">'
