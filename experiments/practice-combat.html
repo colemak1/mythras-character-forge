@@ -515,7 +515,7 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 <link rel="stylesheet" href="pits-cine.css?v=5f257857a3">
 <link rel="stylesheet" href="pits-bottom.css?v=d1a66cc265">
 <link rel="stylesheet" href="../sitota-feedback.css?v=6aca1e830d">
-<link rel="stylesheet" href="../sitota-theme.css?v=13615056e6">
+<link rel="stylesheet" href="../sitota-theme.css?v=d90571ef14">
 </head>
 <body class="pits-page">
 <header class="sitota-header"><div class="sitota-header-inner"><a class="sitota-brand" href="../index.html#/"><img class="sitota-logo sitota-logo-light" src="../icons/logo.png" alt="" width="20" height="46"><img class="sitota-logo sitota-logo-dark" src="../icons/logo-light.png" alt="" width="20" height="46"><span class="sitota-brand-text">Sit’ota<small>Valeshar Campaign</small></span></a>
@@ -549,7 +549,7 @@ body{background:radial-gradient(ellipse at 50% 5%,var(--ink-2),var(--ink-0) 70%)
 <main class="main" id="root"></main>
 
 <script src="../js/combat-rules.js?v=be30eb515b"></script>
-<script src="../js/data.js?v=20fd472b54"></script>
+<script src="../js/data.js?v=4613664b54"></script>
 <script src="practice-character.js?v=e3fddc527f"></script>
 <script src="practice-guidance.js?v=cebd250af1"></script>
 <script src="pits-view.js?v=67441672c2"></script>
@@ -2192,7 +2192,7 @@ function render(){if(V.capturing)return;applyPitsTheme();if(typeof pitsArenaIdle
  '<p>Test · Learn · Survive</p>':''}</div><div class="header-actions">${!setup?(`<span class="pill">${esc(modeName(
  S.mode))}</span>${guidanceToggleHtml()}<button class="toolbutton pacebutton" data-act="speed" aria-label="Toggle combat presentation pace" `
  +`aria-pressed="${V.quick}">${V.quick?'Quick pace':'Standard pace'}</button><button class="toolbutton" data-act="reset">Exit battle</button>`):
- `<span class="pill">Rules prototype v23 · Turn scheduling</span>`}</div></section>${setup?setupHtml():S.phase==='intro'?opponentIntroHtml():
+ ''}</div></section>${setup?setupHtml():S.phase==='intro'?opponentIntroHtml():
  arenaHtml()}${!setup?resultModalHtml():''}${!setup?meleeEffectReference():
  ''}<details class="footer-notes"><summary>Prototype rules and limitations</summary><p>Forge characters enter through My Characters using a temporary `
  +`practice copy. Simplified melee, reactions, sourcebook-gated Special Effects, wounds, initiative and optional reach. Implemented: sourcebook-derived `

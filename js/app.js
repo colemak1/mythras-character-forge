@@ -71,6 +71,7 @@ async function importOneCharacter(imported,owner,showError){
   }
 }
 window.APP={
+ fold(k,open){FOLDS[k]=!!open;},
  go(i){if(i<0||i>=currentSteps().length)return;
    if(i>S.step){for(let s=S.step;s<i;s++){if(!stepPassed(s)){S.step=s;render();window.scrollTo(0,0);return;}}}
    S.step=i;render();window.scrollTo(0,0);},
@@ -821,7 +822,7 @@ window.APP={
  // rolled or built is meaningless afterwards — same reasoning, and the same
  // confirmation, as switching character tier.
  pickSpecies(key){
-   if(key!=="human" && key!=="" && key!==null && S.species!==key){alert("This species is legacy non-Core content and cannot be selected in Core-first mode.");return;}
+   if(key!=="human" && key!=="" && key!==null && S.species!==key){alert("That species can't be chosen for new characters.");return;}
    const nw=(key==="human"||!key)?(key||null):key;
    if(S.species===nw)return;
    if(charsReady()&&!confirm("Switching species resets your characteristics — each species rolls its own characteristic dice. Continue?"))return;
@@ -959,7 +960,9 @@ window.APP={
    }else{
      S.customCareer.isCustom=false;S.career=n;
      S.carProf=[null,null,null];S.carProfSpec=["","",""];S.alloc.career={};
-     S.carStyles=CAREERS[n].styleSlots.map(()=>({mode:"new",name:""}));this.skillsChanged();
+     // A slot the book calls "Cultural Style" is the style learned from the
+     // culture (Warrior, Core p.33 note 6; Mystic, p.31), if there is one.
+     S.carStyles=CAREERS[n].styleSlots.map(slot=>slot==="Cultural Style"&&S.cultStyleOn?{mode:"link",link:"style:cult",name:""}:{mode:"new",name:""});this.skillsChanged();
    }
  },
  customCareerName(v){S.customCareer.name=v;

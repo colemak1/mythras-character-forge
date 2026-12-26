@@ -103,3 +103,20 @@
   .cs-tabs{flex:1 1 100%;flex-wrap:wrap}
   .cs-bar input{min-width:0}
 }
+/* Creator clean-up: foldable parts, career groups, starting equipment, weapon shop */
+.foldcard>summary{cursor:pointer;font:600 17px/1.4 var(--font-ui);color:var(--bone)}
+.foldcard[open]>summary{margin-bottom:12px}
+#main .foldcard .card{border:0;box-shadow:none;padding:0;margin:0 0 20px;background:none}
+#main .foldcard .card::before,#main .foldcard .card::after{content:none}
+.foldcard .foldlede{margin-bottom:12px}
+.pickhead{margin:20px 0 10px;font:600 17px/1.4 var(--font-ui);color:var(--bone)}
+.pickhead .note{font-weight:400;margin-left:6px}
+.kit th{width:110px;text-align:left;vertical-align:top}
+.kit td b{display:block;margin-top:4px}
+#gearShop{font-family:var(--font-ui);font-size:15px;color:var(--bone)}
+#gearShop .cs-bar{flex-wrap:wrap}
+#gearShop .cs-bar input{min-height:40px;padding:0 12px}
+#gearShop .cs-tablewrap{max-height:380px}
+#gearShop .cs-check[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#gearShop .cs-table small{font-size:13px;color:var(--bone-dim)}
+.owned label{white-space:nowrap}

@@ -211,8 +211,9 @@ body:not(.menu-mode):not(.play-mode):not(.sheet-mode) .app{background:var(--ink-
 body[data-sitota-view="character"] #main{background:var(--paper)}
 body[data-sitota-view="character"] #rail,body[data-sitota-view="character"] #ledger{background:var(--ink-0)}
 #rail .railstep .n{font-family:var(--font-display);font-size:14px;font-variant-numeric:tabular-nums;border-radius:2px}
-#rail .railstep.done:not(.active) .n{font-size:14px}
-#rail .railstep.done:not(.active) .n::after{content:none}
+/* Finished steps show a tick (hidden by a restyle until 2026-12-26). */
+#rail .railstep.done:not(.active) .n{font-size:0;border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+#rail .railstep.done:not(.active) .n::after{font-family:var(--font-ui);font-size:14px;font-weight:700}
 #rail .railstep.active .n{background:var(--bone);border-color:var(--bone);color:var(--ink-0)}
 #rail .railstep.active{color:var(--bone)}
 .ledchars .lc b,.statbox b,.pmx-skinfo-pct{font-family:var(--font-display);font-variant-numeric:tabular-nums}

@@ -112,6 +112,11 @@ function csAdvice(key){
   if(d.weapons.length>CS_ASK_GM_WEAPONS)out.push({kind:"gm",text:d.weapons.length+" weapons. The book suggests two to four for most styles (Core pp.87–88). Broader ones depend on the campaign."});
   if(d.traits.length>CS_ASK_GM_TRAITS)out.push({kind:"gm",text:d.traits.length+" traits. A style may have more than one if your GM grants them (Core pp.88–89)."});
   if(ws.length&&!ws.some(weaponCanParry))out.push({kind:"tip",text:"Nothing here can parry. Up close you’d rely on Evade."});
+  // Core pp.87, 284: avoid the same weapon in two styles.
+  for(const s of stylesList())if(s.key!==key){
+    const both=d.weapons.filter(n=>styleDef(s.key).weapons.includes(n));
+    if(both.length)out.push({kind:"tip",text:both.join(" and ")+(both.length>1?" are":" is")+" also in "+(s.name||"another style")+". The book suggests not putting the same weapon in two styles (Core pp.87, 284)."});
+  }
   for(const t of d.traits){
     const n=CS_TRAIT_NEEDS[t];
     if(n&&ws.length&&!n.test(ws))out.push({kind:"need",text:t+" does nothing yet: it needs "+n.need+"."});
@@ -147,16 +152,18 @@ function csStartersHTML(key){
    +'<h4>From the rulebook (Core p.89)</h4>'+grid(core)
    +'<details class="cs-more"'+(CS.more?" open":"")+' ontoggle="APP.csMore(this.open)"><summary>'+(mine.length?"Styles from other cultures":"Styles by culture")+' ('+others.length+')</summary>'+grid(others)+'</details></section>';
 }
-function csWeaponRow(key,w,on){
+// act: the APP action a click runs. The Money & Gear shop (js/gear.js) shares these rows, with prices.
+function csWeaponRow(w,on,act,cost){
   const ranged=w.group==="Ranged",reach=ranged?esc(w.range||"—")+" m":esc(REACH_NAME[w.reach]||w.reach||"—");
   const size=ranged?(w.size?esc(w.size)+" force":"—"):esc(({S:"Small",M:"Medium",L:"Large",H:"Huge",E:"Enormous"})[w.size]||w.size||"—");
   const extra=[w.group==="Shield"?String(w.traits||"").replace(/Ranged Parry/,"Parries missiles").replace(/Passive Blocks (\d+) locations/,"covers $1 locations"):w.traits,ranged&&Number(w.load)?"Load "+w.load:""].filter(Boolean).join(" · ");
-  return '<tr class="'+(on?"on":"")+'" onclick="APP.csWeapon(\''+jsq(w.name)+'\')">'
-   +'<td><button type="button" class="cs-check" role="checkbox" aria-checked="'+on+'" aria-label="'+esc(w.name)+'" data-f="w:'+esc(w.name)+'" onclick="event.stopPropagation();APP.csWeapon(\''+jsq(w.name)+'\')">'+(on?"✓":"")+'</button></td>'
+  return '<tr class="'+(on?"on":"")+'" onclick="APP.'+act+'(\''+jsq(w.name)+'\')">'
+   +'<td><button type="button" class="cs-check" role="checkbox" aria-checked="'+on+'" aria-label="'+esc(w.name)+'" data-f="w:'+esc(w.name)+'" onclick="event.stopPropagation();APP.'+act+'(\''+jsq(w.name)+'\')">'+(on?"✓":"")+'</button></td>'
    +'<th scope="row">'+esc(w.name)+(w.custom?' <i class="cs-hb">homebrew</i>':"")+(extra?'<small>'+esc(extra)+'</small>':"")+'</th>'
    +'<td class="num">'+esc(csDamage(w))+'</td><td>'+size+'</td><td>'+reach+'</td>'
-   +'<td>'+(csEffects(w).map(esc).join(", ")||"—")+'</td><td class="num">'+esc(w.enc??"—")+'</td></tr>';
+   +'<td>'+(csEffects(w).map(esc).join(", ")||"—")+'</td><td class="num">'+esc(w.enc??"—")+'</td>'+(cost?'<td class="num">'+esc(w.cost??"—")+' sp</td>':"")+'</tr>';
 }
+const csWeaponHead=cost=>'<thead><tr><th><span class="cs-sr">Chosen</span></th><th>Weapon</th><th>Damage</th><th>Size</th><th>Reach / range</th><th>Special Effects</th><th>ENC</th>'+(cost?'<th>Cost</th>':'')+'</tr></thead>';
 function csWeaponsShown(){
   const q=CS.find.trim().toLowerCase();
   return allWeapons().filter(w=>(CS.tab==="All"||w.group===CS.tab||(CS.tab==="Homebrew"&&w.custom))
@@ -169,8 +176,8 @@ function csWeaponsHTML(key){
    +'<div class="cs-bar"><div class="cs-tabs" role="group" aria-label="Weapon type">'
    +tabs.map(([k,l])=>'<button type="button" data-f="tab:'+k+'" aria-pressed="'+(CS.tab===k)+'" onclick="APP.csTab(\''+k+'\')">'+l+'</button>').join("")+'</div>'
    +'<input type="search" data-f="find" aria-label="Search weapons" placeholder="Search name or effect, e.g. Impale" value="'+esc(CS.find)+'" oninput="APP.csFind(this.value)"></div>'
-   +(list.length?'<div class="cs-tablewrap" data-scroll="weapons" tabindex="0" role="region" aria-label="Weapons"><table class="cs-table"><thead><tr><th><span class="cs-sr">Chosen</span></th><th>Weapon</th><th>Damage</th><th>Size</th><th>Reach / range</th><th>Special Effects</th><th>ENC</th></tr></thead><tbody>'
-     +list.map(w=>csWeaponRow(key,w,d.weapons.includes(w.name))).join("")+'</tbody></table></div>'
+   +(list.length?'<div class="cs-tablewrap" data-scroll="weapons" tabindex="0" role="region" aria-label="Weapons"><table class="cs-table">'+csWeaponHead()+'<tbody>'
+     +list.map(w=>csWeaponRow(w,d.weapons.includes(w.name),"csWeapon")).join("")+'</tbody></table></div>'
     :'<p class="cs-empty">No weapons match. Clear the search or pick another type.</p>')
    +(csHasNumbers()?'<p class="cs-note">Damage includes your Damage Modifier where the weapon uses it.</p>':"")
    +'</section>';

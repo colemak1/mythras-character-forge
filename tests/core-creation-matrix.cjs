@@ -38,7 +38,7 @@ function configured(culture,career,style,linked,age){
 let builds=0;
 for(const culture of Object.keys(CULTURES))for(const career of Object.keys(CAREERS))for(const age of ['young','adult','middle','senior','old'])for(const [style,linked] of [[false,false],[true,false],[true,true]]){
  configured(culture,career,style,linked,age);
- for(const step of ['Concept','Characteristics','Attributes','Culture','Career','Bonus Skills','Community'])checkStep(step);
+ for(const step of ['Concept','Characteristics','Culture','Career','Bonus Skills','Background'])checkStep(step);
  const before=JSON.stringify({chars:S.chars,alloc:S.alloc,profs:acquiredProfs(),styles:stylesList(),values:allEntries().map(e=>[e.key,finalPct(e.key)])});
  S=JSON.parse(JSON.stringify(S));normalizeState();
  const after=JSON.stringify({chars:S.chars,alloc:S.alloc,profs:acquiredProfs(),styles:stylesList(),values:allEntries().map(e=>[e.key,finalPct(e.key)])});
@@ -81,7 +81,7 @@ S=freshState();S.chars={STR:12,CON:10,SIZ:12,DEX:12,INT:12,POW:12,CHA:10};
 S.fixedAP=4;assert(!validate(2).ok);for(const ap of [0,2,3]){S.fixedAP=ap;checkStep('Attributes');}
 S.passions=[{name:'Love <script>',type:'romantic',subjPOW:'',subjCHA:''}];
 S.age.category='senior';S.age.years=54;S.age.coreEvents=[{roll:4,summary:'A'},{roll:40,summary:'B'},{roll:81,summary:''}];
-assert(creationReview().some(r=>r.step==='Passions'&&r.status==='manual'));assert(creationReview().some(r=>r.text.startsWith('Background events:')));assert(creationReview().some(r=>r.text.startsWith('Ageing:')));
+assert(creationReview().some(r=>r.step==='Background'&&r.status==='manual'));assert(creationReview().some(r=>r.text.startsWith('Background events:')));assert(creationReview().some(r=>r.text.startsWith('Ageing:')));
 S.passions[0].startingOverride=75;S.age.coreEvents[2].summary='C';S.age.ageingReview={key:ageingReviewKey(),status:'resolved'};
 assert(!creationReview().some(r=>r.status==='manual'&&['Concept','Passions'].includes(r.step)));
 S.chars.STR=99;const i=currentSteps().indexOf('Characteristics');assert(creationReview().some(r=>r.status==='error'&&r.step==='Characteristics'));

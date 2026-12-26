@@ -560,6 +560,16 @@ const SOCIAL_CLASSES={
  "Primitive":[["Outcast",0.25],["Freeman",1],["Ruling",2]]
 };
 
+// Example Careers by Cultural Background (Core p.28). Examples, not limits:
+// the Career step lists these first and the rest under "ask your GM".
+// Civilised lists every career, so it has no second group.
+const CULTURE_CAREERS={
+ "Civilised":["Agent","Alchemist","Beast Handler","Courtesan","Courtier","Crafter","Entertainer","Farmer","Fisher","Herder","Hunter","Merchant","Miner","Mystic","Official","Physician","Priest","Sailor","Scholar","Scout","Shaman","Sorcerer","Thief","Warrior"],
+ "Barbarian":["Beast Handler","Crafter","Entertainer","Farmer","Fisher","Herder","Hunter","Merchant","Miner","Mystic","Official","Physician","Priest","Sailor","Scholar","Scout","Shaman","Thief","Warrior"],
+ "Nomadic":["Beast Handler","Crafter","Fisher","Herder","Hunter","Merchant","Official","Physician","Priest","Sailor","Scholar","Scout","Shaman","Thief","Warrior"],
+ "Primitive":["Beast Handler","Crafter","Fisher","Hunter","Physician","Sailor","Scholar","Scout","Shaman","Thief","Warrior"]
+};
+
 // Core p.24 social class d100 upper bounds, aligned with SOCIAL_CLASSES.
 const SOCIAL_CLASS_ROLL_BOUNDS={Barbarian:[5,15,80,95,100],Civilised:[2,20,70,95,99,100],Nomadic:[5,10,90,100],Primitive:[5,80,100]};
 function socialClassForRoll(culture,roll){

@@ -358,7 +358,7 @@ function freshState(){return {
  hobby:null, hobbySpec:"",
  cultMembership:{archetype:null,name:"",rank:0},
  community:{family:"",parents:"",siblings:"",reputation:"",connections:[],partyTie:"",resources:"",rolls:{},household:""},
- _creationFlowVersion:3,
+ _creationFlowVersion:4,
  qProf:[null,null,null], qProfSpec:["","",""], qStyleOn:false, qStyleName:"",
  alloc:{culture:{},career:{},bonus:{},quick:{}},
  passions:[],
@@ -597,19 +597,38 @@ function normalizeState(){
   const adv=S.xp.characteristics;
   if(!adv.permanent||typeof adv.permanent!=="object"||Array.isArray(adv.permanent))adv.permanent={};
   if(!Array.isArray(adv.training))adv.training=[];
+  if(S._creationFlowVersion<4)migrateStepsV4();
+  if(Number.isInteger(S.step))S.step=Math.min(Math.max(0,S.step),currentSteps().length-1);
 }
-// The Cult step (organisations, OR-C01..C03) sits after Community in both
-// modes; it was out of the flow until 2026-11-11 (#284). Keep the two arrays
-// in step: tests/organisations.cjs checks every name has its screen.
+// Creation steps (owner, 2026-12-26, creator clean-up): Attributes joined
+// Characteristics, and Passions, Community and Cult became one optional
+// Background step. Magic is a step only for a character who has magic. Every
+// choice that can add it comes earlier, so the steps before it never move.
+const STEP_SCREENS={"Concept":()=>stepConcept(),"Characteristics":()=>stepCharacteristics(),"Culture":()=>stepCulture(),"Career":()=>stepCareer(),
+ "Bonus Skills":()=>stepBonus(),"Quick Skills":()=>stepQuickSkills(),"Background":()=>stepBackground(),"Magic":()=>stepMagic(),
+ "Money & Gear":()=>stepMoney(),"Finish":()=>stepFinish()};
+function hasMagicStep(){
+  const m=S.magic||{};
+  return !!((m.folk&&m.folk.length)||(m.known&&m.known.length)||m.devotional>0||MAGIC_TRADITIONS.some(t=>hasMagicSkill(t.castSkill)));
+}
 function currentSteps(){
+  return ["Concept","Characteristics",...(S.creationMode==="quick"?["Quick Skills"]:["Culture","Career","Bonus Skills"]),"Background",
+    ...(hasMagicStep()?["Magic"]:[]),"Money & Gear","Finish"];
+}
+function stepFns(){return currentSteps().map(n=>STEP_SCREENS[n]);}
+// Steps as they were in version 3 saves, for the migration below.
+function stepsV3(){
   return S.creationMode==="quick"
    ?["Concept","Characteristics","Attributes","Quick Skills","Community","Cult","Passions","Magic","Money & Gear","Finish"]
    :["Concept","Characteristics","Attributes","Culture","Career","Bonus Skills","Community","Cult","Passions","Magic","Money & Gear","Finish"];
 }
-function stepFns(){
-  return S.creationMode==="quick"
-   ?[stepConcept,stepChars,stepAttrs,stepQuickSkills,stepCommunity,stepCult,stepPassions,stepMagic,stepMoney,stepFinish]
-   :[stepConcept,stepChars,stepAttrs,stepCulture,stepCareer,stepBonus,stepCommunity,stepCult,stepPassions,stepMagic,stepMoney,stepFinish];
+function migrateStepsV4(){
+  const names=currentSteps(),old=stepsV3();
+  const to=i=>{const n=old[i];return n===undefined?-1:names.indexOf(n==="Attributes"?"Characteristics":["Community","Cult","Passions"].includes(n)?"Background":n==="Magic"&&!names.includes(n)?"Money & Gear":n);};
+  if(Number.isInteger(S.step)&&to(S.step)>=0)S.step=to(S.step);
+  const was=S.overrides||{};S.overrides={};
+  Object.entries(was).forEach(([k,v])=>{const n=to(Number(k));if(n>=0&&v)S.overrides[n]=v;});
+  S._creationFlowVersion=4;
 }
 function ageBand(){return AGE_MAP[(S.age&&S.age.category)||"adult"]||AGE_MAP.adult;}
 // Core p.34 gives human age categories as dice expressions. Non-human
@@ -1684,8 +1703,7 @@ function validate(step){
         }
       }
     }
-    return ok();}
-   case "Attributes":{
+    // Fixed Action Points and Advantages (their own step until 2026-12-26).
     if(![0,2,3].includes(S.fixedAP))return bad("Fixed Action Points must be off, 2 or 3 for this table option.");
     if(S.archetype!=="ordinary"){
       const t=ARCHETYPES[S.archetype];
@@ -1785,7 +1803,7 @@ function validate(step){
     const s=aSum("bonus");
     if(s!==pool)return bad("Spend exactly "+pool+" bonus points ("+s+" spent).");
     return ok();}
-   case "Community":{
+   case "Background":{
     const c=S.community;
     for(const x of c.connections){
       if(!["Ally","Contact","Rival","Enemy"].includes(x.type))return bad("A community connection has an invalid relationship type.");
@@ -1828,7 +1846,7 @@ function creationReview(){
   }
   if(S.charMode==='roll'&&usesHumanPools()&&!S.poolA.length&&!S.poolB.length)
     add('Characteristics','manual','This saved character has no recorded dice pools. Confirm the starting scores with your GM, or record them as Manual. Saved scores are unchanged.');
-  for(const p of S.passions||[])if(passionVal(p)==='?')add('Passions','manual','Passion '+(p.name||'(unnamed)')+': enter the required subject characteristics or a GM-agreed starting percentage (p.23).');
+  for(const p of S.passions||[])if(passionVal(p)==='?')add('Background','manual','Passion '+(p.name||'(unnamed)')+': enter the required subject characteristics or a GM-agreed starting percentage (p.23).');
   const em=entryMap();
   for(const s of stylesList())if(!styleDef(s.key).weapons.length)
     add(s.key==='style:cult'?'Culture':s.key==='style:hobby'?'Bonus Skills':s.key==='style:quick'?'Quick Skills':'Career','manual','Combat Style '+(s.name||'(unnamed)')+' has no weapons chosen, so every weapon counts as outside it in Play Mode (Core p.88). Pick the weapons it covers.');
