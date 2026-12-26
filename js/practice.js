@@ -68,6 +68,9 @@ function pitsRoster(chars,owner){
   return {version:1,pick,fighters};
 }
 let pitsLaunching=false;
+// The rebuilt Pits (owner, 2026-12-25) open with ?pits=new until the owner has played them (AGENTS.md, "Forwards, not
+// backwards", rule 5); the arena that has been there since November stays the default.
+const pitsPage=()=>/[?&]pits=new(&|$)/.test(typeof location!=='undefined'&&location.search||'')?"experiments/pit.html":"experiments/practice-combat.html";
 function pitsLaunch(chars){
   const owner=AUTH_USER?.id||(MOCK_AUTH?"local":null);
   const roster=pitsRoster(chars,owner);
@@ -79,7 +82,7 @@ function pitsLaunch(chars){
     else sessionStorage.removeItem?.("sitota-practice-character-v1");
   }catch(e){PITS_MSG="Could not open The Pits: "+(e.message||"storage is unavailable")+".";return false;}
   // replace(), not assign(): Back from the arena returns to the page before The Pits instead of bouncing here again.
-  if(!pitsLaunching){pitsLaunching=true;location.replace("experiments/practice-combat.html?forge=1");}
+  if(!pitsLaunching){pitsLaunching=true;location.replace(pitsPage()+"?forge=1");}
   return true;
 }
 function renderPitsView(){
@@ -88,7 +91,7 @@ function renderPitsView(){
   const signedIn=!!(AUTH_USER||MOCK_AUTH),chars=Array.isArray(LIB_CACHE)?LIB_CACHE:null;
   let h='<div class="menuwrap pits-page st-page">'+stPageHead({eyebrow:'Training arena',title:'The Pits',h1Class:'pits-title',
     sub:'Fight your character against escalating opponents to learn Mythras combat before the campaign.'});
-  const fightFree='<p class="st-pits-free"><a class="st-btn" href="experiments/practice-combat.html">Fight without a character</a><span>A ready-made fighter, no character needed.</span></p>';
+  const fightFree='<p class="st-pits-free"><a class="st-btn" href="'+pitsPage()+'">Fight without a character</a><span>A ready-made fighter, no character needed.</span></p>';
   if(signedIn&&chars&&chars.length&&!PITS_MSG&&pitsLaunch(chars)){$("#main").innerHTML=h+'<p class="note" role="status">Opening the arena&hellip;</p></div>';return;}
   if(PITS_MSG)h+='<p class="warn" role="alert">'+esc(PITS_MSG)+'</p>';
   h+=pitsRecordHTML();
