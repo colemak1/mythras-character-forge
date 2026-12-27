@@ -38,6 +38,17 @@ const server=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent
     if(r.winner&&r.how==='injury'){const l=r.winner==='a'?'b':'a';assert(r.hip[l]<40,'bout '+i+' against '+r.foe+': the loser is still up, hips at '+r.hip[l].toFixed(0));}
     console.log('PASS bout '+i+' against '+r.foe+': '+r.how+' in '+r.rounds+' rounds; replayed in '+w.secs.toFixed(0)+' s'+(i%3===1?', skipping to the finish':i%3===2?', closed at once':'')+(w.lingered?', last blow slowed':'')+(i%3?'':', longest pause '+w.most+' ms'));
   }
+  // a fight that ends on an Impale: one weapon, drawn once, all the way through it and its replay (owner, 2026-12-26)
+  const blades=await page.evaluate(async()=>{
+    window.PIT_AUTO=true;let ends=0,frames=0;const bad=new Set(),tick=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0);});
+    const look=()=>{const L=PIT.stage.look,F=PIT.bout&&PIT.bout.F;if(!F||!L.a||!L.b||L.a.f!==F.a)return;frames++;for(const id of ['a','b']){const o=id==='a'?'b':'a',inHand=L[id].armed&&!L[id].stuck,inThem=L[o].lodged.filter(x=>x.by===id&&x.tool!=='shield'&&x.key===L[id].key).length;if(inHand&&inThem)bad.add(L[id].key+' in the hand and in the body');if(L[id].stuck&&inThem>1)bad.add('two in the body');}};
+    for(let i=0;i<60&&ends<6;i++){const H=PitFoes.HOUSE[i%2?1:0],f=PitFoes.LADDER[i%10];let last=null,done=false;
+      PIT.fight({kind:'climb',me:H,h:H,foe:f,a:{...H,skill:95,luckMax:H.luck,maxHp:CombatRules.hitPointsByLocation(H.con+H.siz)},b:{...f,luck:0},sky:f.sky,seed:i*11+1,where:f.name}).then(()=>done=true);
+      const go=async()=>{while(!done){for(let q=0;q<6;q++){PIT.stage.step(24);look();await null;}await tick();}for(let q=0;q<60;q++){PIT.stage.step(24);look();}};await go();
+      const o=PIT.bout.S.over,l=o.winner&&PIT.bout.F[o.winner==='a'?'b':'a'];if(!(o.how==='injury'&&l.lodged.some(x=>x.by===o.winner)))continue;
+      ends++;done=false;PIT.watch().then(()=>done=true);await go();}
+    return {ends,frames,bad:[...bad]};});
+  assert(blades.ends>=3,'only '+blades.ends+' fights ended on an Impale');assert.deepEqual(blades.bad,[]);console.log('PASS '+blades.ends+' fights ending on an Impale, watched twice: one blade');
   // a character from the Forge is the first thing on offer; an edited sheet goes in as it stands, whole, and the rank stays
   const locs=['Head','Chest','Abdomen','Right Arm','Left Arm','Right Leg','Left Leg'],all=n=>Object.fromEntries(locs.map(l=>[l,n]));
   const sheet=pct=>({version:1,pick:'c1',fighters:[{id:'c1',name:'Kaelen',profile:{version:1,name:'Kaelen',player:'x',chars:{STR:13,CON:14,SIZ:13,DEX:13,INT:11,POW:12,CHA:10},
