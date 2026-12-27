@@ -700,7 +700,7 @@ function canPickEffectForRoll(effect,r){
   const rule={offensive:!!effect[1],defensive:!!effect[2],requirement:effect[4]||""};
   if(!CombatRules.effectRoleAllows(rule,offense))return false;
   if(r.combatKind==="evade"&&["Enhance Parry","Blind Opponent"].includes(effect[0]))return false;
-  if(r.weapon&&!weaponAllowsEffect(effect,weaponForRoll(r.weapon)))return false;
+  if(r.weapon&&!weaponAllowsEffect(effect,weaponForRoll(r.weapon))&&!traitAllowsEffect(effect[0],r))return false;
   // Core pp.89, 97: Kill Silently needs a Combat Style with Assassination (the
   // GM confirms the first-attack-on-a-surprised-victim condition).
   if(effect[0]==="Kill Silently"&&!rollHasTrait(r,"Assassination"))return false;
@@ -1749,7 +1749,7 @@ function pmResolveIndex(){
 }
 function pmResolveCardHTML(){
   const i=pmResolveIndex();
-  if(i<0)return '<div class="pm-box pmx-resolve" id="pm-resolve"><h3>Combat roll <span class="pmx-dim">Ready</span></h3>'+pmCombatStepsHTML(null)+'<p class="pm-empty">Press <b>Attack</b> or <b>Parry</b> on a weapon below. Each attack or parry spends 1 Action Point. The result appears here, with the Special Effects it lets you choose.</p></div>';
+  if(i<0)return '<div class="pm-box pmx-resolve" id="pm-resolve"><h3>Combat roll <span class="pmx-dim">Ready</span></h3>'+pmCombatStepsHTML(null)+'<p class="pm-empty">Press <b>Attack</b> or <b>Parry</b> below. Each costs 1 Action Point.</p></div>';
   const r=S.rollLog[i];
   if(!PM_EFFECT_ROLL_REF||!S.rollLog.includes(PM_EFFECT_ROLL_REF))PM_EFFECT_ROLL_REF=r;
   const ro=VIEW_ONLY?' disabled':'';
@@ -1761,13 +1761,14 @@ function pmResolveCardHTML(){
     const what=r.combatRole==="attack"?"Attack":r.combatKind==="evade"?"Evade":"Parry";
     const w=r.weapon&&r.weapon!=="Unarmed"?weaponByName(r.weapon):null;
     const canRepeat=r.combatKind!=="evade"&&r.weapon&&(r.styleKey||r.fam);
+    const splitOpt=canSplitShield(r)?'<label class="pmx-opt"><input type="checkbox"'+ro+(r.atShield?' checked':'')+' onchange="APP.playSetAtShield('+i+',this.checked)"> I am damaging their shield <span class="pmx-dim">Shield Splitter: roll damage twice, keep the best</span></label>':'';
     const again=(role,label)=>'<button type="button" class="pmx-act'+(role==="attack"?' atk':'')+'"'+ro+' onclick="APP.rollWithWeapon(\''+jsq(r.weapon)+'\',\''+jsq(r.styleKey||'')+'\',\''+jsq(r.fam||'')+'\',\''+role+'\')">'+label+'</button>';
     const dmgBtn=pmCanRollDamage(r)&&!r.damage?'<button type="button" class="pmx-act atk"'+ro+' onclick="APP.playRollDamage('+i+')">Roll damage · '+esc(pmDamageWeapon(r).dmg)+'</button>':'';
     return '<div class="pm-box pmx-resolve pmx-resolve-done" id="pm-resolve"><h3>Combat roll <span class="pmx-dim">'+what+' · '+esc(r.weapon||r.label)+'</span></h3>'+pmCombatStepsHTML(r)
      +'<div class="pmx-doneline"><b class="pmx-resolve-d">'+(r.roll===100?"00":esc(String(r.roll)))+'</b><span class="pmx-tier '+pmDiceTier(r.tier)+'">'+esc(r.tier)+'</span>'
      +'<span class="pmx-donetext">'+what+' '+esc(r.weapon||r.label)+' vs '+(r.opponentAction==="no-parry"?'no defence':esc(r.oppTier))+' &rarr; '
      +(n0>0?'<b class="good">'+esc(picked.join(", "))+'</b>':n0<0?'opponent wins <b class="bad">'+(-n0)+' Special Effect'+(-n0>1?"s":"")+'</b>':'no effects')+'</span></div>'
-     +pmDamageLineHTML(r,i)
+     +splitOpt+traitRollNoteHTML(r)+pmDamageLineHTML(r,i)
      +'<div class="pmx-doneacts">'+dmgBtn
      +(canRepeat?again("attack","Attack again")+(w&&!weaponCanParry(w)?'':again("defence","Parry")):'')
      +(r.combatKind==="evade"?'<button type="button" class="pmx-act"'+ro+' onclick="APP.playEvade()">Evade again</button>':'')
@@ -1870,7 +1871,9 @@ function pmRollDamageFor(r,rng){
   const wpn=pmRollTerms(pmDiceTerms(w.dmg),rng,maxCount);
   // R7: Impale rolls the weapon dice twice; the attacker picks one, then adds
   // the Damage Modifier once (Core pp.97, 110). The better roll is preselected.
-  const impale=picks.includes("Impale")?pmRollTerms(pmDiceTerms(w.dmg),rng,maxCount).total:null;
+  // Shield Splitter does the same for Damage Weapon against a shield (Core p.89).
+  const split=splitsShield(r);
+  const impale=picks.includes("Impale")||split?pmRollTerms(pmDiceTerms(w.dmg),rng,maxCount).total:null;
   const dmRolled=dmTerms?pmRollTerms(dmTerms,rng,0):null;
   const dm=dmRolled?dmRolled.total:null,dmFaces=dmRolled?dmRolled.faces:[];
   // R8: Choose Location replaces the random roll (Core pp.95–96): no d20.
@@ -1882,6 +1885,7 @@ function pmRollDamageFor(r,rng){
   const dice=[...wT.dice.map((x,k)=>({sides:x.sides,value:wpn.faces[k]})),...(dmTerms&&dm!=null?dmTerms.dice.map((x,k)=>({sides:x.sides,value:dmFaces[k]})):[]),...(d20!=null?[{sides:20,value:d20}]:[])];
   const d={weaponDice:w.dmg,weaponRoll:wpn.total,dice,maxed:wpn.maxed,impaleRoll:impale,impaleUse:impale!=null&&impale>wpn.total?"second":"first",
     dmText:useDM?dmTxt:"none",dmRoll:dm,d20,loc,chooseLocation:choose};
+  if(split)d.splitShield=true;
   d.total=pmDamageTotal(d);
   return d;
 }
@@ -1896,16 +1900,18 @@ function pmDamageLineHTML(r,i){
   const ro=VIEW_ONLY?' disabled':'';
   const used=d.impaleRoll!=null&&d.impaleUse==="second"?d.impaleRoll:d.weaponRoll;
   const wpnTxt=d.impaleRoll!=null
-    ?'Impale: '+esc(d.weaponDice)+' rolled twice, <button type="button" class="pmx-mini'+(d.impaleUse!=="second"?" on":"")+'"'+ro+' onclick="APP.playImpaleChoice('+i+',\'first\')">'+d.weaponRoll+'</button> or <button type="button" class="pmx-mini'+(d.impaleUse==="second"?" on":"")+'"'+ro+' onclick="APP.playImpaleChoice('+i+',\'second\')">'+d.impaleRoll+'</button>, using '+used
+    ?(d.splitShield?'Shield Splitter: ':'Impale: ')+esc(d.weaponDice)+' rolled twice, <button type="button" class="pmx-mini'+(d.impaleUse!=="second"?" on":"")+'"'+ro+' onclick="APP.playImpaleChoice('+i+',\'first\')">'+d.weaponRoll+'</button> or <button type="button" class="pmx-mini'+(d.impaleUse==="second"?" on":"")+'"'+ro+' onclick="APP.playImpaleChoice('+i+',\'second\')">'+d.impaleRoll+'</button>, using '+used
     :esc(d.weaponDice)+' = '+d.weaponRoll;
+  const shift=hitLocationShift(r);
   const locTxt=d.chooseLocation
     ?'Choose Location: <select'+ro+' aria-label="Chosen hit location" onchange="APP.playSetDamageLoc('+i+',this.value)"><option value="">pick a location in reach</option>'+PLAY_HP_LOCS.map(l=>'<option'+(d.loc===l?' selected':'')+'>'+l+'</option>').join("")+'</select>'
+    :shift?'d20 '+d.d20+' &rarr; '+esc(shift.rolled)+'. '+shift.by+': <select'+ro+' aria-label="Hit location, or an adjoining one" onchange="APP.playShiftDamageLoc('+i+',this.value)">'+shift.options.map(l=>'<option'+(d.loc===l?' selected':'')+'>'+l+'</option>').join("")+'</select>'
     :'d20 '+d.d20+' &rarr; <b>'+esc(d.loc)+'</b>';
   return '<div class="pmx-dmg"><b class="pmx-dmg-n">'+d.total+'</b><div><b>damage</b> <span class="pmx-dim">before parry and armour</span>'
    +'<div class="pmx-small" style="margin:2px 0 0">'+wpnTxt+(d.maxed?' (maximised ×'+d.maxed+')':'')
    +(d.dmRoll==null?(d.dmText==="none"?' · no Damage Modifier':' · add your Damage Modifier'):' · DM '+esc(d.dmText)+' = '+d.dmRoll)
    +' · '+locTxt+'</div>'
-   +(d.impaleRoll!=null?'<div class="pmx-small" style="margin:2px 0 0">Pick the weapon roll now (Core p.97). Leaving the weapon in the wound needs it to get through armour and cause a wound.</div>':'')
+   +(d.impaleRoll!=null&&!d.splitShield?'<div class="pmx-small" style="margin:2px 0 0">Pick the weapon roll now (Core p.97). Leaving the weapon in the wound needs it to get through armour and cause a wound.</div>':'')
    +'<div class="pmx-small" style="margin:2px 0 0">A successful parry blocks by weapon size (Core pp.94–95); armour then reduces what is left.</div></div></div>';
 }
 // Four-step bar above the combat card: Attack → Opponent → Effects → Resolve.
@@ -1943,6 +1949,94 @@ function pmWeaponNotes(w){
   if(w.name==="Atlatl")out.push("Launcher: +1 Force step and +0/+25/+75m range to the dart or javelin it throws");
   return out.length?esc(out.join(" · "))+' <span class="pmx-dim">(Core pp.61–65)</span>':"";
 }
+/* Combat Style Traits in Play Mode (Core p.89).
+   Shows each trait on the attack, parry or evade it changes, and applies the
+   ones that change a roll the Forge makes. The trait's own rulebook text is
+   COMBAT_TRAITS; the short lines here only say where it matters. */
+const TRAIT_SIZE_ORDER=["S","M","L","H","E"];
+const TRAIT_SIZE_NAME={S:"Small",M:"Medium",L:"Large",H:"Huge",E:"Enormous"};
+function traitSizeUp(size){
+  const i=TRAIT_SIZE_ORDER.indexOf(size);
+  return i<0?null:TRAIT_SIZE_NAME[TRAIT_SIZE_ORDER[Math.min(i+1,TRAIT_SIZE_ORDER.length-1)]];
+}
+function styleHasTrait(key,trait){return !!key&&(styleDef(key).traits||[]).includes(trait);}
+// The trait belongs to the style used for the roll. Unarmed and Evade use a
+// plain skill, so any of the character's styles counts there.
+function anyStyleHasTrait(trait){return stylesList().some(s=>styleHasTrait(s.key,trait));}
+function weaponIsClubOrAxe(w){return !!w&&/\b(club|\w*axe)\b/i.test(w.name);}
+function weaponIsMelee(w){return !!w&&w.group!=="Ranged";}
+// Dual weapon combination: two one-handed items of this style being carried.
+function styleHasDualWeapons(key){
+  const own=styleDef(key).weapons||[];
+  return pmCarriedWeapons().filter(n=>{const w=weaponByName(n);return w&&own.includes(n)&&(w.group==="One-Handed"||w.group==="Shield");}).length>1;
+}
+// [trait, does it touch this weapon?, what to say]
+const WEAPON_TRAIT_LINES=[
+  ["Defensive Minded",w=>weaponCanParry(w)&&!!traitSizeUp(w.size),w=>"parries as "+traitSizeUp(w.size)+" if you take no offensive action this round"],
+  ["Batter Aside",w=>weaponIsMelee(w)&&!!traitSizeUp(w.size),w=>"counts as "+traitSizeUp(w.size)+" against parries if your Damage Modifier is two or more steps above theirs"],
+  ["Shield Splitter",w=>weaponIsClubOrAxe(w),()=>"Damage Weapon against a shield rolls damage twice and keeps the best"],
+  ["Knockout Blow",w=>/Stun Location/.test(w.effects||""),()=>"Stun Location lasts minutes when you attack with surprise"],
+  ["Do or Die",(w,key)=>w.group==="One-Handed"&&styleHasDualWeapons(key),()=>"can choose Flurry, alternating your two weapons"],
+  ["Throw Weapons",w=>weaponIsMelee(w)&&w.group!=="Shield",()=>"can be thrown at no penalty; halve the weapon's damage roll"],
+  ["Shield Wall",w=>w.group==="Shield",()=>"with two or more allies who have it: passively blocks one more location"],
+  ["Ranged Marksman",w=>w.group==="Ranged",()=>"move a random hit location to an adjoining one"],
+  ["Skirmishing",w=>w.group==="Ranged",()=>"can shoot at a run; attack capped at Athletics "+pmPctText("std:Athletics")]
+];
+function traitCoreText(name){const t=COMBAT_TRAITS.find(x=>x.name===name);return t?t.desc+(t.note?" "+t.note:""):"";}
+function traitLineHTML(name,text){
+  return '<div class="pmx-trait"><b title="'+esc(traitCoreText(name))+'">'+esc(name)+':</b> '+esc(text)+'</div>';
+}
+function weaponTraitLinesHTML(key,w){
+  return WEAPON_TRAIT_LINES.filter(([n,test])=>styleHasTrait(key,n)&&test(w,key)).map(([n,,say])=>traitLineHTML(n,say(w))).join("");
+}
+function unarmedTraitLinesHTML(){
+  return (anyStyleHasTrait("Unarmed Prowess")?traitLineHTML("Unarmed Prowess","your Unarmed blocks and parries count as Medium"):"");
+}
+function evadeTraitLinesHTML(){
+  return anyStyleHasTrait("Daredevil")?traitLineHTML("Daredevil","you stay on your feet when dodging blows in hand-to-hand combat"):"";
+}
+// Traits with no weapon, Unarmed or Evade line of their own right now.
+function otherTraitsHTML(){
+  const carried=pmCarriedWeapons().map(weaponByName).filter(Boolean),names=[];
+  for(const s of stylesList())for(const n of styleDef(s.key).traits||[]){
+    if(names.includes(n)||["Unarmed Prowess","Daredevil"].includes(n))continue;
+    const row=WEAPON_TRAIT_LINES.find(x=>x[0]===n);
+    const shown=row&&carried.some(w=>(styleDef(s.key).weapons||[]).includes(w.name)&&row[1](w,s.key));
+    if(!shown&&traitCoreText(n))names.push(n);
+  }
+  return names.length?'<div class="pmx-wpn pmx-othertraits"><b>Other Combat Style Traits</b>'+names.map(n=>'<details><summary>'+esc(n)+'</summary><p>'+esc(traitCoreText(n))+'</p></details>').join("")+'</div>':"";
+}
+// Do or Die lets a dual-weapon attack choose Flurry (normally Unarmed only).
+function traitAllowsEffect(effectName,r){
+  if(effectName!=="Flurry"||!r||r.combatRole!=="attack"||!styleHasTrait(r.styleKey,"Do or Die"))return false;
+  const w=weaponForRoll(r.weapon);
+  return !!w&&w.group==="One-Handed"&&styleHasDualWeapons(r.styleKey);
+}
+// Shield Splitter only matters once Damage Weapon has been chosen.
+function canSplitShield(r){
+  return !!r&&r.combatRole==="attack"&&(r.effectsPicked||[]).includes("Damage Weapon")
+    &&styleHasTrait(r.styleKey,"Shield Splitter")&&weaponIsClubOrAxe(weaponForRoll(r.weapon));
+}
+function splitsShield(r){return canSplitShield(r)&&!!r.atShield;}
+// Body areas that touch, for Ranged Marksman and the Marksman Special Effect.
+const ADJOINING_LOCATIONS={
+  "Head":["Chest"],
+  "Chest":["Head","Abdomen","Right Arm","Left Arm"],
+  "Abdomen":["Chest","Right Leg","Left Leg"],
+  "Right Arm":["Chest"],"Left Arm":["Chest"],
+  "Right Leg":["Abdomen"],"Left Leg":["Abdomen"]
+};
+function hitLocationShift(r){
+  const d=r&&r.damage,w=r&&weaponForRoll(r.weapon);
+  if(!d||d.chooseLocation||!w||w.group!=="Ranged")return null;
+  const by=styleHasTrait(r.styleKey,"Ranged Marksman")?"Ranged Marksman":(r.effectsPicked||[]).includes("Marksman")?"Marksman":null;
+  const rolled=d.locRolled||d.loc;
+  return by&&ADJOINING_LOCATIONS[rolled]?{by,rolled,options:[rolled,...ADJOINING_LOCATIONS[rolled]]}:null;
+}
+function traitRollNoteHTML(r){
+  return r&&r.targetSurprised&&(r.effectsPicked||[]).includes("Stun Location")&&styleHasTrait(r.styleKey,"Knockout Blow")
+    ?traitLineHTML("Knockout Blow","the stun lasts minutes instead of turns"):"";
+}
 function pmWeaponCardsHTML(){
   const styles=stylesList();
   const btns=(weapon,key,fam,canParry)=>{
@@ -1958,12 +2052,11 @@ function pmWeaponCardsHTML(){
   let h='<div class="pm-box pmx-weapons"><h3>Weapons</h3>';
   for(const n of pmCarriedWeapons()){
     const w=weaponByName(n);if(!w)continue;
-    const ranged=w.group==="Ranged",canParry=weaponCanParry(w),covering=styles.filter(s=>styleDef(s.key).weapons.includes(n));
+    const notes=pmWeaponNotes(w),ranged=w.group==="Ranged",canParry=weaponCanParry(w),covering=styles.filter(s=>styleDef(s.key).weapons.includes(n));
     h+='<div class="pmx-wpn"><div class="pmx-wpn-head"><span class="nm">'+esc(w.name)+'</span><span class="dmg">'+esc(w.dmg)+'</span></div>'
-     +'<div class="pmx-wpn-meta">'+meta(w)+(ranged?' · <button type="button" class="pmx-link" onclick="APP.pmPopup(\'range\')">Distance helper</button>':'')+'</div>';
-    const notes=pmWeaponNotes(w);if(notes)h+='<div class="pmx-wpn-note">'+notes+'</div>';
+     +'<div class="pmx-wpn-meta">'+meta(w)+(notes?' <span class="pmx-tip pmx-notetip" tabindex="0" role="button" aria-label="Special rules for '+esc(w.name)+'" onclick="event.stopPropagation()">Special rules<span class="pmx-tip-body" role="tooltip">'+notes+'</span></span>':'')+(ranged?' · <button type="button" class="pmx-link" onclick="APP.pmPopup(\'range\')">Distance helper</button>':'')+'</div>';
     if(covering.length){
-      h+=covering.map(s=>'<div class="pmx-wpn-roll"><span class="sty">'+esc(s.name)+' <b>'+pmPctText(s.key)+'</b></span>'+btns(n,s.key,"",canParry)+'</div>').join("");
+      h+=covering.map(s=>'<div class="pmx-wpn-roll"><span class="sty">'+esc(s.name)+'</span>'+btns(n,s.key,"",canParry)+'</div>'+weaponTraitLinesHTML(s.key,w)).join("");
     }else{
       const id=esc(n.replace(/\W+/g,"_"));
       h+='<div class="pmx-wpn-roll unfam"><span class="sty">Not in your Combat Styles (Core p.88)</span>'
@@ -1977,10 +2070,10 @@ function pmWeaponCardsHTML(){
   // Core pp.105–106: every human can fight unarmed with the Unarmed skill.
   h+='<div class="pmx-wpn"><div class="pmx-wpn-head"><span class="nm">Unarmed</span><span class="dmg">'+esc(unarmedDamageText())+'</span></div>'
    +'<div class="pmx-wpn-meta">Size S · Reach Touch · Core pp.105–106</div>'
-   +'<div class="pmx-wpn-roll"><span class="sty">Unarmed <b>'+pmPctText("std:Unarmed")+'</b></span>'+btns("Unarmed","std:Unarmed","",true)+'</div></div>';
+   +'<div class="pmx-wpn-roll"><span class="sty">Unarmed skill</span>'+btns("Unarmed","std:Unarmed","",true)+'</div>'+unarmedTraitLinesHTML()+'</div>';
   // Evade is the defence that doesn't use a weapon (Core p.103).
-  h+='<div class="pmx-wpn pmx-evade"><div class="pmx-wpn-roll"><span class="sty">Evade <b>'+pmPctText("std:Evade")+'</b> <span class="pmx-dim">dive clear; usually leaves you prone</span></span>'
-   +'<button class="pmx-act"'+(VIEW_ONLY?' disabled':'')+' onclick="APP.playEvade()">Evade</button></div></div>';
+  h+='<div class="pmx-wpn pmx-evade"><div class="pmx-wpn-roll"><span class="sty">Evade <b>'+pmPctText("std:Evade")+'</b> <span class="pmx-dim">'+(anyStyleHasTrait("Daredevil")?'dodge the blow':'dive clear; usually leaves you prone')+'</span></span>'
+   +'<button class="pmx-act"'+(VIEW_ONLY?' disabled':'')+' onclick="APP.playEvade()">Evade</button></div>'+evadeTraitLinesHTML()+'</div>'+otherTraitsHTML();
   if(!pmCarriedWeapons().length)h+='<p class="pm-empty">No weapons carried. Add one from Inventory (search, e.g. "sword") or the Money &amp; Gear step.</p>';
   return h+'</div>';
 }

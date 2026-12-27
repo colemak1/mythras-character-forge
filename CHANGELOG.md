@@ -5,6 +5,27 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Home and Play Mode: characters first, larger text, working traits
+
+Owner, 2026-12-26: go-ahead for Home and Play Mode. PC first.
+
+**Home**
+- Signed in, the banner is short, so your characters and their Play buttons are in the first screen (326px down, was 735px).
+  Visitors who are not signed in still get the full banner.
+
+**Play Mode**
+- Text is at least 13px and small capital labels 12px (the smallest were 9 to 11px).
+- Weapon cards are shorter: a weapon's special rules open from a **Special rules** hover, and the skill percentage shows
+  once, on the button. The menu for a weapon outside your Combat Styles has its own full-width line.
+- **Combat Style Traits** (Core p.89) show on the attack, parry or evade they change; hover the name for the book's text.
+  Traits with no line there are listed under the weapons. These change what the Forge rolls or allows:
+  - Shield Splitter: with Damage Weapon against a shield, clubs and axes roll damage twice and keep the best.
+  - Ranged Marksman (and the Marksman Special Effect): move a rolled hit location to an adjoining one.
+  - Do or Die: a one-handed attack can choose Flurry while you carry two one-handed weapons of that style.
+- The others are reminders; the table applies them (for example Defensive Minded's larger parry Size).
+
+**Tests:** `tests/play-traits-home.cjs`, which also fails if merge conflict markers are left in any site file.
+
 ## Character creator clean-up
 
 Owner, 2026-12-26: go-ahead for the creator clean-up, from a check against the owner's Core rulebook and an outside review. PC first.
