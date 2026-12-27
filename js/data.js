@@ -495,10 +495,13 @@ const COMBAT_TRAITS=[
  {name:"Windage",category:"Ranged",source:"Shores Of Korantia",desc:"Reduce the difficulty imposed by wind strength by one grade."}
 ];
 const COMBAT_TRAIT_CATEGORIES=[...new Set(COMBAT_TRAITS.map(t=>t.category))];
-// Only the 26 Core traits (p.89) are offered for now (owner, 2026-11-07).
-// Supplement traits stay in COMBAT_TRAITS so saved characters keep theirs;
-// they can be offered again per supplement book later.
-function offeredCombatTraits(){return COMBAT_TRAITS.filter(t=>t.source==="Mythras");}
+// Every trait is offered, from every book (owner, 2026-12-26; before that only
+// the 26 Core ones, 2026-11-07). The creator shows each trait's book.
+function offeredCombatTraits(){return COMBAT_TRAITS;}
+// The book a trait is from, in full, for the player.
+const TRAIT_BOOKS={"Mythras":"Core p.89","AiG":"Adventures in Glorantha","Hyborean":"Hyborean traits","raleel campaign":"raleel’s campaign",
+ "Stupor Mundi - Alephtar Games":"Stupor Mundi (Alephtar Games)","Shores Of Korantia":"Shores of Korantia","Supplement (not in Core p.89)":"Supplement","rangerdan's combat style traits":"rangerdan’s traits"};
+function traitBook(t){return Object.hasOwn(TRAIT_BOOKS,t.source)?TRAIT_BOOKS[t.source]:t.source;}
 
 // Armour Table (p.58), Base Construction rows — AP/ENC per location, and the
 // pre-computed full 7-location Suit ENC/Cost/Armour Penalty for reference.

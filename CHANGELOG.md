@@ -5,6 +5,21 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Every Combat Style Trait, with suggestions for your weapons
+
+Owner, 2026-12-26: keep every trait, and recommend traits as weapons are clicked.
+
+- The Combat Style creator offers all 102 traits, not only the 26 Core ones. Each shows its book. Text outside Core p.89
+  comes from the Traits Encyclopedia V2.3 and has not been checked against the original books.
+- **Suggestions** beside the weapon table change as weapons are picked: up to four, each with the reason, never two that do
+  the same job. They are the Forge's own judgement, and the window says so. "See every match" lists the rest.
+- Traits can be filtered: suits your weapons, all, Core book, unarmed, ranged, mounted, formation.
+- Play Mode also acts on Create Opening and Lunge (Flurry), Bison Tribe Combat Style (as Shield Splitter), Marksmanship,
+  Sagittan Peltast and Antelope Lancer (as Ranged Marksman), and Hooker (Pin Weapon on a normal success). Hatchets now
+  count as axes for Shield Splitter there, as they already did in the creator.
+
+**Tests:** `combat-style-creator.cjs`, `play-traits-home.cjs`, `play-inventory-traits.cjs`.
+
 ## Home and Play Mode: characters first, larger text, working traits
 
 Owner, 2026-12-26: go-ahead for Home and Play Mode. PC first.

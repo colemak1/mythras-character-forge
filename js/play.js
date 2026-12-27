@@ -652,6 +652,7 @@ function pinWeaponWithoutCritical(effect,r){
   if(!effect||effect[0]!=="Pin Weapon"||!r||!r.weapon)return false;
   const w=weaponByName(r.weapon);if(!w)return false;
   if(weaponTraits(w).includes("Entrapping"))return true;
+  if(w.group!=="Ranged"&&(r.tier==="Success"||r.tier==="Critical")&&styleHasTrait(r.styleKey,"Hooker"))return true;
   return w.name==="Javelin"&&w.group==="Ranged"&&r.combatRole==="attack"&&r.vsShield===true;
 }
 // Core p.61: Offensive weapons cannot be used to parry.
@@ -1761,7 +1762,7 @@ function pmResolveCardHTML(){
     const what=r.combatRole==="attack"?"Attack":r.combatKind==="evade"?"Evade":"Parry";
     const w=r.weapon&&r.weapon!=="Unarmed"?weaponByName(r.weapon):null;
     const canRepeat=r.combatKind!=="evade"&&r.weapon&&(r.styleKey||r.fam);
-    const splitOpt=canSplitShield(r)?'<label class="pmx-opt"><input type="checkbox"'+ro+(r.atShield?' checked':'')+' onchange="APP.playSetAtShield('+i+',this.checked)"> I am damaging their shield <span class="pmx-dim">Shield Splitter: roll damage twice, keep the best</span></label>':'';
+    const splitOpt=canSplitShield(r)?'<label class="pmx-opt"><input type="checkbox"'+ro+(r.atShield?' checked':'')+' onchange="APP.playSetAtShield('+i+',this.checked)"> I am damaging their shield <span class="pmx-dim">'+esc(styleTraitOf(r.styleKey,TRAITS_SPLIT_SHIELD))+': roll damage twice, keep the best</span></label>':'';
     const again=(role,label)=>'<button type="button" class="pmx-act'+(role==="attack"?' atk':'')+'"'+ro+' onclick="APP.rollWithWeapon(\''+jsq(r.weapon)+'\',\''+jsq(r.styleKey||'')+'\',\''+jsq(r.fam||'')+'\',\''+role+'\')">'+label+'</button>';
     const dmgBtn=pmCanRollDamage(r)&&!r.damage?'<button type="button" class="pmx-act atk"'+ro+' onclick="APP.playRollDamage('+i+')">Roll damage · '+esc(pmDamageWeapon(r).dmg)+'</button>':'';
     return '<div class="pm-box pmx-resolve pmx-resolve-done" id="pm-resolve"><h3>Combat roll <span class="pmx-dim">'+what+' · '+esc(r.weapon||r.label)+'</span></h3>'+pmCombatStepsHTML(r)
@@ -1900,7 +1901,7 @@ function pmDamageLineHTML(r,i){
   const ro=VIEW_ONLY?' disabled':'';
   const used=d.impaleRoll!=null&&d.impaleUse==="second"?d.impaleRoll:d.weaponRoll;
   const wpnTxt=d.impaleRoll!=null
-    ?(d.splitShield?'Shield Splitter: ':'Impale: ')+esc(d.weaponDice)+' rolled twice, <button type="button" class="pmx-mini'+(d.impaleUse!=="second"?" on":"")+'"'+ro+' onclick="APP.playImpaleChoice('+i+',\'first\')">'+d.weaponRoll+'</button> or <button type="button" class="pmx-mini'+(d.impaleUse==="second"?" on":"")+'"'+ro+' onclick="APP.playImpaleChoice('+i+',\'second\')">'+d.impaleRoll+'</button>, using '+used
+    ?(d.splitShield?esc(styleTraitOf(r.styleKey,TRAITS_SPLIT_SHIELD)||'Shield Splitter')+': ':'Impale: ')+esc(d.weaponDice)+' rolled twice, <button type="button" class="pmx-mini'+(d.impaleUse!=="second"?" on":"")+'"'+ro+' onclick="APP.playImpaleChoice('+i+',\'first\')">'+d.weaponRoll+'</button> or <button type="button" class="pmx-mini'+(d.impaleUse==="second"?" on":"")+'"'+ro+' onclick="APP.playImpaleChoice('+i+',\'second\')">'+d.impaleRoll+'</button>, using '+used
     :esc(d.weaponDice)+' = '+d.weaponRoll;
   const shift=hitLocationShift(r);
   const locTxt=d.chooseLocation
@@ -1963,8 +1964,12 @@ function styleHasTrait(key,trait){return !!key&&(styleDef(key).traits||[]).inclu
 // The trait belongs to the style used for the roll. Unarmed and Evade use a
 // plain skill, so any of the character's styles counts there.
 function anyStyleHasTrait(trait){return stylesList().some(s=>styleHasTrait(s.key,trait));}
-function weaponIsClubOrAxe(w){return !!w&&/\b(club|\w*axe)\b/i.test(w.name);}
+function weaponIsClubOrAxe(w){return !!w&&/\b(club|hatchet|\w*axe)\b/i.test(w.name);}
 function weaponIsMelee(w){return !!w&&w.group!=="Ranged";}
+// Traits from other books that do what a Core trait does.
+const TRAITS_DUAL_FLURRY=["Do or Die","Create Opening"],TRAITS_SPLIT_SHIELD=["Shield Splitter","Bison Tribe Combat Style"],
+ TRAITS_SHIFT_LOCATION=["Ranged Marksman","Marksmanship","Sagittan Peltast","Antelope Lancer"];
+function styleTraitOf(key,names){return names.find(n=>styleHasTrait(key,n))||null;}
 // Dual weapon combination: two one-handed items of this style being carried.
 function styleHasDualWeapons(key){
   const own=styleDef(key).weapons||[];
@@ -1974,12 +1979,20 @@ function styleHasDualWeapons(key){
 const WEAPON_TRAIT_LINES=[
   ["Defensive Minded",w=>weaponCanParry(w)&&!!traitSizeUp(w.size),w=>"parries as "+traitSizeUp(w.size)+" if you take no offensive action this round"],
   ["Batter Aside",w=>weaponIsMelee(w)&&!!traitSizeUp(w.size),w=>"counts as "+traitSizeUp(w.size)+" against parries if your Damage Modifier is two or more steps above theirs"],
-  ["Shield Splitter",w=>weaponIsClubOrAxe(w),()=>"Damage Weapon against a shield rolls damage twice and keeps the best"],
+  ...TRAITS_SPLIT_SHIELD.map(n=>[n,w=>weaponIsClubOrAxe(w),()=>"Damage Weapon against a shield rolls damage twice and keeps the best"]),
   ["Knockout Blow",w=>/Stun Location/.test(w.effects||""),()=>"Stun Location lasts minutes when you attack with surprise"],
-  ["Do or Die",(w,key)=>w.group==="One-Handed"&&styleHasDualWeapons(key),()=>"can choose Flurry, alternating your two weapons"],
+  ...TRAITS_DUAL_FLURRY.map(n=>[n,(w,key)=>w.group==="One-Handed"&&styleHasDualWeapons(key),()=>"can choose Flurry, alternating your two weapons"]),
+  ["Lunge",w=>w.name==="Rapier",()=>"can choose Flurry"],
+  ["Hooker",weaponIsMelee,()=>"can choose Pin Weapon on a normal success"],
+  ["Dagger Prowess",w=>/^(Dagger|Knife|Main Gauche)$/.test(w.name),()=>"parries as Medium"],
+  ["Flurry",w=>w.group==="Shield",()=>"after parrying with it, spend 1 more Action Point to strike with your sword"],
+  ["Reload Drill",w=>w.group==="Ranged"&&Number(w.load)>0,()=>"loads one action faster; Rapid Reload is not available for it"],
+  ["Crossbow Handling",w=>/crossbow/i.test(w.name),()=>"shots at Standard difficulty become Easy"],
+  ["Longbow",w=>w.name==="Long bow",()=>"+1 damage"],
+  ["Strong Pull",w=>/\bbow\b/i.test(w.name),()=>"raise your Damage Modifier one step"],
   ["Throw Weapons",w=>weaponIsMelee(w)&&w.group!=="Shield",()=>"can be thrown at no penalty; halve the weapon's damage roll"],
   ["Shield Wall",w=>w.group==="Shield",()=>"with two or more allies who have it: passively blocks one more location"],
-  ["Ranged Marksman",w=>w.group==="Ranged",()=>"move a random hit location to an adjoining one"],
+  ...TRAITS_SHIFT_LOCATION.map(n=>[n,w=>w.group==="Ranged",()=>"move a random hit location to an adjoining one"]),
   ["Skirmishing",w=>w.group==="Ranged",()=>"can shoot at a run; attack capped at Athletics "+pmPctText("std:Athletics")]
 ];
 function traitCoreText(name){const t=COMBAT_TRAITS.find(x=>x.name===name);return t?t.desc+(t.note?" "+t.note:""):"";}
@@ -1990,16 +2003,17 @@ function weaponTraitLinesHTML(key,w){
   return WEAPON_TRAIT_LINES.filter(([n,test])=>styleHasTrait(key,n)&&test(w,key)).map(([n,,say])=>traitLineHTML(n,say(w))).join("");
 }
 function unarmedTraitLinesHTML(){
-  return (anyStyleHasTrait("Unarmed Prowess")?traitLineHTML("Unarmed Prowess","your Unarmed blocks and parries count as Medium"):"");
+  return (["Unarmed Prowess","Eight Jab Doom"].filter(anyStyleHasTrait).map(n=>traitLineHTML(n,"your Unarmed blocks and parries count as Medium")).join(""));
 }
 function evadeTraitLinesHTML(){
-  return anyStyleHasTrait("Daredevil")?traitLineHTML("Daredevil","you stay on your feet when dodging blows in hand-to-hand combat"):"";
+  return (anyStyleHasTrait("Daredevil")?traitLineHTML("Daredevil","you stay on your feet when dodging blows in hand-to-hand combat"):"")
+    +(anyStyleHasTrait("Dodge")?traitLineHTML("Dodge","can count as a Small parry instead, without going prone"):"");
 }
 // Traits with no weapon, Unarmed or Evade line of their own right now.
 function otherTraitsHTML(){
   const carried=pmCarriedWeapons().map(weaponByName).filter(Boolean),names=[];
   for(const s of stylesList())for(const n of styleDef(s.key).traits||[]){
-    if(names.includes(n)||["Unarmed Prowess","Daredevil"].includes(n))continue;
+    if(names.includes(n)||["Unarmed Prowess","Eight Jab Doom","Daredevil","Dodge"].includes(n))continue;
     const row=WEAPON_TRAIT_LINES.find(x=>x[0]===n);
     const shown=row&&carried.some(w=>(styleDef(s.key).weapons||[]).includes(w.name)&&row[1](w,s.key));
     if(!shown&&traitCoreText(n))names.push(n);
@@ -2008,14 +2022,16 @@ function otherTraitsHTML(){
 }
 // Do or Die lets a dual-weapon attack choose Flurry (normally Unarmed only).
 function traitAllowsEffect(effectName,r){
-  if(effectName!=="Flurry"||!r||r.combatRole!=="attack"||!styleHasTrait(r.styleKey,"Do or Die"))return false;
+  if(effectName!=="Flurry"||!r||r.combatRole!=="attack")return false;
   const w=weaponForRoll(r.weapon);
+  if(styleHasTrait(r.styleKey,"Lunge")&&w&&w.name==="Rapier")return true;
+  if(!styleTraitOf(r.styleKey,TRAITS_DUAL_FLURRY))return false;
   return !!w&&w.group==="One-Handed"&&styleHasDualWeapons(r.styleKey);
 }
 // Shield Splitter only matters once Damage Weapon has been chosen.
 function canSplitShield(r){
   return !!r&&r.combatRole==="attack"&&(r.effectsPicked||[]).includes("Damage Weapon")
-    &&styleHasTrait(r.styleKey,"Shield Splitter")&&weaponIsClubOrAxe(weaponForRoll(r.weapon));
+    &&!!styleTraitOf(r.styleKey,TRAITS_SPLIT_SHIELD)&&weaponIsClubOrAxe(weaponForRoll(r.weapon));
 }
 function splitsShield(r){return canSplitShield(r)&&!!r.atShield;}
 // Body areas that touch, for Ranged Marksman and the Marksman Special Effect.
@@ -2029,7 +2045,7 @@ const ADJOINING_LOCATIONS={
 function hitLocationShift(r){
   const d=r&&r.damage,w=r&&weaponForRoll(r.weapon);
   if(!d||d.chooseLocation||!w||w.group!=="Ranged")return null;
-  const by=styleHasTrait(r.styleKey,"Ranged Marksman")?"Ranged Marksman":(r.effectsPicked||[]).includes("Marksman")?"Marksman":null;
+  const by=styleTraitOf(r.styleKey,TRAITS_SHIFT_LOCATION)||((r.effectsPicked||[]).includes("Marksman")?"Marksman":null);
   const rolled=d.locRolled||d.loc;
   return by&&ADJOINING_LOCATIONS[rolled]?{by,rolled,options:[rolled,...ADJOINING_LOCATIONS[rolled]]}:null;
 }

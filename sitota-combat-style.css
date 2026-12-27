@@ -120,3 +120,13 @@
 #gearShop .cs-check[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 #gearShop .cs-table small{font-size:13px;color:var(--bone-dim)}
 .owned label{white-space:nowrap}
+/* Suggestions: traits that suit the weapons picked so far */
+.cs-suggest{display:grid;gap:6px}
+.cs-suggest button{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;background:var(--ink-0)}
+.cs-suggest button:hover{border-color:var(--accent)}
+.cs-suggest b{font-weight:600}
+.cs-suggest span{font-size:14px}
+.cs-dialog .cs-seeall{margin-top:6px;border:0;background:none;padding:4px 0;color:var(--accent);font-size:14px;font-weight:600;text-decoration:underline}
+.cs-trait .why{color:var(--accent);font-weight:600}
+.cs-traitbar{flex-wrap:wrap}
+.cs-dialog .cs-tabs button:disabled{opacity:.5;cursor:not-allowed}

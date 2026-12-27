@@ -52,6 +52,15 @@ test('Ranged Marksman moves a rolled location one step, and only one',()=>{
  withTraits([],['Short bow']);attack('Short bow');run('S.rollLog[0].damage={loc:"Chest",d20:11}');assert.equal(run('hitLocationShift(S.rollLog[0])'),null);
  assert.deepEqual(JSON.parse(run('JSON.stringify(PLAY_HP_LOCS.filter(l=>!ADJOINING_LOCATIONS[l]))')),[]);
 });
+test('traits from other books that do the same thing work the same way',()=>{
+ withTraits(['Create Opening'],['Dagger','Shortsword']);attack('Dagger');assert.equal(run(flurry),true);
+ withTraits(['Lunge'],['Rapier','Dagger']);attack('Rapier');assert.equal(run(flurry),true);attack('Dagger');assert.equal(run(flurry),false,'rapier only');
+ withTraits(['Bison Tribe Combat Style'],['Battleaxe']);attack('Battleaxe',['Damage Weapon']);run('APP.playSetAtShield(0,true)');assert.equal(run('splitsShield(S.rollLog[0])'),true);
+ withTraits(['Marksmanship'],['Short bow']);attack('Short bow');run('S.rollLog[0].damage={loc:"Chest",d20:11}');assert.equal(run('hitLocationShift(S.rollLog[0]).by'),'Marksmanship');
+ const pin='canPickEffectForRoll(SPECIAL_EFFECTS.find(e=>e[0]==="Pin Weapon"),S.rollLog[0])';
+ withTraits(['Hooker'],['Mace']);attack('Mace');assert.equal(run(pin),true);
+ withTraits([],['Mace']);attack('Mace');assert.equal(run(pin),false,'needs a Critical without it');
+});
 test('traits show on the row they change, the rest once below',()=>{
  withTraits(['Defensive Minded','Daredevil','Unarmed Prowess','Blind Fighting'],['Shortsword','Short bow']);
  const h=run('pmWeaponCardsHTML()');

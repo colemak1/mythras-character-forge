@@ -640,10 +640,10 @@ function rowFor(key,required){const em=entryMap();const e=em[key];if(!e)return n
    style points back at the Culture step instead: there is only ever one set
    of weapons and traits per style. */
 function combatStyleBuilderHTML(s){
-  const d=styleDef(s.key),core=new Set(offeredCombatTraits().map(t=>t.name)),begun=d.weapons.length||d.traits.length;
+  const d=styleDef(s.key),book=n=>{const t=COMBAT_TRAITS.find(x=>x.name===n);return t&&t.source!=="Mythras"?traitBook(t):"";},begun=d.weapons.length||d.traits.length;
   return '<div class="cs-summary">'
    +'<p><b>Weapons:</b> '+(d.weapons.length?d.weapons.map(esc).join(", "):"none yet")+'</p>'
-   +'<p><b>Trait'+(d.traits.length>1?"s":"")+':</b> '+(d.traits.length?d.traits.map(n=>esc(n)+(core.has(n)?"":' <i class="note">(supplement)</i>')
+   +'<p><b>Trait'+(d.traits.length>1?"s":"")+':</b> '+(d.traits.length?d.traits.map(n=>esc(n)+(book(n)?' <i class="note">('+esc(book(n))+')</i>':"")
      +' <button type="button" class="cs-summary-remove" aria-label="Remove '+esc(n)+'" onclick="APP.toggleStyleTrait(\''+jsq(s.key)+'\',\''+jsq(n)+'\')">&times;</button>').join(", "):"none yet")+'</p>'
    +'<button type="button" class="cs-open" data-cs-open="'+esc(s.key)+'" onclick="APP.csOpen(\''+jsq(s.key)+'\')">'+(begun?"Edit in the Combat Style creator":"Open the Combat Style creator")+'</button></div>';
 }
