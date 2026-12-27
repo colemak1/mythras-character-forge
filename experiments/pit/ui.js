@@ -30,7 +30,7 @@ function forged(){
     const off=(offs.find(x=>'off:'+x.key===want)||(!want&&twin?offs.find(x=>x.key!==w.key)||offs[0]:null)||{}).key||null;
     const s=off||want==='none'||T.W[w.key].two?null:(sh.find(x=>x.key===want)||(want?null:sh[0])||{}).key||null;
     return {id,cid:f.id,name:p.name.slice(0,24),line:'Your character. '+st.name+' '+st.percent+'%.',mine:true,traits:st.traits||[],choices:{styles,ws,sh,st,w,s,off,offs},skill:st.percent,evade:p.skills.Evade,brawn:p.skills.Brawn,endurance:p.skills.Endurance,willpower:p.skills.Willpower,
-      athletics:p.skills.Athletics,acrobatics:p.skills.Acrobatics||0,str:p.chars.STR,con:p.chars.CON,siz:p.chars.SIZ,dex:p.chars.DEX,int:p.chars.INT,apMax:p.apMax,init:p.init,initPenalty:p.armourInitPenalty,hp:p.hp,armour:p.armour,
+      athletics:p.skills.Athletics,acrobatics:p.skills.Acrobatics||0,str:p.chars.STR,con:p.chars.CON,siz:p.chars.SIZ,dex:p.chars.DEX,int:p.chars.INT,apMax:p.apMax,init:p.init,initPenalty:p.armourInitPenalty,hp:p.hp,load:p.load||0,armour:p.armour,
       weapon:w.key,shield:s,off,side:(ws.find(x=>x.key!==w.key&&x.key!==off&&!T.W[x.key].two)||{}).key||null,luck:Math.max(1,Math.ceil((p.chars.POW||12)/6))};
   }).filter(Boolean);
 }
@@ -259,7 +259,7 @@ async function ledger(e){
   if(e.blocked||e.why)L.push(['−'+e.blocked,e.by==='ward'?'shield ward':'parry']);if(e.bypass)L.push(['0','armour bypassed']);else if(e.sunder)L.push(['−'+e.sunder,'armour, gone']);else if(e.armour)L.push(['−'+e.absorbed,'armour '+e.armour]);
   box.innerHTML='<ol>'+L.map(x=>'<li>'+x[0]+'<small>'+esc(x[1])+'</small></li>').join('')+'<li class="'+(e.wound?'thru':'none')+'">'+e.wound+'<small>gets through</small></li></ol>';
   rails.appendChild(box);room();Sound.play('land');
-  say(e.wound?e.wound+' to '+N(e.def)+"'s "+e.loc+': '+e.before+' Hit Points down to '+(e.before-e.wound)+'.':'Nothing gets through.',e.why||(e.ward?'The shield was covering that location (Core p.92).':'Core p.104'));
+  say(e.wound?e.wound+' to '+N(e.def)+"'s "+e.loc+': '+e.before+' Hit Points down to '+(e.before-e.wound)+'.':'Nothing gets through.',e.why||(e.ward?'The shield was covering that location (Core p.105).':'Core pp.109-110'));
   if(e.why&&!e.blocked)deck.insertAdjacentHTML('beforeend','<p class="tip">The parry worked. It was just too small.</p>');
   await hold(1900,true);
 }
@@ -320,24 +320,24 @@ function askTurn(q,f,d,done,who){
   const y=document.createElement('button');y.type='button';y.className='quiet';y.textContent='Yield';y.onclick=()=>{if(y.dataset.sure)return done('yield');y.dataset.sure=1;y.textContent='Really yield? Click again';};deck.appendChild(y);
 }
 function askReact(q,f,d,done,who){
-  const p=q.p,hit=p.ar.grade>=2,A=p.tool==='shield'?B.sh(d):B.W(d),size=B.blowSize(p).size,S=CR.SIZE_NAMES;
-  const stop=x=>{const n=size-x.size;return n<=0?'stops all of it':n===1?'stops half ('+S[size]+' against '+S[x.size]+')':'stops none of it ('+S[size]+' against '+S[x.size]+')';};
+  const p=q.p,hit=p.ar.grade>=2,S=CR.SIZE_NAMES;
+  const stop=x=>{const n=x.size-x.guard;return n<=0?'stops all of it':n===1?'stops half ('+S[x.size]+' against '+S[x.guard]+')':'stops none of it ('+S[x.size]+' against '+S[x.guard]+')';};
   const list=[];for(const o of q.opts){
     if(o.id==='none'){list.push({id:'none',label:hit?'Take it':'Let it go by',sub:hit?'It lands, and '+esc(d.name)+' picks '+plural(Math.max(1,CR.effectsWon(p.ar.name,'failure')),'Special Effect')+'. You keep the action.':'It misses anyway. You keep the action.',side:'<small>free</small>'});continue;}
     const eff=chance(o.pct,g=>CR.effectsWon(E.GRADE[g],p.ar.name)>0);
     if(o.id==='evade')list.push({id:'evade',label:'Evade',sub:(hit?'Gets you clear, whatever the weapon. ':eff+'% to win a Special Effect. ')+(f.prone?'You are already on the ground.':B.has(f,'Daredevil')?'Daredevil keeps you on your feet.':'You end up on the ground.'),side:(hit?odds(o.pct,p.ar):o.pct)+'%<small>1 action</small>'});
-    else{const w=o.id==='shield'?B.sh(f):B.W(f);list.push({id:o.id,label:o.id==='cross'?'Parry with both, crossed':'Parry with the '+esc(w.name.toLowerCase()),sub:hit?'If it works it '+stop(B.guardSize(f,o.id==='parry'?'weapon':o.id))+'.':eff+'% to win a Special Effect off their mistake.',side:o.pct+'%<small>1 action</small>'});}
+    else{const w=o.id==='shield'?B.sh(f):B.W(f);list.push({id:o.id,label:o.id==='cross'?'Parry with both, crossed':'Parry with the '+esc(w.name.toLowerCase()),sub:hit?'If it works it '+stop(B.meet(p,o.id==='parry'?'weapon':o.id))+'.':eff+'% to win a Special Effect off their mistake.',side:o.pct+'%<small>1 action</small>'});}
   }
   if(q.canLuck)list.unshift({id:'luck',label:'Spend a Luck Point',sub:'Find one more action, and defend with it.',side:f.luck+'<small>left</small>'});
   const tip=!hit?'Their swing already failed. Parrying it is how you win a Special Effect for free, if you can spare the action.':p.ar.grade===3?'A critical. If you do nothing they pick two Special Effects. Even a plain success cuts that to one.':f.ap<1?'':'If you parry and succeed they get no Special Effect, even if the damage comes through.';
   list[0].go=1;put(who+esc(d.name)+(p.ar.grade===0?' fumbles.':hit?p.ar.grade===3?' lands a critical!':' is on target.':' is missing you.'),'You have '+plural(f.ap,'action')+' left.',tip,list,done);
 }
 const RESIST={trip:f=>Math.max(...CR.tripResistSkills(f.acrobatics>0).map(k=>B.plain(f,k).pct)),compel:f=>B.willOf(f).pct,bleed:f=>B.plain(f,'endurance').pct,stun:f=>B.plain(f,'endurance').pct,
-  disarm:(f,q)=>{const m=B.F[q.p.owner],mine=q.p.owner===q.p.atk?(q.p.tool==='shield'?B.sh(m):B.W(m)).size:q.p.parryTool==='shield'?B.sh(m).size:B.W(m).size;return B.plain(f,'skill').pct?CR.disarmResistSkill(B.plain(f,'skill').pct,mine,B.W(f).size):0;},blind:f=>B.evadeOf(f).pct};
+  disarm:(f,q)=>B.disarmOf(q.p).pct,blind:f=>B.evadeOf(f).pct};
 function askEffect(q,f,d,done,who){
   clear();
   const best=E.rank(B,f.id,q.list),origin=q.p.owner===q.p.atk?q.p.ar:q.p.dr,sure=q.p.force;
-  const row=(id,go)=>{const b=bookOf(id),r=RESIST[id],o=r?sure?100:100-odds(r(d,q),origin):null;return {id,go,label:esc(CR.specialEffect(id).name),sub:esc(b[1]),side:o==null?'':o+'%<small>to work</small>'};};
+  const row=(id,go)=>{const b=bookOf(id),r=RESIST[id],o=r?sure?100:100-odds(CR.opposedTargets(r(d,q),origin.raw??origin.pct).a,origin):null;return {id,go,label:esc(CR.specialEffect(id).name),sub:esc(b[1]),side:o==null?'':o+'%<small>to work</small>'};};
   let all=false;const draw=()=>{const list=all?best:best.slice(0,3);put(who+(q.left>1?'Pick '+q.left+' Special Effects.':'Pick a Special Effect.'),(q.p.owner===q.p.atk?'Your attack was the better roll.':'Your defence was the better roll.')+' Core pp.94-101.',bookOf(best[0])[2]?'<b>'+esc(CR.specialEffect(best[0]).name)+'</b> is good when: '+esc(bookOf(best[0])[2].replace(/^[A-Z]/,c=>c.toLowerCase())):'',list.map((id,i)=>row(id,i===0)),done);
     if(!all&&best.length>3){const m=document.createElement('button');m.type='button';m.className='quiet';m.textContent='Show all '+best.length;m.onclick=()=>{all=true;draw();};deck.appendChild(m);}};draw();
 }
@@ -348,7 +348,7 @@ function bodyPick(f,list,note,on,sel){
 }
 function askLoc(q,f,d,done,who){put(who+'Where?','Look for bare skin, or something already bleeding.','A Serious Wound to the head, chest or belly can put them out. A leg puts them down. A weapon arm drops the weapon.',null,null,
   bodyPick(d,E.LOCS,l=>'armour '+d.armour[l]+' · '+d.hp[l]+'/'+d.maxHp[l]+(d.ward.includes(l)?' · warded':''),done));}
-function askWard(q,f,d,done,who){let sel=(q.now||[]).slice(0,q.n);const draw=()=>{put(who+'What should the shield cover?',sel.length+' of '+q.n+' chosen.','The ward blocks like a parry, by Size, without a roll. It drops when the shield parries or strikes.',null,null,bodyPick(f,E.LOCS,l=>'armour '+f.armour[l]+' · '+f.hp[l]+'/'+f.maxHp[l],l=>{sel=sel.includes(l)?sel.filter(x=>x!==l):[...sel,l].slice(-q.n);draw();},sel));deck.appendChild(buttons([{id:1,label:'Set the ward',go:1}],()=>done(sel)));};draw();}
+function askWard(q,f,d,done,who){let sel=(q.now||[]).slice(0,q.n);const draw=()=>{put(who+'What should the shield cover?',sel.length+' of '+q.n+' chosen.','The ward blocks like a parry, by Size, without a roll. The places it covers must be next to each other, and it drops when the shield parries or strikes.',null,null,bodyPick(f,E.LOCS,l=>'armour '+f.armour[l]+' · '+f.hp[l]+'/'+f.maxHp[l],l=>{if(sel.includes(l)){const left=sel.filter(x=>x!==l);sel=left.length?E.joinedTo(left[0],left):[];}else{const more=E.joinedTo(l,[...sel,l]);sel=more.length>q.n?E.joinedTo(l,more.slice(-q.n)):more;}draw();},sel));deck.appendChild(buttons([{id:1,label:'Set the ward',go:1}],()=>done(sel)));};draw();}
 function askRange(q,f,d,done,who){const o=x=>q.opts.find(y=>y.id===x);put(who+esc(d.name)+(q.to==='short'?' is trying to get inside.':q.to==='long'?' is trying to get some distance.':' is trying to break away.'),'You have '+plural(f.ap,'action')+' left.',q.to==='apart'?'':'Swinging at them can hurt, but they make the move either way. Only Evade can stop it.',
   [o('intercept')&&{id:'intercept',label:'Swing as they move',sub:'A free shot at them. They still get there.',side:o('intercept').pct+'%<small>1 action</small>',go:1},o('oppose')&&{id:'oppose',label:'Stay with them',sub:'Evade against Evade. Win, and nothing changes.',side:o('oppose').pct+'%<small>1 action</small>'},{id:'permit',label:'Let them',sub:'Keep the action.',side:'<small>free</small>'}].filter(Boolean),done);}
 function askLuck(q,f,d,done,who){const own=q.for==='own';put(who+(own?'That '+esc(q.label.toLowerCase())+' '+(q.roll.grade===0?'was a fumble':q.roll.grade===1?'failed':'was not enough')+'. Spend a Luck Point?':esc(d.name)+' rolled a critical. Spend a Luck Point?'),plural(f.luck,'Luck Point')+' left. Core p.81: one per action.','',
@@ -429,7 +429,7 @@ function result(over){
 // one honest sentence about why that went wrong
 function autopsy(){
   const f=B.F.a,l=log.filter(x=>x.t==='defend'&&/no actions left/.test(x.line)&&x.line.startsWith(f.name)).length;
-  if(f.bleeding)return 'The bleeding did most of that. End it fast once you are cut, or stop the cut: a successful parry means no Bleed.';
+  if(f.bleeding)return 'The bleeding did most of that. End it fast once you are cut, or do not let it in: with no Special Effect to spend, they cannot choose Bleed.';
   if(l>1)return 'You were caught with no actions left '+l+' times. Try keeping one back to parry with.';
   if(f.prone)return 'You spent too long on the ground. Your fighting skills are halved down there. Get up first.';
   if(f.luck>0)return 'You still had '+plural(f.luck,'Luck Point')+'. They do nothing for you now.';
@@ -447,7 +447,8 @@ function options(){
     +'<div class="toggle"><p><b>Pace</b>Teach waits for you at every important roll.</p>'+seg('pace',[['learn','Teach'],['flow','Flow'],['fast','Fast']])+'</div>'
     +'<div class="toggle"><p><b>Coach</b>A line of advice with each choice.</p>'+seg('coach',yn)+'</div>'
     +'<div class="toggle"><p><b>Sound</b></p>'+seg('sound',yn)+'</div><div class="toggle"><p><b>Your rank</b>For a GM showing one lesson.</p><label class="field"><span class="sr">Your rank</span><select id="setRank">'+P.RANKS.map((n,i)=>'<option value="'+i+'"'+(i===save.rank?' selected':'')+'>'+n+(i<10?' (next: '+P.LADDER[i].name+')':'')+'</option>').join('')+'</select></label></div>'
-    +'<h3>What the Pits leave out</h3><p>Ranged weapons, magic, mounts, unarmed fighting, and bracing. Combat Style Traits count when they matter to two people on foot with melee weapons; your fighter’s page lists which. If two fighters tie on Initiative they are played one after the other, and one dropped by the first still gets their turn.</p>');
+    +'<h3>What the Pits leave out</h3><p>Ranged weapons, magic, mounts, unarmed fighting, and bracing. Combat Style Traits count when they matter to two people on foot with melee weapons; your fighter’s page lists which. If two fighters tie on Initiative they are played one after the other, and one dropped by the first still gets their turn.</p>'
+    +'<h3>Where your table may differ</h3><p>Fighting at a longer or shorter Reach is an optional rule (Core p.106); it is always on here. Luck Points can reroll your own failed rolls or an enemy’s critical, but not damage, Initiative or a contest. Nobody can use First Aid on a bleeding wound mid-fight, guard with a weapon the way a shield can, crouch behind a shield, or roll Initiative again after breaking away. A pin or a tangle is escaped with Brawn, not Unarmed. Remise costs no Action Point; the book doesn’t say. Setting a ward is free, but only on your own turn.</p>');
   $('#setRank').onchange=e=>{save.rank=+e.target.value;save.reign=0;keep();if(document.body.dataset.screen!=='fight'){sheet.close();menu();}};
   for(const b of sheet.querySelectorAll('[data-k]'))b.onclick=()=>{const v=b.dataset.v;save.set[b.dataset.k]=v==='true'?true:v==='false'?false:v;keep();Sound.set(save.set.sound);stage.st.pace=save.set.pace==='fast'?1.6:1;const y=sheet.scrollTop;options();sheet.scrollTop=y;};
 }

@@ -186,6 +186,8 @@ test('resolveBlow: Enhance Parry, passive ward, Bypass Armour and Sunder (Core p
  assert.equal(C.resolveBlow({damage:8,attackSize:2,armour:5,bypassArmour:true}).wound,8);
  const sunder=C.resolveBlow({damage:8,attackSize:2,armour:5,sunder:true});
  assert.deepEqual([sunder.wound,sunder.armourLost],[0,3],'surplus over the armour reduces its AP');
+ const torn=C.resolveBlow({damage:12,attackSize:4,armour:2,sunder:true});
+ assert.deepEqual([torn.wound,torn.armourLost],[8,2],'once the armour is gone the rest is a wound (Core p.101)');
  assert.equal(C.resolveBlow({damage:8,attackSize:2,armour:5,sunder:true,bypassArmour:true}).armourLost,3,'Sunder still meets the armour');
 });
 test('woundLevel: Minor above 0, Serious at 0 or less, Major at minus the maximum (Core p.109)',()=>{

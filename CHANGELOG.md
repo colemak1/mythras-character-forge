@@ -5,6 +5,28 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Pits follow the book more closely
+
+Owner, 2026-12-27: one last rules audit. The Pits were checked against Core pp.36-62 and 77-110. What changed in a fight:
+
+- **Damage Weapon** hits the thing that parried, or the thing that attacked, so a shield can be broken (p.97).
+- **Weapon traits count in a parry** (p.61): a flail wraps round a shield, and a staff or main gauche guards one Size better.
+- **Wards** cover neighbouring locations only (p.61), and not from an arm that can't be used.
+- **Sunder's** leftover damage carries on into the body (p.101). This also fixes the old arena.
+- **Accidental Injury** with a weapon meets your own armour first (p.96).
+- **Skills over 100%:** an attacker's excess also makes the foe's resistance rolls harder; a defender's no longer changes an attack that has already been rolled (pp.51, 95).
+- **Contests of Brawn** are harder for the weaker side, one grade per Damage Modifier step (p.39).
+- **Penalties to the same roll** no longer stack for Disarm (p.38). A load too heavy to carry now counts on body skills (p.77).
+- **"Next turn" effects** taken on your own turn last through your next turn, not just the rest of this one (p.110).
+- No Evade with an entangled leg. A parry still protects when a held-off fighter strikes the weapon.
+- **Borrowed fighters, ranks and challengers** pay the Armour Penalty for what they wear (p.58).
+- **Fixed a crash that was already live:** a fighter on the ground who landed a blow with a shield or off-hand weapon stopped the bout with "Something broke".
+- Options has a "Where your table may differ" list of the calls the book leaves to the GM.
+
+Computer against computer, most win rates moved by a few points; the biggest drop was the Scout against the Hammer, 72% to 56%.
+
+**Tests:** new `tests/pit-rules.cjs`, one case per fix. `tests/pit-traits.cjs` now checks the off-hand blow only when the off hand attacks: a dagger can now be broken by a parry, and the fighter carries on with the sword.
+
 ## The Rules page has the rules in it
 
 Owner, 2026-12-27: study the books and update the Rules page.

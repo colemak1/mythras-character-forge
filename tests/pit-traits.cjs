@@ -85,7 +85,7 @@ await test('off hand: it attacks and parries with its own damage and Size, wards
   const b=make(TWIN([]),P.LADDER[1]),f=b.F.a;assert.equal(b.guardSize(f,'shield').size,1);assert.equal(b.guardSize(f,'weapon').size,2);assert.equal(b.sh(f).cover,0);
   let o=b.turnOptions(f);assert(o.some(x=>x.id==='shield'&&/dagger/.test(x.label)));assert(!o.some(x=>x.id==='ward'));f.disarmed=true;o=b.turnOptions(f);assert(!o.some(x=>x.id==='attack'));assert(o.some(x=>x.id==='shield'),'still armed after losing the sword');
   f.disabled.push('Left Arm');assert(!b.turnOptions(f).some(x=>x.id==='shield'));
-  let k=0;for(let i=0;i<60;i++)for(const e of (await play(TWIN([]),P.LADDER[1],i,(b,id,q)=>id==='a'&&q.k==='turn'&&q.opts.some(x=>x.id==='shield')?'shield':undefined)).log)if(e.t==='ledger'&&e.atk==='a'&&!e.cramped){k++;assert.equal(e.weapon,'Dagger');assert.equal(e.dice.sides,4);}
+  let k=0,hand='';for(let i=0;i<60;i++)for(const e of (await play(TWIN([]),P.LADDER[1],i,(b,id,q)=>id==='a'&&q.k==='turn'&&q.opts.some(x=>x.id==='shield')?'shield':undefined)).log){if(e.t==='declare')hand=e.tool;if(e.t==='ledger'&&e.atk==='a'&&!e.cramped&&hand==='shield'){k++;assert.equal(e.weapon,'Dagger');assert.equal(e.dice.sides,4);}}
   assert(k>20);
 });
 await test('off hand: out of reach at a spear’s length, in play once inside',()=>{
