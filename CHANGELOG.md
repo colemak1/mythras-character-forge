@@ -5,6 +5,17 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Rulings from the owner
+
+Owner, 2026-12-27, answering the audit's open questions:
+
+- **Unfamiliar weapons:** the penalty no longer stacks with Fatigue or load; the hardest one counts (Core p.38). It still can't take you below STR+DEX.
+- **Load for non-humans** is scaled by the species' average SIZ (Core p.77): lighter for dwarfs, elves, gnomes and halflings, heavier for half-orcs. Humans and half-elves don't change.
+- **Remise** costs 1 Action Point in The Pits, like Flurry.
+- **The Pits' Scout** has DEX 18, the human maximum, so three actions a round instead of four.
+
+**Tests:** four cases added to `tests/rules-audit-20261227.cjs` and `tests/pit-rules.cjs`.
+
 ## Character creator and Play Mode: rules audit
 
 Owner, 2026-12-27: one last rules audit against Core. Every table, formula, budget and cap checked in the creator was right. Fixed:

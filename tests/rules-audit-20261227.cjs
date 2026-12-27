@@ -75,4 +75,17 @@ test('texts that said something the book does not',()=>{
  assert.match(fx('Pin Weapon'),/in the other hand/);assert.match(fx('Circumvent Cover'),/guided ammunition/);assert.match(fx('Stun Location'),/p\.99/);
  assert.match(run('SPIRIT_EFFECTS.find(e=>e[0]==="Compel Bargain")[3]'),/Influence against the defender's Willpower/);
 });
+test('p.38: an unfamiliar weapon and Fatigue do not add up; the hardest one counts',()=>{
+ setup();run('var keepPct=finalPct;finalPct=()=>90;');const f=n=>run('familiarityPct("std:Unarmed","'+n+'").grade');
+ assert.equal(f('broadly'),'hard');assert.equal(f('reasonably'),'formidable');
+ run('S.play.fatigue=FATIGUE_TABLE.find(r=>r.grade==="hard").name');
+ assert.equal(run('situationalGrade("std:Unarmed")'),'hard');assert.equal(f('broadly'),'hard');assert.equal(f('reasonably'),'formidable');
+ run('S.play.fatigue=FATIGUE_TABLE.find(r=>r.grade==="herculean").name');assert.equal(f('broadly'),'herculean');
+ run('S.play.fatigue="Fresh";ACTIVE_GRADE="easy"');assert.equal(f('broadly'),'standard','an easier roll is one grade harder than easy');run('ACTIVE_GRADE="standard";finalPct=keepPct');
+});
+test("p.77: a load is scaled by the species' average SIZ over 13",()=>{
+ setup();run('S.gearWeapons=["Dagger"];S.inventory=[{name:"Rope",enc:13,qty:1}];S.species=null');const human=run('gearEncTotal()');assert.equal(human,run('gearEncListed()'));assert(human>=13);
+ for(const [k,siz] of [['human',13],['halfling',8],['dwarf',9],['halforc',16]]){run('S.species="'+k+'"');assert.equal(run('gearEncTotal()'),Math.round(human*siz/13*10)/10,k);}
+ run('S.species=null');
+});
 console.log(passed+' audit tests passed');

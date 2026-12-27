@@ -330,7 +330,7 @@ function createBout(o){
         hasShield:!!sh(foe),entangled:!!caught(foe),armoured:plated(foe),disadvantaged:beaten(foe)},
       disengaged:S.apart,reach:{active:r.active,engagement:atLong()?'long':'short',ownerHasLonger:p.owner===r.longer}});
     if(off&&me.ap>0&&!p.flurry&&flurryHand(me,p))ids.push('flurry');
-    return ids;
+    return me.ap<1&&foe.ap>0?ids.filter(i=>i!=='remise'):ids;   // nothing left to pay for it with when it would come
   }
   const beaten=f=>f.disarmed||f.prone&&!canStand(f)||LOCS.some(l=>['serious','major'].includes(wound(f,l)));
   const COUNTERABLE=['choose','press','trip','disarm','bleed','impale','bash','stun','sunder','damageWeapon','maximize','bypassArmour','circumventParry'];
@@ -449,7 +449,7 @@ function createBout(o){
   async function attack(f,tool,x){
     x=x||{};const d=other(f);
     if(caught(d)&&d.entangled.by===f.id&&tool===(d.entangled.tool||'weapon'))d.entangled=null;   // arena: attacking with the entangling weapon lets go
-    if(!x.remise)f.ap--;
+    f.ap--;                                          // Remise too: a sequential attack costs an action, like Flurry (Core p.97; owner's ruling)
     f.struck=true;
     S.exchange++;
     if(tool==='shield')f.ward=[];                    // the ward lasts until the shield attacks or parries (Core p.93)
@@ -711,7 +711,9 @@ function createBout(o){
     if(f.ap<=0)return;
     if(f.remiseFrom){
       const s=F[f.remiseFrom],hand=f.remiseTool||'weapon';f.remiseFrom=null;
-      if(hand==='shield'?canShieldStrike(s):canAttack(s)){await emit({t:'turn',id:f.id,remise:s.id});await attack(s,hand,{remise:true});if(!S.over)tick(f);return;}
+      if(hand==='shield'?canShieldStrike(s):canAttack(s)){
+        if(s.ap>0){await emit({t:'turn',id:f.id,remise:s.id});await attack(s,hand,{remise:true});if(!S.over)tick(f);return;}
+        await emit({t:'say',id:s.id,say:s.name+' has no Action Point left for the Remise.',rule:'Core p.91'});}
     }
     await emit({t:'turn',id:f.id});
     for(let guard=0;guard<6&&!S.over;guard++){
