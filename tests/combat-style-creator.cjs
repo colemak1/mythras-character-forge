@@ -64,6 +64,28 @@ test('advice: missing weapons, idle traits, no parry and unusual builds are poin
  assert.equal(def().weapons.length,run('allWeapons().length'),'nothing is refused');
  assert.match(kinds(),/gm: \d+ weapons\. The book suggests two to four/);assert.match(kinds(),/gm: 2 traits\. A style may have more than one/);
 });
+const suggest=(weapons,traits)=>{setup();run('S.styleDefs["style:cult"]={weapons:'+JSON.stringify(weapons)+',traits:'+JSON.stringify(traits||[])+'}');return json('csSuggest("style:cult")').map(m=>m.name);};
+test('suggested traits follow the weapons',()=>{
+ for(const [w,first] of [[['Rapier'],'Lunge'],[['Pike / Sarissa','Buckler'],'Pike-and-Shield'],[['Light crossbow'],'Crossbow Handling'],[['Great axe'],'Shield Splitter'],
+  [['Long bow'],'Longbow'],[['Net'],'Mancatcher'],[['Garrotte'],'Assassination'],[['Lance'],'Beast-back Lancer'],[['Broadsword','Viking'],'Flurry']])assert.equal(suggest(w)[0],first,w.join());
+ assert.deepEqual(suggest([]),[],'nothing before a weapon is picked');
+ assert(suggest(['Broadsword','Mace']).includes('Do or Die'));
+});
+test('suggestions never repeat a chosen trait or one that does the same job, and none is idle',()=>{
+ assert(!suggest(['Rapier','Main Gauche'],['Do or Die']).some(n=>['Do or Die','Lunge','Create Opening'].includes(n)));
+ setup();for(const w of json('allWeapons().map(w=>w.name)')){
+  const names=suggest([w]);assert(names.length<=4);
+  for(const n of names)assert.equal(run('csTraitUnmet('+JSON.stringify(n)+',csWeapons("style:cult"))'),'',w+': '+n);
+  assert.equal(new Set(json('csSuggest("style:cult").map(m=>m.family)')).size,names.length,w+': one of each kind');
+ }
+});
+test('every matching rule names a real trait, and every trait can be found under All',()=>{
+ assert.deepEqual(json('Object.keys(CS_TRAIT_FIT).filter(n=>!COMBAT_TRAITS.some(t=>t.name===n))'),[]);
+ setup();run('APP.csWeapon("Rapier");APP.csTraitTab("fit")');let h=run('csTraitsHTML("style:cult")');
+ assert.match(h,/data-f="t:Lunge"/);assert.doesNotMatch(h,/data-f="t:Testudo"/);
+ run('APP.csTraitTab("all")');h=run('csTraitsHTML("style:cult")');for(const n of json('COMBAT_TRAITS.map(t=>t.name)'))assert(h.includes('data-f="t:'+n.replace(/'/g,'&#39;')+'"'),n);
+ run('APP.csTraitTab("core")');assert.equal((run('csTraitsHTML("style:cult")').match(/data-f="t:/g)||[]).length,26);
+});
 test('preview damage adds the Damage Modifier only where the weapon uses it',()=>{
  setup();const dmg=n=>run('csDamage(WEAPON_MAP['+JSON.stringify(n)+'])');
  assert.equal(dmg('Broadsword'),'1d8+1d2');assert.equal(dmg('Long bow'),'1d8+1d2');

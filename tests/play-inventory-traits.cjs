@@ -51,18 +51,16 @@ test('unknown items are ignored, and a teammate viewing the sheet cannot add',()
  run('VIEW_ONLY=true;VIEW_ONLY_IS_DM=false;APP.playAddCatalogItem("weapon","Dagger")');assert.equal(run('S.inventory.length'),0);
  run('VIEW_ONLY_IS_DM=true;APP.playAddCatalogItem("weapon","Dagger")');assert.equal(run('S.inventory.length'),1,'the GM may add loot');
 });
-test('Combat Style Traits: only the 26 Core traits are offered; saved supplement traits can still be removed',()=>{
- setup();assert.equal(run('offeredCombatTraits().length'),26);assert(run('offeredCombatTraits().every(t=>t.source==="Mythras")'));
+// Owner, 2026-12-26: every trait from every book is offered (was the 26 Core ones, 2026-11-07).
+test('Combat Style Traits: every book\'s traits are offered, with their book, and can be removed',()=>{
+ setup();assert.equal(run('offeredCombatTraits().length'),102);assert.equal(run('offeredCombatTraits().filter(t=>t.source==="Mythras").length'),26);
  run('S.cultStyleOn=true;S.styleDefs["style:cult"]={weapons:[],traits:[]}');
- const supp=run('COMBAT_TRAITS.find(t=>t.source!=="Mythras").name');
- run('APP.toggleStyleTrait("style:cult",'+JSON.stringify(supp)+')');assert.equal(run('styleDef("style:cult").traits.length'),0,'supplement trait not addable');
- run('APP.toggleStyleTrait("style:cult","Daredevil")');assert.deepEqual([...run('styleDef("style:cult").traits')],['Daredevil']);
- run('styleDef("style:cult").traits.push('+JSON.stringify(supp)+')');
- // The picker is the Combat Style creator (js/combat-style.js) since 2026-12-26; the step shows a summary.
+ run('APP.toggleStyleTrait("style:cult","Berserker");APP.toggleStyleTrait("style:cult","Not a trait")');
+ assert.deepEqual([...run('styleDef("style:cult").traits')],['Berserker'],'only real traits are added');
  const h=run('csTraitsHTML("style:cult")'),step=run('combatStyleBuilderHTML({key:"style:cult",name:"Test"})');
- assert.match(h,/Search the 26 Core Combat Style Traits/);assert.match(h,/\(supplement\)/);assert.match(step,/\(supplement\)/);
- assert(!h.includes('data-f="t:'+supp+'"'),'not in the picker list');assert(h.includes('data-f="t:Daredevil"'));
- run('APP.toggleStyleTrait("style:cult",'+JSON.stringify(supp)+')');assert.deepEqual([...run('styleDef("style:cult").traits')],['Daredevil'],'removal still works');
+ assert.match(h,/Search all 102 traits/);assert(h.includes('data-f="t:Daredevil"'));assert.match(h,/Shores of Korantia/);
+ assert.match(step,/Berserker <i class="note">\(Hyborean traits\)/);
+ run('APP.toggleStyleTrait("style:cult","Berserker")');assert.equal(run('styleDef("style:cult").traits.length'),0);
 });
 test('the search covers Core weapons, armour, gear and ammunition only (owner, 2026-11-07)',()=>{
  setup();const cat=JSON.parse(run('JSON.stringify(pmItemCatalog())'));

@@ -51,22 +51,143 @@ const CS_STARTERS=[
  {name:"Swashbuckler",blurb:"Swings in on a rope, blade first.",weapons:["Sabre","Buckler","Dagger"],trait:"Swashbuckling"},
 ];
 
-/* What a trait needs from the style's weapons before it can do anything.
-   Each line follows from the trait's own text; a trait not listed here works
-   with any weapons. */
+/* Which traits suit which weapons. Each rule follows from the trait's own
+   text; the strengths are the Forge's judgement, not rulebook text, and the
+   window says so. A trait with no rule here is still offered: it depends on
+   the situation (ships, dark, crowds), not on the weapons.
+   pick   the style's weapons that make the trait useful ([] = none)
+   need   set when the trait does nothing without such a weapon
+   why    the reason shown, given those weapons' names
+   score  0-10, how well it suits them
+   family traits that do much the same thing: only one is suggested */
 const csMelee=w=>w.group!=="Ranged";
-const CS_TRAIT_NEEDS={
- "Assassination":{test:ws=>ws.some(w=>csMelee(w)&&w.size==="S"),need:"a Small weapon"},
- "Defensive Minded":{test:ws=>ws.some(weaponCanParry),need:"a weapon that can parry"},
- "Do or Die":{test:ws=>ws.filter(w=>w.group==="One-Handed").length>1,need:"two one-handed weapons"},
- "Ranged Marksman":{test:ws=>ws.some(w=>w.group==="Ranged"),need:"a ranged weapon"},
- "Shield Splitter":{test:ws=>ws.some(w=>csMelee(w)&&/axe|hatchet|club/i.test(w.name)),need:"a club or an axe"},
- "Shield Wall":{test:ws=>ws.some(w=>w.group==="Shield"),need:"a shield"},
- "Skirmishing":{test:ws=>ws.some(w=>w.group==="Ranged"),need:"a ranged weapon"},
- "Throw Weapons":{test:ws=>ws.some(w=>csMelee(w)&&w.group!=="Shield"),need:"a melee weapon"},
+const csArm=w=>csMelee(w)&&w.group!=="Shield";
+const csNamed=re=>w=>re.test(w.name);
+const csHas=(w,trait)=>weaponTraits(w).includes(trait);
+const csLoad=w=>Number(w.load)||0;
+const csBow=w=>w.group==="Ranged"&&/\bbow\b/i.test(w.name),csCrossbow=csNamed(/crossbow/i);
+const csThrown=w=>w.group==="Ranged"&&!csLoad(w)&&/\d/.test(w.dmg);
+const csSword=w=>csArm(w)&&w.group==="One-Handed"&&/sword|sabre|scimitar|falchion|rapier/i.test(w.name);
+const csSpear=w=>csArm(w)&&/spear|pike|xyston/i.test(w.name),csPike=csNamed(/\bpike\b/i);
+const csLance=w=>csHas(w,"Mount");
+const csStun=w=>csArm(w)&&/Stun Location/.test(w.effects||"");
+const csKnife=csNamed(/^(dagger|knife|main gauche)$/i);
+const csPair=ws=>{const l=ws.filter(w=>w.group==="One-Handed"&&!csLance(w));return l.length>1?l:[];};
+const csShielded=ws=>ws.some(w=>w.group==="Shield");
+const csBoth=(ws,a,b)=>{const x=ws.filter(a),y=ws.filter(b);return x.length&&y.length?[...new Set([...x,...y])]:[];};
+const csOf=test=>ws=>ws.filter(test);
+const csAny=names=>names.length>2?names[0]+" and "+(names.length-1)+" others":names.join(" and ");
+const CS_TRAIT_FIT={
+ // Two weapons
+ "Do or Die":{pick:csPair,need:"two one-handed weapons",family:"flurry",score:(m,ws)=>csShielded(ws)?4:9,why:n=>"alternate "+n+" with Flurry"},
+ "Create Opening":{pick:csPair,need:"two one-handed weapons",family:"flurry",score:(m,ws)=>csShielded(ws)?3:8,why:n=>"follow up with the other weapon using Flurry: "+n},
+ "Cross Parry":{pick:ws=>csPair(ws.filter(w=>/^[SM]$/.test(w.size)&&weaponCanParry(w))),need:"two one-handed weapons of Medium size or smaller",score:(m,ws)=>csShielded(ws)?2:7,why:n=>"cross "+n+" to stop bigger weapons"},
+ // Blades
+ "Lunge":{pick:csOf(csNamed(/^rapier$/i)),need:"a rapier",family:"flurry",score:()=>10,why:()=>"your rapier can use Flurry"},
+ "Claymore":{pick:csOf(csNamed(/^longsword$/i)),need:"a longsword",score:()=>7,why:()=>"swing your longsword two-handed for +1 damage"},
+ "Dagger Prowess":{pick:csOf(csKnife),need:"a dagger or knife",score:()=>7,why:n=>"parry as Medium, not Small, with "+n},
+ "Flurry":{pick:ws=>csBoth(ws,w=>w.group==="Shield",csSword),need:"a shield and a one-handed sword",family:"flurry",score:()=>8,why:()=>"parry with the shield, then pay 1 AP to strike with the sword"},
+ "Swashbuckling":{pick:csOf(csNamed(/^(rapier|sabre|main gauche|buckler)$/i)),score:()=>4.5,why:n=>n+" suits a fighter who leaps into combat"},
+ // Small and quiet
+ "Assassination":{pick:csOf(w=>csArm(w)&&w.size==="S"&&!csHas(w,"Entrapping")),need:"a Small weapon",score:m=>m.some(w=>csHas(w,"Stealth"))?10:m.some(csKnife)?7.5:4,why:n=>"Kill Silently works with "+n},
+ "Poisoner":{pick:csOf(w=>/^(blowgun|dart)$/i.test(w.name)||csKnife(w)),score:m=>m.some(w=>w.group==="Ranged")?9:4.5,why:n=>n+" can carry poison past armour"},
+ "Sucker Punch":{pick:csOf(w=>csArm(w)&&w.size==="S"),score:()=>4.5,why:n=>"criticals with "+n+" count as a surprise attack"},
+ "Street Fighter":{pick:ws=>{const a=ws.filter(csArm);return a.length&&a.every(w=>/^[TS]$/.test(w.reach))?a:[];},score:()=>6,why:()=>"all your weapons are short, so keeping foes close matters"},
+ "Impromptu Weapons":{pick:csOf(csNamed(/^club$/i)),score:()=>4,why:()=>"anything to hand counts as your club"},
+ // Heavy weapons
+ "Shield Splitter":{pick:csOf(w=>csMelee(w)&&weaponIsClubOrAxe(w)),need:"a club or an axe",family:"split",score:()=>8,why:n=>"break shields with "+n},
+ "Batter Aside":{pick:csOf(w=>csArm(w)&&w.group==="Two-Handed"&&/^[LH]$/.test(w.size)),family:"batter",score:()=>csStrong()?8:4.5,why:n=>csStrong()?"your Damage Modifier helps "+n+" smash through parries":n+" smashes through parries if you out-muscle them"},
+ "Batter Down":{pick:csOf(w=>csArm(w)&&w.size==="H"&&!csLance(w)),family:"batter",score:()=>csStrong()?6.5:4,why:n=>"knock people flying with "+n},
+ "Berserker":{pick:ws=>csShielded(ws)?[]:ws.filter(w=>csArm(w)&&(w.size==="H"||/axe/i.test(w.name))),score:()=>5.5,why:n=>"more damage with "+n+", and you have no shield to neglect"},
+ "Knockout Blow":{pick:csOf(csStun),need:"a weapon with Stun Location",score:m=>m.some(w=>/^club$/i.test(w.name))?7:5.5,why:n=>"ambush with "+n+" and the stun lasts minutes"},
+ "Hooker":{pick:csOf(csNamed(/halberd|trident/i)),score:()=>7,why:n=>n+" can pin a weapon without a critical"},
+ // Entangling
+ "Mancatcher":{pick:csOf(w=>/Entangle/.test(w.effects||"")),score:()=>9,why:n=>"harder to break free from "+n},
+ // Defence and footing
+ "Defensive Minded":{pick:csOf(weaponCanParry),need:"a weapon that can parry",score:m=>m.some(w=>w.group==="Shield"||csHas(w,"Defensive"))?6:3.5,why:(n,m)=>{const b=m.find(w=>w.group==="Shield"||csHas(w,"Defensive"))||m[0];return b.name+" parries one size larger when you hold back";}},
+ "Daredevil":{pick:ws=>csShielded(ws)?[]:ws.filter(w=>csArm(w)&&/^[SM]$/.test(w.size)),family:"evade",score:(m,ws)=>ws.some(w=>weaponCanParry(w)&&/^[LH]$/.test(w.size))?3:6,why:()=>"with no shield, dodge big weapons and stay on your feet"},
+ "Dodge":{pick:ws=>csShielded(ws)?[]:ws.filter(w=>csArm(w)&&/^[SM]$/.test(w.size)),family:"evade",score:()=>5,why:()=>"with no shield, a dodge can stand in for a parry"},
+ "Cautious Fighter":{pick:csOf(w=>csArm(w)&&w.reach==="VL"&&!csLance(w)),score:()=>4.5,why:n=>"step away and keep "+n+" at its best range"},
+ "Solid Stance":{pick:csOf(w=>w.group==="Shield"&&/^[LH]$/.test(w.size)),score:()=>4.5,why:n=>"hold your ground behind "+n},
+ // Ranks
+ "Shield Wall":{pick:csOf(w=>w.group==="Shield"),need:"a shield",family:"ranks",score:()=>6.5,why:n=>"overlap "+n+" with two allies who also have it"},
+ "Formation Fighting":{pick:ws=>csBoth(ws,w=>w.group==="Shield",csSpear),family:"ranks",score:()=>6,why:()=>"spear and shield in a line of three costs each foe an Action Point"},
+ "Pike-and-Shield":{pick:ws=>csBoth(ws,csPike,csNamed(/^buckler$/i)),need:"a pike and a buckler",family:"ranks",score:()=>10,why:()=>"made for exactly this pike and buckler"},
+ "Pike Phalanx":{pick:csOf(csPike),need:"a pike",family:"ranks",score:()=>9,why:()=>"your second and third ranks can strike with their pikes"},
+ "Diadochi Pike":{pick:ws=>csBoth(ws,csPike,w=>w.group==="Shield"),family:"ranks",score:()=>8,why:()=>"pikes and shields in one line"},
+ "Spear Phalanx":{pick:ws=>csBoth(ws,csSpear,w=>w.group==="Shield"),family:"ranks",score:()=>7,why:()=>"overlapping shields, with the second rank’s spears in reach"},
+ "Phalanx":{pick:ws=>csBoth(ws,csSpear,w=>w.group==="Shield"),family:"ranks",score:()=>5.5,why:()=>"hedged spears and shields blunt incoming missiles"},
+ "Testudo":{pick:csOf(w=>w.group==="Shield"&&w.size==="H"),need:"a heavy shield",family:"ranks",score:()=>6,why:n=>n+" is big enough to roof the whole unit"},
+ "Press Home":{pick:csOf(w=>csArm(w)&&w.reach==="S"),family:"ranks",score:()=>4.5,why:n=>"force foes into Short reach, where "+n+" works best"},
+ // Ranged
+ "Ranged Marksman":{pick:csOf(w=>w.group==="Ranged"&&/\d/.test(w.dmg)),need:"a ranged weapon",family:"aim",score:()=>7,why:n=>"nudge hits from "+n+" to the next location"},
+ "Marksmanship":{pick:csOf(w=>w.group==="Ranged"&&/\d/.test(w.dmg)),need:"a ranged weapon",family:"aim",score:()=>6,why:n=>"nudge hits from "+n+" to the next location"},
+ "Sagittan Peltast":{pick:csOf(csThrown),need:"a ranged weapon",needs:csOf(w=>w.group==="Ranged"),family:"aim",score:()=>6.5,why:n=>"throw "+n+" on the run and choose where it lands"},
+ "Skirmishing":{pick:csOf(w=>w.group==="Ranged"&&csLoad(w)<3&&/\d/.test(w.dmg)||/^sling$/i.test(w.name)),need:"a ranged weapon",needs:csOf(w=>w.group==="Ranged"),score:m=>m.some(csThrown)?8:5.5,why:n=>"use "+n+" at a run"},
+ "Throw Weapons":{pick:ws=>ws.some(w=>w.group==="Ranged"||csHas(w,"Thrown"))?[]:ws.filter(w=>csArm(w)&&w.group==="One-Handed"&&!csLance(w)),need:"a melee weapon",needs:csOf(csArm),score:()=>5,why:n=>"you have nothing for range, and this lets you throw "+n},
+ "Crossbow Handling":{pick:csOf(csCrossbow),need:"a crossbow",score:()=>10,why:n=>"unpenalised shots with "+n+" become Easy"},
+ "Reload Drill":{pick:csOf(w=>w.group==="Ranged"&&csLoad(w)>1),need:"a weapon that takes time to load",family:"reload",score:m=>Math.max(...m.map(csLoad))>2?9:6.5,why:n=>n+" loads one action faster"},
+ "Rapid Fire":{pick:csOf(csBow),need:"a bow",family:"reload",score:()=>7.5,why:n=>"up to three arrows from "+n+" in one action"},
+ "Kuschile Archery":{pick:csOf(csBow),need:"a bow",family:"reload",score:()=>6,why:n=>"hold three arrows and loose them without reloading "+n},
+ "Longbow":{pick:csOf(csNamed(/^long bow$/i)),need:"a long bow",score:()=>9,why:()=>"+1 damage with your long bow"},
+ "Strong Pull":{pick:csOf(csBow),need:"a bow",score:()=>7,why:n=>"raises your Damage Modifier one step with "+n},
+ "Longshot":{pick:csOf(w=>csBow(w)||csCrossbow(w)),need:"a ranged weapon",needs:csOf(w=>w.group==="Ranged"),score:()=>5,why:n=>"smaller distance penalties with "+n},
+ "Hawkeye":{pick:csOf(w=>csBow(w)||csCrossbow(w)),need:"a ranged weapon",needs:csOf(w=>w.group==="Ranged"),score:()=>4.5,why:n=>"hit small targets more easily with "+n},
+ "On the Fly":{pick:csOf(w=>w.group==="Ranged"&&/\d/.test(w.dmg)),need:"a ranged weapon",score:()=>4,why:n=>"hit fast targets more easily with "+n},
+ "Windage":{pick:csOf(csBow),need:"a ranged weapon",needs:csOf(w=>w.group==="Ranged"),score:()=>4,why:n=>"wind matters less to "+n},
+ "Volley Fire":{pick:csOf(w=>csBow(w)||csCrossbow(w)),need:"a ranged weapon",needs:csOf(w=>w.group==="Ranged"),score:()=>4.5,why:()=>"three of you shooting together pin the enemy down"},
+ "Pavisier":{pick:csOf(csCrossbow),score:()=>5,why:()=>"reload behind a shield you carry on your back"},
+ // Mounted: a lance or xyston says this fighter rides
+ "Beast-back Lancer":{pick:csOf(w=>csLance(w)||/xyston/i.test(w.name)),family:"charge",score:()=>9.5,why:n=>"charge with "+n+" at no penalty"},
+ "Lancer":{pick:csOf(w=>csLance(w)||/xyston/i.test(w.name)),family:"charge",score:()=>8,why:n=>"charge with "+n+" at no penalty"},
+ "Bison Tribe Combat Style":{pick:ws=>csBoth(ws,csLance,w=>csMelee(w)&&weaponIsClubOrAxe(w)),family:"charge",score:()=>10,why:n=>"charge with the lance, then split shields"},
+ "Antelope Lancer":{pick:ws=>csBoth(ws,csLance,w=>w.group==="Ranged"),family:"charge",score:()=>10,why:()=>"charge with the lance and place your shots"},
+ "Pelorian Cavalry":{pick:ws=>csBoth(ws,csLance,w=>w.group==="Ranged"),family:"charge",score:()=>9.5,why:()=>"charge with the lance and shoot while riding"},
+ "Mounted Combat":{pick:csOf(w=>csLance(w)||/xyston/i.test(w.name)),score:()=>8.5,why:()=>"your Ride skill stops capping your attacks"},
+ "Horse Archery":{pick:csOf(csBow),need:"a bow",score:(m,ws)=>ws.some(csLance)?8:3,why:n=>"shoot "+n+" at a gallop"},
+ "Mounted Skirmisher":{pick:csOf(w=>w.group==="Ranged"&&/\d/.test(w.dmg)),need:"a ranged weapon",score:(m,ws)=>ws.some(csLance)?6:2,why:n=>"use "+n+" while riding fast"},
 };
+// STR+SIZ over 30 is a Damage Modifier of +1d4 or better.
+const csStrong=()=>csHasNumbers()&&effectiveChars().STR+effectiveChars().SIZ>30;
+// The weapon a trait still needs before it can do anything, or "".
+function csTraitUnmet(name,ws){
+  const f=CS_TRAIT_FIT[name];
+  return f&&f.need&&ws.length&&!(f.needs||f.pick)(ws).length?f.need:"";
+}
+// Every trait that suits these weapons, best first: [{name,score,why,family}]
+function csTraitMatches(ws){
+  const out=[];
+  if(ws.length)for(const [name,f] of Object.entries(CS_TRAIT_FIT)){
+    const m=f.pick(ws);if(!m.length)continue;
+    const t=COMBAT_TRAITS.find(x=>x.name===name);
+    // Suiting more of the style counts a little; the campaign's own book breaks ties.
+    out.push({name,family:f.family||name,score:f.score(m,ws)+m.length/ws.length+(t.source==="Mythras"?.25:0),why:f.why(csAny(m.map(w=>w.name)),m)});
+  }
+  return out.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+}
+// The short list: strong fits only, nothing chosen, one of each family.
+const CS_SUGGEST_MIN=5,CS_SUGGEST_MAX=4;
+function csSuggest(key){
+  const chosen=styleDef(key).traits,used=new Set(chosen.map(n=>CS_TRAIT_FIT[n]?.family||n)),out=[];
+  for(const m of csTraitMatches(csWeapons(key))){
+    if(out.length>=CS_SUGGEST_MAX||m.score<CS_SUGGEST_MIN)break;
+    if(used.has(m.family)||chosen.includes(m.name))continue;
+    used.add(m.family);out.push(m);
+  }
+  return out;
+}
+const CS_MOUNTED=/^(Antelope Lancer|Beast-back Lancer|Bison Tribe Combat Style|Chariot Fighting|Horse Archery|Lancer|Mounted Combat|Mounted Skirmisher|Pelorian Cavalry|Prancing)$/;
+const CS_TRAIT_TABS=[["fit","Suits your weapons"],["all","All"],["core","Core book"],["unarmed","Unarmed"],["ranged","Ranged"],["mounted","Mounted"],["ranks","Formation"]];
+function csTraitInTab(t,tab){
+  return tab==="all"||tab==="core"&&t.source==="Mythras"||tab==="unarmed"&&/Unarmed/.test(t.category)||tab==="mounted"&&CS_MOUNTED.test(t.name)
+    ||tab==="ranks"&&/^Formation/.test(t.category)||tab==="ranged"&&(/Ranged/.test(t.category)||/^(Marksmanship|Skirmishing|Pavisier|Mounted Skirmisher|Volley Fire)$/.test(t.name));
+}
 // Traits Play Mode acts on by itself; the rest are reminders for the table.
-const CS_TRAITS_AUTOMATIC={"Assassination":"Play Mode offers Kill Silently with this style"};
+const CS_TRAITS_AUTOMATIC={"Assassination":"Play Mode offers Kill Silently with this style",
+ ...Object.fromEntries(TRAITS_SHIFT_LOCATION.map(n=>[n,"Play Mode lets you move the hit location"])),
+ ...Object.fromEntries(TRAITS_SPLIT_SHIELD.map(n=>[n,"Play Mode rolls the damage twice"])),
+ ...Object.fromEntries([...TRAITS_DUAL_FLURRY,"Lunge"].map(n=>[n,"Play Mode offers Flurry"])),
+ "Hooker":"Play Mode offers Pin Weapon on a normal success"};
 // Core pp.87-88 suggests two to three weapons for a cult or school's style and
 // three or four for a career's; broader styles (a whole weapon class, or
 // everything) are a campaign choice. A style "may gain one or more traits"
@@ -74,7 +195,7 @@ const CS_TRAITS_AUTOMATIC={"Assassination":"Play Mode offers Kill Silently with 
 // the GM. It never blocks anything.
 const CS_ASK_GM_WEAPONS=4,CS_ASK_GM_TRAITS=1;
 
-const csFresh=()=>({key:null,tab:"All",find:"",traitFind:"",undo:null,msg:""});
+const csFresh=()=>({key:null,tab:"All",find:"",traitFind:"",traitTab:"fit",undo:null,msg:""});
 let CS=csFresh();
 const csWeapons=key=>styleDef(key).weapons.map(weaponByName).filter(Boolean);
 const csHasNumbers=()=>charsReady();
@@ -118,8 +239,8 @@ function csAdvice(key){
     if(both.length)out.push({kind:"tip",text:both.join(" and ")+(both.length>1?" are":" is")+" also in "+(s.name||"another style")+". The book suggests not putting the same weapon in two styles (Core pp.87, 284)."});
   }
   for(const t of d.traits){
-    const n=CS_TRAIT_NEEDS[t];
-    if(n&&ws.length&&!n.test(ws))out.push({kind:"need",text:t+" does nothing yet: it needs "+n.need+"."});
+    const need=csTraitUnmet(t,ws);
+    if(need)out.push({kind:"need",text:t+" does nothing yet: it needs "+need+"."});
     const def=COMBAT_TRAITS.find(x=>x.name===t);
     if(def&&/^Formation/.test(def.category))out.push({kind:"tip",text:t+" needs three or more fighters who all have it. Check with your party."});
   }
@@ -184,19 +305,35 @@ function csWeaponsHTML(key){
 }
 function csTraitsHTML(key){
   const d=styleDef(key),ws=csWeapons(key),q=CS.traitFind.trim().toLowerCase(),offered=offeredCombatTraits();
-  const list=offered.filter(t=>!q||t.name.toLowerCase().includes(q)||(t.desc+" "+(t.note||"")).toLowerCase().includes(q));
+  const fits=new Map(csTraitMatches(ws).map(m=>[m.name,m])),tab=CS.traitTab==="fit"&&!ws.length?"all":CS.traitTab;
+  let list=q?offered.filter(t=>[t.name,t.desc,t.note,traitBook(t)].join(" ").toLowerCase().includes(q))
+    :tab==="fit"?[...fits.keys()].map(n=>offered.find(t=>t.name===n)).filter(Boolean):offered.filter(t=>csTraitInTab(t,tab));
+  // Whatever is chosen stays in sight, whichever list is open.
+  if(!q)list=[...list,...offered.filter(t=>d.traits.includes(t.name)&&!list.includes(t))];
   const saved=d.traits.filter(n=>!offered.some(t=>t.name===n));
-  return '<section class="cs-sec"><h3><span>3</span>Choose a trait <i>'+d.traits.length+' chosen</i></h3>'
+  return '<section class="cs-sec" id="csTraits"><h3><span>3</span>Choose a trait <i>'+d.traits.length+' chosen</i></h3>'
    +'<p class="cs-note">Your GM decides which trait a style gets, and it only works with that style’s weapons (Core pp.88–89). Most are reminders you apply at the table.</p>'
-   +(saved.length?'<p class="cs-saved">Kept from an older version: '+saved.map(n=>'<button type="button" onclick="APP.csTrait(\''+jsq(n)+'\')">'+esc(n)+' (supplement) ×</button>').join(" ")+'</p>':"")
-   +'<div class="cs-bar"><input type="search" data-f="traitfind" aria-label="Search traits" placeholder="Search the '+offered.length+' Core Combat Style Traits by name or effect" value="'+esc(CS.traitFind)+'" oninput="APP.csTraitFind(this.value)"></div>'
+   +(saved.length?'<p class="cs-saved">Kept from an older version: '+saved.map(n=>'<button type="button" onclick="APP.csTrait(\''+jsq(n)+'\')">'+esc(n)+' ×</button>').join(" ")+'</p>':"")
+   +'<div class="cs-bar cs-traitbar"><div class="cs-tabs" role="group" aria-label="Kind of trait">'
+   +CS_TRAIT_TABS.map(([k,l])=>'<button type="button" data-f="ttab:'+k+'" aria-pressed="'+(!q&&tab===k)+'"'+(k==="fit"&&!ws.length?' disabled title="Pick a weapon first"':"")+' onclick="APP.csTraitTab(\''+k+'\')">'+l+'</button>').join("")+'</div>'
+   +'<input type="search" data-f="traitfind" aria-label="Search traits" placeholder="Search all '+offered.length+' traits" value="'+esc(CS.traitFind)+'" oninput="APP.csTraitFind(this.value)"></div>'
+   +(!q&&tab==="fit"?'<p class="cs-note">Best match first. The matching is the Forge’s own judgement, not a rule.</p>':"")
    +(list.length?'<div class="cs-traits">'+list.map(t=>{
-     const on=d.traits.includes(t.name),n=CS_TRAIT_NEEDS[t.name],unmet=n&&ws.length&&!n.test(ws);
+     const on=d.traits.includes(t.name),unmet=csTraitUnmet(t.name,ws),fit=fits.get(t.name);
      return '<button type="button" class="cs-trait'+(on?" on":"")+(unmet?" unmet":"")+'" role="checkbox" aria-checked="'+on+'" data-f="t:'+esc(t.name)+'" onclick="APP.csTrait(\''+jsq(t.name)+'\')">'
-      +'<b>'+esc(t.name)+(on?' <em>✓</em>':"")+'</b><span>'+esc(t.desc)+'</span>'+(t.note?'<small>'+esc(t.note)+'</small>':"")
+      +'<b>'+esc(t.name)+(on?' <em>✓</em>':"")+'</b>'+(fit?'<small class="why">'+esc(csCap(fit.why))+'</small>':"")
+      +'<span>'+esc(t.desc)+'</span>'+(t.note?'<small>'+esc(t.note)+'</small>':"")
       +(CS_TRAITS_AUTOMATIC[t.name]?'<small class="auto">Built in: '+esc(CS_TRAITS_AUTOMATIC[t.name])+'</small>':"")
-      +(unmet?'<small class="need">Needs '+esc(n.need)+'</small>':"")+'</button>';}).join("")+'</div>'
-    :'<p class="cs-empty">No traits match that search.</p>')+'</section>';
+      +(unmet?'<small class="need">Needs '+esc(unmet)+'</small>':"")+'<small class="book">'+esc(traitBook(t))+'</small></button>';}).join("")+'</div>'
+    :'<p class="cs-empty">'+(q?"No traits match that search.":"No trait depends on these weapons. Look under All for ones that suit any fighter.")+'</p>')+'</section>';
+}
+const csCap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+// Beside the weapon table, so it changes as weapons are clicked.
+function csSuggestHTML(key){
+  const list=csSuggest(key);if(!list.length)return "";
+  return '<h4>'+(styleDef(key).traits.length?"Would also suit these weapons":"Traits that suit these weapons")+'</h4><div class="cs-suggest">'+list.map(m=>
+    '<button type="button" data-f="s:'+esc(m.name)+'" title="'+esc(COMBAT_TRAITS.find(t=>t.name===m.name).desc)+'" onclick="APP.csTrait(\''+jsq(m.name)+'\')"><b>'+esc(m.name)+'</b><span>'+esc(csCap(m.why))+'</span></button>').join("")+'</div>'
+   +'<button type="button" class="cs-seeall" onclick="APP.csSeeTraits()">See every match</button>';
 }
 function csPreviewHTML(key){
   const d=styleDef(key),ws=csWeapons(key),name=csName(key).trim(),e=entryMap()[key],ready=csHasNumbers();
@@ -210,6 +347,7 @@ function csPreviewHTML(key){
     const ranged=w.group==="Ranged",acts=ranged?"Attack at range":w.group==="Shield"?"Parry and bash":weaponCanParry(w)?"Attack and parry":"Attack only";
     return '<li><b>'+esc(w.name)+'</b><span>'+esc(csDamage(w))+'</span><small>'+acts+'</small><button type="button" aria-label="Remove '+esc(w.name)+'" onclick="APP.csWeapon(\''+jsq(w.name)+'\')">×</button></li>';}).join("")+'</ul>'
     :'<p class="cs-note">No weapons yet.</p>');
+  h+=csSuggestHTML(key);
   if(effects.length)h+='<h4>Special Effects these weapons add</h4><p class="cs-fx">'+effects.map(x=>'<span>'+esc(x)+'</span>').join("")+'</p>';
   if(d.traits.length)h+='<h4>What your trait'+(d.traits.length>1?'s do':' does')+'</h4>'+d.traits.map(n=>{const t=COMBAT_TRAITS.find(x=>x.name===n);
     return '<p class="cs-does"><b>'+esc(n)+'.</b> '+esc(t?[t.desc,t.note].filter(Boolean).join(" "):"")+'</p>';}).join("");
@@ -277,6 +415,8 @@ Object.assign(APP,{
  csTrait(name){if(VIEW_ONLY||!CS.key)return;CS.undo=null;CS.msg="";APP.toggleStyleTrait(CS.key,name);csDraw();},
  csTab(t){CS.tab=t;csDraw();const w=document.querySelector('#csCreator [data-scroll="weapons"]');if(w)w.scrollTop=0;},
  csFind(v){CS.find=v;csDraw();},
+ csTraitTab(t){if(!CS_TRAIT_TABS.some(x=>x[0]===t))return;CS.traitTab=t;CS.traitFind="";csDraw();},
+ csSeeTraits(){CS.traitTab="fit";CS.traitFind="";csDraw();const n=document.getElementById("csTraits");if(n)n.scrollIntoView({block:"start"});},
  csTraitFind(v){CS.traitFind=v;csDraw();},
  csMore(open){CS.more=open;},
  csPits(){

@@ -1198,7 +1198,7 @@ window.APP={
  /* combat style composition — any number of weapons/traits, Character Builder only */
  toggleStyleWeapon(key,name){toggleInList(styleDef(key).weapons,name);render();},
  toggleStyleTrait(key,name){const list=styleDef(key).traits;
-   // Removing always works; adding only offers Core traits (owner, 2026-11-07).
+   // Removing always works; adding offers every trait in the list (owner, 2026-12-26).
    if(!list.includes(name)&&!offeredCombatTraits().some(t=>t.name===name))return;
    toggleInList(list,name);render();},
  /* roller */

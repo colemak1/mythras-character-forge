@@ -5,7 +5,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),ctx=vm.createContext({console});
 for(const f of ['combat-rules','data'])vm.runInContext(fs.readFileSync(path.join(root,'js',f+'.js'),'utf8'),ctx);
-const traits=JSON.parse(vm.runInContext('JSON.stringify(offeredCombatTraits())',ctx));
+const traits=JSON.parse(vm.runInContext('JSON.stringify(COMBAT_TRAITS.filter(t=>t.source==="Mythras"))',ctx));
 const CHECKED={
  "Assassination": "be39165a70f9",
  "Batter Aside": "3cf49811692e",
