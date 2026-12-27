@@ -1,10 +1,12 @@
 "use strict";
 /* ================= RULES PAGE (render) =================
    The content lives in wiki-data.js; see the note at the top of that file for
-   the block types and where exact book text would go. This file draws the
-   contents page, the chapters and the search.
-   WIKI_CHAPTER holds the open chapter id, or null for the contents page. */
-let WIKI_CHAPTER=null;
+   the block types. This file draws the contents page, the chapters and the
+   search. WIKI_CHAPTER holds the open chapter id, or null for the contents page.
+   Each chapter has two views: our quick version, with the exact wording a tap
+   away under each rule, and the book's full text (WIKI_VIEW). The wording is
+   loaded from data/rules/ only when it's wanted; js/wiki-book.js says where. */
+let WIKI_CHAPTER=null,WIKI_VIEW="quick";
 function wikiAllChapters(){return WIKI_CORE_ONLY.map(c=>({id:c.id,title:c.title,node:c}));}
 function wikiFindChapter(id){return WIKI_CORE_ONLY.find(c=>c.id===id)||null;}
 // "live" blocks are tables built from the app's own rules data.
@@ -64,7 +66,8 @@ function wikiSearch(q){
   const resultsEl=$("#wikiSearchResults"),browseEl=$("#wikiBrowseArea");
   if(!resultsEl||!browseEl)return;
   if(!q.trim()){resultsEl.style.display="none";resultsEl.innerHTML="";browseEl.style.display="";return;}
-  resultsEl.innerHTML=wikiResultsHTML(wikiSearchResults(q),q)||'<p class="note">No rules match that.</p>';
+  resultsEl.innerHTML=(wikiResultsHTML(wikiSearchResults(q),q)+wikiBookHitsHTML(q))||'<p class="note">No rules match that.</p>';
+  wikiWantBookIndex(()=>{const box=$("#wikiSearchBox");if(box&&box.value.trim())wikiSearch(box.value);});
   resultsEl.style.display="";
   browseEl.style.display="none";
 }
@@ -72,6 +75,106 @@ function wikiResultsHTML(results,q){
   return results.map(e=>'<button type="button" class="wiki-resrow" onclick="APP.wikiOpen(\''+e.chapterId+'\',\''+e.sectionId+'\')">'
    +'<span class="wiki-restitle">'+esc(e.title)+'</span><span class="wiki-rescrumb">'+esc(e.where)+'</span>'
    +'<span class="wiki-ressnip">'+esc(wikiSnippet(e,q))+'</span></button>').join("");
+}
+
+/* ---- the books' exact wording ---- */
+const WIKI_BOOK={};            // file name -> its headings, once loaded
+const WIKI_BOOK_WAIT={};
+function wikiLoadBook(name){
+  if(WIKI_BOOK[name])return Promise.resolve(WIKI_BOOK[name]);
+  return WIKI_BOOK_WAIT[name]||(WIKI_BOOK_WAIT[name]=fetch("data/rules/"+name+".json?v="+WIKI_BOOK_V)
+    .then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+    .then(nodes=>{WIKI_BOOK[name]=nodes;return nodes;})
+    .finally(()=>{delete WIKI_BOOK_WAIT[name];}));
+}
+// "file/heading" takes in the smaller headings under it; "!" means that one alone.
+function wikiPassage(ref){
+  const only=ref.endsWith("!"),[file,id]=ref.replace(/!$/,"").split("/"),nodes=WIKI_BOOK[file]||[],at=nodes.findIndex(n=>n.id===id);
+  if(at<0)return [];
+  let end=at+1;if(!only)while(end<nodes.length&&nodes[end].l>nodes[at].l)end++;
+  return nodes.slice(at,end);
+}
+function wikiBookName(file){return /^companion/.test(file)?"Mythras Companion":"Mythras Core";}
+function wikiBookBlock(b){
+  if(typeof b==="string")return '<p>'+esc(b)+'</p>';
+  if(b.i)return '<p><em>'+esc(b.i)+'</em></p>';
+  if(b.f)return '<p class="wiki-foot">'+esc(b.f)+'</p>';
+  if(b.ul)return '<ul>'+b.ul.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
+  if(b.ol)return '<ol>'+b.ol.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol>';
+  if(b.box)return '<aside class="wiki-box">'+b.box.map(n=>(n.h?'<h6>'+esc(n.h)+'</h6>':'')+n.b.map(wikiBookBlock).join("")).join("")+'</aside>';
+  if(b.tb){
+    const head=b.tb[0].some(Boolean)?'<tr>'+b.tb[0].map(c=>'<th>'+esc(c)+'</th>').join("")+'</tr>':"";
+    return (b.c?'<div class="wiki-tcap">'+esc(b.c)+'</div>':'')+'<div class="wiki-twrap" tabindex="0"><table class="wiki-table'+(b.tb[0].length>6?' wiki-wide':'')+'">'+head
+     +b.tb.slice(1).map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join("")+'</tr>').join("")+'</table></div>';
+  }
+  return "";
+}
+// `top` is the heading size for the biggest heading in the passage.
+function wikiBookNodes(nodes,file,top,anchors){
+  const big=Math.min(...nodes.map(n=>n.l||1));let page=0;
+  return nodes.map(n=>{
+    const h=Math.min(6,top+(n.l||1)-big),pg=n.p!==page?' <span class="wiki-pg">p. '+n.p+'</span>':"";page=n.p;
+    return '<div class="wiki-node"'+(anchors?' id="wbk-'+file+'-'+n.id+'"':'')+'>'+(n.h?'<h'+h+'>'+esc(n.h)+pg+'</h'+h+'>':'')+n.b.map(wikiBookBlock).join("")+'</div>';
+  }).join("");
+}
+function wikiExactHTML(sectionId){
+  return (WIKI_BOOK_PASSAGES[sectionId]||[]).map(ref=>{const file=ref.split("/")[0],n=wikiPassage(ref);
+    return n.length?wikiBookNodes(n,file,4)+'<p class="wiki-src">'+wikiBookName(file)+', '+(n[0].p===n[n.length-1].p?'p. '+n[0].p:'pp. '+n[0].p+'–'+n[n.length-1].p)+'</p>':"";}).join("");
+}
+const WIKI_LOAD_FAIL='<p class="note" role="alert">The book text didn\u2019t load. Check your connection, then close this and open it again.</p>';
+function wikiExactToggle(el,sectionId){
+  const box=el.querySelector(".wiki-exact-body");if(!el.open||el.dataset.done)return;
+  box.innerHTML='<p class="note">Loading&hellip;</p>';
+  Promise.all([...new Set((WIKI_BOOK_PASSAGES[sectionId]||[]).map(r=>r.split("/")[0]))].map(wikiLoadBook))
+    .then(()=>{el.dataset.done="1";box.innerHTML=wikiExactHTML(sectionId);},()=>{box.innerHTML=WIKI_LOAD_FAIL;});
+}
+function wikiFullHTML(ch){
+  const files=WIKI_BOOK_FILES[ch.id]||[],have=files.every(f=>WIKI_BOOK[f]);
+  if(!have)return '<div id="wikiFull"><p class="note">Loading the book text&hellip;</p></div>';
+  const toc=files.flatMap(f=>WIKI_BOOK[f].filter(n=>n.h&&n.l<=2).map(n=>'<li class="wiki-l'+n.l+'"><button type="button" onclick="wikiBookJump(\''+f+'-'+n.id+'\')">'+esc(n.h)+'</button></li>')).join("");
+  return '<div id="wikiFull"><nav class="wiki-toc" aria-label="In this chapter"><b>In this chapter</b><ul>'+toc+'</ul></nav>'
+    +files.map(f=>wikiBookNodes(WIKI_BOOK[f],f,3,true)+'<p class="wiki-src">'+wikiBookName(f)+', pp. '+WIKI_BOOK[f][0].p+'–'+WIKI_BOOK[f][WIKI_BOOK[f].length-1].p+'</p>').join("")+'</div>';
+}
+function wikiFillFull(ch,then){
+  Promise.all((WIKI_BOOK_FILES[ch.id]||[]).map(wikiLoadBook)).then(()=>{
+    const el=document.getElementById("wikiFull");if(el&&WIKI_CHAPTER===ch.id&&WIKI_VIEW==="book"){el.outerHTML=wikiFullHTML(ch);if(then)then();}
+  },()=>{const el=document.getElementById("wikiFull");if(el)el.innerHTML=WIKI_LOAD_FAIL;});
+}
+function wikiBookJump(id){const el=document.getElementById("wbk-"+id);if(el)el.scrollIntoView({block:"start"});}
+function wikiView(v){WIKI_VIEW=v;render();}
+// From a search result: open the full text at that heading.
+function wikiOpenBook(chapterId,file,id){
+  WIKI_CHAPTER=chapterId;WIKI_VIEW="book";APPVIEW="wiki";render();window.scrollTo(0,0);
+  wikiFillFull(wikiFindChapter(chapterId),()=>setTimeout(()=>wikiBookJump(file+"-"+id),30));
+}
+// The first search loads every chapter's text (about half a megabyte), then
+// adds what it finds below the quick answers.
+let WIKI_BOOK_INDEX=null,WIKI_BOOK_LOADING=false;
+function wikiBlockText(b){return typeof b==="string"?b:b.i||b.f||(b.ul||b.ol||[]).join(" ")||(b.box?b.box.map(n=>n.h+" "+n.b.map(wikiBlockText).join(" ")).join(" "):"")||(b.tb?(b.c||"")+" "+b.tb.map(r=>r.join(" ")).join(" "):"");}
+function wikiBookSearch(q){
+  q=String(q||"").trim().toLowerCase();if(!q||!WIKI_BOOK_INDEX)return [];
+  const words=q.split(/\s+/);
+  return WIKI_BOOK_INDEX.filter(e=>words.every(w=>e.blob.includes(w)))
+    .map((e,i)=>{const t=e.title.toLowerCase();return [t===q?0:t.includes(q)?1:words.every(w=>t.includes(w))?2:e.blob.includes(q)?3:4,i,e];})
+    .sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,30).map(x=>x[2]);
+}
+function wikiBuildBookIndex(){
+  WIKI_BOOK_INDEX=Object.entries(WIKI_BOOK_FILES).flatMap(([chapterId,files])=>files.flatMap(file=>{let last="";
+    return (WIKI_BOOK[file]||[]).filter(n=>n.b.length).map(n=>{if(n.h)last=n.h;const text=n.b.map(wikiBlockText).join(" "),title=n.h||wikiFindChapter(chapterId).title;
+      return {chapterId,file,id:n.id,title,where:wikiBookName(file)+", p. "+n.p,text,blob:(title+" "+text).toLowerCase()};});}));
+}
+function wikiWantBookIndex(then){
+  if(WIKI_BOOK_INDEX||WIKI_BOOK_LOADING)return;
+  WIKI_BOOK_LOADING=true;
+  Promise.all([...new Set(Object.values(WIKI_BOOK_FILES).flat())].map(wikiLoadBook))
+    .then(()=>{wikiBuildBookIndex();then();},()=>{}).finally(()=>{WIKI_BOOK_LOADING=false;});
+}
+function wikiBookHitsHTML(q){
+  const hits=wikiBookSearch(q);
+  if(!hits.length)return WIKI_BOOK_INDEX?"":'<p class="note">Searching the book text&hellip;</p>';
+  return '<section class="wiki-hits"><h2>In the book text</h2>'+hits.map(e=>'<button type="button" class="wiki-resrow" onclick="wikiOpenBook(\''+e.chapterId+'\',\''+e.file+'\',\''+e.id+'\')">'
+   +'<span class="wiki-restitle">'+esc(e.title)+'</span><span class="wiki-rescrumb">'+esc(e.where)+'</span>'
+   +'<span class="wiki-ressnip">'+esc(wikiSnippet(e,q))+'</span></button>').join("")+'</section>';
 }
 
 /* ---- chapter grid ---- */
@@ -107,15 +210,16 @@ function wikiTocHTML(){
   // Sections are searched whatever chapter group is chosen.
   const hits=q?wikiSearchResults(q,true):[];
   const found=hits.length?'<section class="wiki-hits"><h2>In the rules</h2>'+wikiResultsHTML(hits,q)+'</section>':'';
-  return html||found?(html?'<div class="st-toc">'+html+'</div>':'')+found:'<div class="st-empty">No rules match “'+esc(WIKI_TOC_Q)+'”.</div>';
+  const book=q?wikiBookHitsHTML(q):'';
+  return html||found||book?(html?'<div class="st-toc">'+html+'</div>':'')+found+book:'<div class="st-empty">No rules match “'+esc(WIKI_TOC_Q)+'”.</div>';
 }
-function wikiTocSearch(v){WIKI_TOC_Q=String(v||'');const el=document.getElementById('wikiToc');if(el)el.innerHTML=wikiTocHTML();}
+function wikiTocSearch(v){WIKI_TOC_Q=String(v||'');const el=document.getElementById('wikiToc');if(el)el.innerHTML=wikiTocHTML();
+  if(WIKI_TOC_Q.trim())wikiWantBookIndex(()=>{const box=document.getElementById('wikiToc');if(box&&WIKI_TOC_Q.trim())box.innerHTML=wikiTocHTML();});}
 function wikiTocGroup(k){WIKI_TOC_GROUP=k;render();}
 /* ---- chapter article ---- */
 function wikiPage(p){return /^Companion/.test(p)?p.replace(/^Companion\s*/,"Companion p. "):"Core p. "+p;}
 function wikiBlockHTML(b){
   b=wikiResolve(b);
-  if(b.t==="book")return '<blockquote class="wiki-book"><p>'+esc(b.text)+'</p><cite>'+esc(b.source)+'</cite></blockquote>';
   if(b.t==="p")return '<p>'+esc(b.text)+'</p>';
   if(b.t==="ul")return '<ul>'+b.items.map(i=>'<li>'+esc(i)+'</li>').join("")+'</ul>';
   if(b.t==="table"){
@@ -129,20 +233,23 @@ function wikiBlockHTML(b){
 }
 function wikiSectionHTML(s){
   return '<section class="wiki-sec" id="wsec-'+s.id+'"><h3>'+esc(s.title)+' <span class="wiki-pg">'+esc(wikiPage(s.page))+'</span></h3>'
-   +s.blocks.map(wikiBlockHTML).join("")+'</section>';
+   +s.blocks.map(wikiBlockHTML).join("")
+   +(WIKI_BOOK_PASSAGES[s.id]?'<details class="wiki-exact" ontoggle="wikiExactToggle(this,\''+s.id+'\')"><summary>Exact wording</summary><div class="wiki-exact-body"></div></details>':'')+'</section>';
 }
 // In-page links can't be real #anchors: the site's router owns the hash.
 function wikiJump(id){const el=document.getElementById("wsec-"+id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}
 function wikiChapterDetailHTML(ch){
-  return '<div class="wiki-article"><h1>'+esc(ch.title)+'</h1><p class="wiki-lead">'+esc(ch.blurb)+'</p>'
-   +'<nav class="wiki-toc" aria-label="In this chapter"><b>In this chapter</b><ul>'+ch.sections.map(s=>
+  const tab=(v,l)=>'<button type="button" class="st-chipbtn" aria-pressed="'+(WIKI_VIEW===v)+'" onclick="wikiView(\''+v+'\')">'+l+'</button>';
+  const tabs='<div class="st-chiprow wiki-views" role="group" aria-label="Which version to read">'+tab("quick","Quick version")+tab("book","Full book text")+'</div>';
+  return '<div class="wiki-article"><h1>'+esc(ch.title)+'</h1><p class="wiki-lead">'+esc(ch.blurb)+'</p>'+tabs
+   +(WIKI_VIEW==="book"?wikiFullHTML(ch):'<nav class="wiki-toc" aria-label="In this chapter"><b>In this chapter</b><ul>'+ch.sections.map(s=>
      '<li><button type="button" onclick="wikiJump(\''+s.id+'\')">'+esc(s.title)+'</button></li>').join("")+'</ul></nav>'
-   +ch.sections.map(wikiSectionHTML).join("")+'</div>';
+   +ch.sections.map(wikiSectionHTML).join(""))+'</div>';
 }
 
 function wikiHTML(){
   let h='<div class="menuwrap wiki-wrap st-page">'+stPageHead({eyebrow:'How to play',title:'Rules',
-    sub:'The rules in plain English. Page numbers refer to the Mythras Core Rulebook, unless they say Companion.',
+    sub:'The rules in plain English, with the books\u2019 exact wording under each one. Page numbers refer to the Mythras Core Rulebook, unless they say Companion.',
     action:WIKI_CHAPTER?'<button type="button" class="st-btn" onclick="APP.wikiBack()">&#8592; All chapters</button>':''});
   if(WIKI_CHAPTER){
     h+='<input type="text" class="wiki-search" id="wikiSearchBox" placeholder="Search the rules&hellip;" oninput="wikiSearch(this.value)">';
@@ -167,4 +274,5 @@ function renderWikiView(){
   const openTitle=WIKI_CHAPTER&&wikiFindChapter(WIKI_CHAPTER);
   document.title=(openTitle?openTitle.title+" — ":"")+"Rules — Mythras Character Forge";
   $("#main").innerHTML=wikiHTML();
+  if(openTitle&&WIKI_VIEW==="book"&&!(WIKI_BOOK_FILES[openTitle.id]||[]).every(f=>WIKI_BOOK[f]))wikiFillFull(openTitle);
 }
