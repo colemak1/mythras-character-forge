@@ -11,7 +11,9 @@ const HOUSE=[
   {id:'scout',name:'Scout',line:'Four actions a round, but light and easily hurt.',skill:72,evade:66,brawn:44,endurance:50,willpower:60,acrobatics:60,str:10,con:11,siz:9,dex:19,int:18,
     weapon:'shortsword',shield:'buckler',side:'dagger',luck:3,armour:{Chest:1,Abdomen:1}},
   {id:'axe',name:'Axe fighter',line:'Only two actions a round, and the heaviest hits.',skill:66,evade:38,brawn:76,endurance:74,willpower:52,str:18,con:16,siz:18,dex:9,int:11,
-    weapon:'great-axe',shield:null,side:'hatchet',luck:3,armour:{Head:3,Chest:4,Abdomen:4,'Right Arm':2,'Left Arm':2,'Right Leg':2,'Left Leg':2}}
+    weapon:'great-axe',shield:null,side:'hatchet',luck:3,armour:{Head:3,Chest:4,Abdomen:4,'Right Arm':2,'Left Arm':2,'Right Leg':2,'Left Leg':2}},
+  {id:'twin',name:'Two-weapon fighter',line:'A blade in each hand. Hit with one and the other can follow.',skill:72,evade:60,brawn:46,endurance:52,willpower:58,str:11,con:12,siz:11,dex:18,int:15,
+    weapon:'rapier',shield:null,off:'main-gauche',side:null,luck:3,traits:['Do or Die','Cross Parry'],armour:{Head:1,Chest:2,Abdomen:1,'Right Arm':1,'Left Arm':1}}
 ];
 const all=n=>({Head:n,Chest:n,Abdomen:n,'Right Arm':n,'Left Arm':n,'Right Leg':n,'Left Leg':n});
 // teach: the one idea of that rank, and lesson: why.

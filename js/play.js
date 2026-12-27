@@ -1970,10 +1970,16 @@ function weaponIsMelee(w){return !!w&&w.group!=="Ranged";}
 const TRAITS_DUAL_FLURRY=["Do or Die","Create Opening"],TRAITS_SPLIT_SHIELD=["Shield Splitter","Bison Tribe Combat Style"],
  TRAITS_SHIFT_LOCATION=["Ranged Marksman","Marksmanship","Sagittan Peltast","Antelope Lancer"];
 function styleTraitOf(key,names){return names.find(n=>styleHasTrait(key,n))||null;}
-// Dual weapon combination: two one-handed items of this style being carried.
+// Core p.88: two weapons used together. The off-hand one is at least one Size
+// smaller than the main one, unless both are Small. Returns every one-handed
+// weapon in the list that has a partner; a shield is not a second weapon here.
+function dualWeapons(ws){
+  const one=ws.filter(w=>w&&w.group==="One-Handed"&&!weaponTraits(w).includes("Mount")),n=w=>TRAIT_SIZE_ORDER.indexOf(w.size);
+  return one.filter(a=>one.some(b=>b!==a&&(n(a)!==n(b)||n(a)===0)));
+}
 function styleHasDualWeapons(key){
   const own=styleDef(key).weapons||[];
-  return pmCarriedWeapons().filter(n=>{const w=weaponByName(n);return w&&own.includes(n)&&(w.group==="One-Handed"||w.group==="Shield");}).length>1;
+  return dualWeapons(pmCarriedWeapons().filter(n=>own.includes(n)).map(weaponByName)).length>1;
 }
 // [trait, does it touch this weapon?, what to say]
 const WEAPON_TRAIT_LINES=[
@@ -1981,7 +1987,7 @@ const WEAPON_TRAIT_LINES=[
   ["Batter Aside",w=>weaponIsMelee(w)&&!!traitSizeUp(w.size),w=>"counts as "+traitSizeUp(w.size)+" against parries if your Damage Modifier is two or more steps above theirs"],
   ...TRAITS_SPLIT_SHIELD.map(n=>[n,w=>weaponIsClubOrAxe(w),()=>"Damage Weapon against a shield rolls damage twice and keeps the best"]),
   ["Knockout Blow",w=>/Stun Location/.test(w.effects||""),()=>"Stun Location lasts minutes when you attack with surprise"],
-  ...TRAITS_DUAL_FLURRY.map(n=>[n,(w,key)=>w.group==="One-Handed"&&styleHasDualWeapons(key),()=>"can choose Flurry, alternating your two weapons"]),
+  ...TRAITS_DUAL_FLURRY.map(n=>[n,(w,key)=>styleHasDualWeapons(key)&&dualWeapons(pmCarriedWeapons().filter(n=>(styleDef(key).weapons||[]).includes(n)).map(weaponByName)).some(x=>x.name===w.name),()=>"can choose Flurry, alternating your two weapons"]),
   ["Lunge",w=>w.name==="Rapier",()=>"can choose Flurry"],
   ["Hooker",weaponIsMelee,()=>"can choose Pin Weapon on a normal success"],
   ["Dagger Prowess",w=>/^(Dagger|Knife|Main Gauche)$/.test(w.name),()=>"parries as Medium"],

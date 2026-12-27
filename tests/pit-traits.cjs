@@ -74,10 +74,40 @@ await test('Claymore: a longsword alone is bigger and hits harder; with a shield
 await test('Street Fighter: harder to get away from, in close',()=>{
   const b=make(H(['Street Fighter'],{weapon:'dagger',shield:null}),P.LADDER[5]),f=b.F.b;b.S.range='short';assert.equal(b.turnOptions(f).find(o=>o.id==='open').steps,1);b.S.range='long';assert.equal(b.turnOptions(f).find(o=>o.id==='apart').steps,0);
 });
+await test('off hand: one Size smaller, or both Small (Core p.88); never with a two-handed weapon',()=>{
+  const ok=(a,b)=>E.offHandFits(T,a,b);
+  assert(ok('sword','dagger'));assert(ok('rapier','main-gauche'));assert(ok('dagger','knife'));assert(ok('dagger','dagger'));
+  assert(!ok('sword','mace'));assert(!ok('sword','sword'));assert(!ok('dagger','sword'));assert(!ok('great-axe','dagger'));assert(!ok('sword','great-axe'));
+  assert.equal(make(H([],{shield:null,off:'mace'}),P.LADDER[0]).F.a.off,undefined,'refused');assert.equal(make(H([],{off:'dagger'}),P.LADDER[0]).F.a.shield,'heater','a shield comes first');
+});
+const TWIN=(tr,x)=>H(tr,{weapon:'sword',shield:null,side:null,off:'dagger',...x});
+await test('off hand: it attacks and parries with its own damage and Size, wards nothing, and needs a good left arm',async()=>{
+  const b=make(TWIN([]),P.LADDER[1]),f=b.F.a;assert.equal(b.guardSize(f,'shield').size,1);assert.equal(b.guardSize(f,'weapon').size,2);assert.equal(b.sh(f).cover,0);
+  let o=b.turnOptions(f);assert(o.some(x=>x.id==='shield'&&/dagger/.test(x.label)));assert(!o.some(x=>x.id==='ward'));f.disarmed=true;o=b.turnOptions(f);assert(!o.some(x=>x.id==='attack'));assert(o.some(x=>x.id==='shield'),'still armed after losing the sword');
+  f.disabled.push('Left Arm');assert(!b.turnOptions(f).some(x=>x.id==='shield'));
+  let k=0;for(let i=0;i<60;i++)for(const e of (await play(TWIN([]),P.LADDER[1],i,(b,id,q)=>id==='a'&&q.k==='turn'&&q.opts.some(x=>x.id==='shield')?'shield':undefined)).log)if(e.t==='ledger'&&e.atk==='a'&&!e.cramped){k++;assert.equal(e.weapon,'Dagger');assert.equal(e.dice.sides,4);}
+  assert(k>20);
+});
+await test('off hand: out of reach at a spear’s length, in play once inside',()=>{
+  const b=make(TWIN([]),P.LADDER[5]);b.S.range='long';assert(!b.turnOptions(b.F.a).some(x=>x.id==='shield'));b.S.range='short';assert(b.turnOptions(b.F.a).some(x=>x.id==='shield'));
+});
+await test('Do or Die and Create Opening: the other hand follows, for an action, and never the same hand twice',async()=>{
+  for(const tr of ['Do or Die','Create Opening']){let k=0,tool=null,ap=null;for(let i=0;i<120;i++)await play(TWIN([tr],{int:18,dex:19}),P.LADDER[1],i,(b,id,q)=>id==='a'&&q.k==='effect'&&q.list.includes('flurry')?'flurry':undefined,
+    (b,e)=>{if(e.t==='blow'&&e.atk==='a')ap=b.F.a.ap;if(e.t==='declare'&&e.id==='a'){if(e.again){k++;assert.notEqual(e.tool,tool);assert.equal(b.F.a.ap,ap-1);}tool=e.tool;}});assert(k>15,tr+' '+k);}
+  for(let i=0;i<30;i++)await play(TWIN([]),P.LADDER[1],i,(b,id,q)=>{if(id==='a'&&q.k==='effect')assert(!q.list.includes('flurry'),'not without the trait');});
+});
+await test('Cross Parry: one grade harder, one Size over the larger weapon, and only with both hands good',async()=>{
+  const b=make(TWIN(['Cross Parry']),P.LADDER[3]),f=b.F.a;assert.equal(b.guardSize(f,'cross').size,3);assert.equal(b.styleOf(f,'cross').steps,1);
+  let k=0;for(let i=0;i<80;i++)for(const e of (await play(TWIN(['Cross Parry']),P.LADDER[3],i,(b,id,q)=>id==='a'&&q.k==='react'&&q.opts.some(o=>o.id==='cross')?'cross':undefined)).log)if(e.t==='ledger'&&e.def==='a'&&/crossed/.test(e.why||'')&&!/Enhance/.test(e.why)){k++;assert.equal(e.sizes[1],3);assert.equal(e.blocked,CR.parryReduction(e.damage,e.sizes[0],3).blocked);}
+  assert(k>5,'seen '+k);
+});
+await test('Shield Splitter does not treat a dagger as a shield',()=>{
+  const b=make(H(['Shield Splitter'],{weapon:'great-axe',shield:null}),{...P.LADDER[7],off:'dagger'});assert.equal(b.F.b.off,'dagger');assert.equal(b.real(b.F.b),null);
+});
 await test('1,500 bouts with every trait, on both sides: all end, nothing goes negative, every blow is drawn once',async()=>{
-  const kits=[{},{weapon:'rapier',shield:null},{weapon:'great-axe',shield:null},{weapon:'longsword',shield:null,side:'dagger'},{weapon:'dagger',shield:'buckler',side:'hatchet'}],all=Object.keys(E.TRAITS);let long=0;
+  const kits=[{},{weapon:'rapier',shield:null},{weapon:'great-axe',shield:null},{weapon:'longsword',shield:null,side:'dagger'},{weapon:'dagger',shield:'buckler',side:'hatchet'},{weapon:'rapier',shield:null,off:'main-gauche'},{weapon:'sword',shield:null,off:'net',side:'dagger'},{weapon:'dagger',shield:null,off:'hatchet'}],all=Object.keys(E.TRAITS);let long=0;
   for(let i=0;i<1500;i++){const r=E.rngFrom(i),foe=i%2?P.LADDER[i%10]:P.stranger(1+i%16,r);
-    const {log,over}=await play(H(all,{...kits[i%5],luck:3}),i%3?foe:{...foe,traits:all},i,(b,id,q)=>q.k==='effect'&&i%4===1?q.list[(i*31+q.p.chosen.length*7+b.S.exchange*13)%q.list.length]:undefined,(b,e)=>{for(const f of [b.F.a,b.F.b])assert(f.ap>=0&&f.fatigue<=9,'seed '+i);});
+    const {log,over}=await play(H(all,{...kits[i%8],luck:3}),i%3?foe:{...foe,traits:all,...(i%2?{}:{shield:null,off:'dagger'})},i,(b,id,q)=>q.k==='effect'&&i%4===1?q.list[(i*31+q.p.chosen.length*7+b.S.exchange*13)%q.list.length]:undefined,(b,e)=>{for(const f of [b.F.a,b.F.b])assert(f.ap>=0&&f.fatigue<=9,'seed '+i);});
     assert.equal(log.filter(e=>e.t==='end').length,1);assert.equal(log.filter(e=>e.t==='declare').length,log.filter(e=>e.t==='blow').length,'seed '+i);if(over.how==='time')long++;}
   assert(long<25,long+' ran out of time');
 });

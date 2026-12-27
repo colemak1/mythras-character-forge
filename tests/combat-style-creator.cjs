@@ -69,7 +69,9 @@ test('suggested traits follow the weapons',()=>{
  for(const [w,first] of [[['Rapier'],'Lunge'],[['Pike / Sarissa','Buckler'],'Pike-and-Shield'],[['Light crossbow'],'Crossbow Handling'],[['Great axe'],'Shield Splitter'],
   [['Long bow'],'Longbow'],[['Net'],'Mancatcher'],[['Garrotte'],'Assassination'],[['Lance'],'Beast-back Lancer'],[['Broadsword','Viking'],'Flurry']])assert.equal(suggest(w)[0],first,w.join());
  assert.deepEqual(suggest([]),[],'nothing before a weapon is picked');
- assert(suggest(['Broadsword','Mace']).includes('Do or Die'));
+ // Core p.88: the off-hand weapon is a Size smaller, unless both are Small
+ assert(suggest(['Broadsword','Dagger']).includes('Do or Die'));assert(suggest(['Dagger','Knife']).includes('Do or Die'));
+ assert(!suggest(['Broadsword','Mace']).some(n=>['Do or Die','Create Opening','Cross Parry'].includes(n)));
 });
 test('suggestions never repeat a chosen trait or one that does the same job, and none is idle',()=>{
  assert(!suggest(['Rapier','Main Gauche'],['Do or Die']).some(n=>['Do or Die','Lunge','Create Opening'].includes(n)));

@@ -11,15 +11,21 @@ Owner, 2026-12-26: the new Pits replace the old arena, and traits work in them.
 
 - The Pits tab, "Try it in the Pits" and the companion all open `experiments/pit.html`. The old arena still opens with
   `?pits=old` on the site address; its saved runs are untouched.
-- **18 traits change the fight** for a character whose chosen Combat Style has them: Batter Aside, Batter Down, Bison Tribe
-  (shield splitting), Blind Fighting (both), Cautious Fighter, Claymore, Dagger Prowess, Daredevil, Defensive Minded, Flurry,
+- **A second weapon in the off hand** (Core p.88: at least one Size smaller than the main one, unless both are Small). It
+  attacks and parries with its own damage, Size and Reach, still works if the main weapon is lost, and can bleed, impale or
+  entangle. Do or Die and Create Opening let the other hand strike straight after; Cross Parry parries with both. A new
+  borrowed Two-weapon fighter has one ready to try.
+- **21 traits change the fight** for a character whose chosen Combat Style has them: Batter Aside, Batter Down, Bison Tribe
+  (shield splitting), Blind Fighting (both), Cautious Fighter, Claymore, Create Opening, Cross Parry, Dagger Prowess, Do or Die, Daredevil, Defensive Minded, Flurry,
   Hooker, Intimidating Scream (against Compel Surrender), Lunge, Mancatcher, Shield Splitter, Solid Stance, Street Fighter.
   The character's page says what each does, which need another weapon, and which are not used there.
-- Not built: traits for two weapons at once (Do or Die, Create Opening, Cross Parry), since the Pits have no off-hand weapon;
-  Berserker, Dodge, Pull Blows and Sucker Punch; and everything ranged, mounted, unarmed or for formations.
+- Not built: Berserker, Dodge, Pull Blows and Sucker Punch; and everything ranged, mounted, unarmed or for formations.
+- **Fixed in the creator and Play Mode:** Do or Die, Create Opening and Cross Parry were suggested, or allowed Flurry, for two
+  weapons of the same Size such as broadsword and mace, or a weapon and a shield. They now need a pair Core p.88 allows.
+- Replays no longer pause for up to half a second when a weapon is left in the wound, or when a fighter on the ground attacks.
 - Fighters without traits fight exactly as before: 1,500 seeded bouts gave identical events before and after.
 
-**Tests:** `tests/pit-traits.cjs` (16, including 1,500 bouts with every trait); `the-pits.cjs`, `practice-character.cjs` and
+**Tests:** `tests/pit-traits.cjs` (22, including 1,500 bouts with every trait); `the-pits.cjs`, `practice-character.cjs` and
 `combat-style-creator.cjs` now expect the new page.
 
 ## Every Combat Style Trait, with suggestions for your weapons

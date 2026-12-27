@@ -18,7 +18,7 @@ _Last updated: 2026-12-22 by Claude (polish audit)_
 - **Combat rules** live in `js/combat-rules.js` (`CombatRules`), shared by Play Mode and The Pits; tests in `tests/combat-rules.cjs`. The Pits is melee only (owner, 2026-11-07).
 
 ## Next
-- **Claude, done 2026-12-26 (owner: "Yeah" to the new Pits replacing the old):** `experiments/pit.html` is the default, the old arena is at `?pits=old`, and 18 Combat Style Traits work in it (top of `CHANGELOG.md`). **ChatGPT (Chat), one review:** the arena rulings row in `docs/decisions.md`. **Next for Claude (owner's order):** searchable rules (owner to say public or behind sign-in), then the GM tracker linked to player sheets.
+- **Claude, done 2026-12-26 (owner: "Yeah" to the new Pits replacing the old):** `experiments/pit.html` is the default, the old arena is at `?pits=old`, with off-hand weapons and 21 Combat Style Traits (top of `CHANGELOG.md`). **ChatGPT (Chat), one review:** the two arena rulings rows in `docs/decisions.md`. **Next for Claude (owner's order):** searchable rules (owner to say public or behind sign-in), then the GM tracker linked to player sheets.
 - **Claude, done 2026-12-26:** all 102 Combat Style Traits offered, with weapon-based suggestions (top of `CHANGELOG.md`).
 - **Claude, done 2026-12-26:** Home and Play Mode (top of `CHANGELOG.md`): short signed-in banner, larger Play Mode text, Combat Style Traits on the rolls they change.
 - **Claude, done 2026-12-26:** character creator clean-up (top of `CHANGELOG.md`): 8 steps, starting equipment, careers by culture, weapon shop table.

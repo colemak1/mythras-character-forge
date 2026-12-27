@@ -72,16 +72,16 @@ const csSpear=w=>csArm(w)&&/spear|pike|xyston/i.test(w.name),csPike=csNamed(/\bp
 const csLance=w=>csHas(w,"Mount");
 const csStun=w=>csArm(w)&&/Stun Location/.test(w.effects||"");
 const csKnife=csNamed(/^(dagger|knife|main gauche)$/i);
-const csPair=ws=>{const l=ws.filter(w=>w.group==="One-Handed"&&!csLance(w));return l.length>1?l:[];};
+const csPair=ws=>dualWeapons(ws);   // Core p.88 decides which weapons go together
 const csShielded=ws=>ws.some(w=>w.group==="Shield");
 const csBoth=(ws,a,b)=>{const x=ws.filter(a),y=ws.filter(b);return x.length&&y.length?[...new Set([...x,...y])]:[];};
 const csOf=test=>ws=>ws.filter(test);
 const csAny=names=>names.length>2?names[0]+" and "+(names.length-1)+" others":names.join(" and ");
 const CS_TRAIT_FIT={
  // Two weapons
- "Do or Die":{pick:csPair,need:"two one-handed weapons",family:"flurry",score:(m,ws)=>csShielded(ws)?4:9,why:n=>"alternate "+n+" with Flurry"},
- "Create Opening":{pick:csPair,need:"two one-handed weapons",family:"flurry",score:(m,ws)=>csShielded(ws)?3:8,why:n=>"follow up with the other weapon using Flurry: "+n},
- "Cross Parry":{pick:ws=>csPair(ws.filter(w=>/^[SM]$/.test(w.size)&&weaponCanParry(w))),need:"two one-handed weapons of Medium size or smaller",score:(m,ws)=>csShielded(ws)?2:7,why:n=>"cross "+n+" to stop bigger weapons"},
+ "Do or Die":{pick:csPair,need:"two one-handed weapons of different Sizes, or both Small",family:"flurry",score:(m,ws)=>csShielded(ws)?4:9,why:n=>"alternate "+n+" with Flurry"},
+ "Create Opening":{pick:csPair,need:"two one-handed weapons of different Sizes, or both Small",family:"flurry",score:(m,ws)=>csShielded(ws)?3:8,why:n=>"follow up with the other weapon using Flurry: "+n},
+ "Cross Parry":{pick:ws=>csPair(ws.filter(w=>/^[SM]$/.test(w.size)&&weaponCanParry(w))),need:"two one-handed weapons of different Sizes, none over Medium",score:(m,ws)=>csShielded(ws)?2:7,why:n=>"cross "+n+" to stop bigger weapons"},
  // Blades
  "Lunge":{pick:csOf(csNamed(/^rapier$/i)),need:"a rapier",family:"flurry",score:()=>10,why:()=>"your rapier can use Flurry"},
  "Claymore":{pick:csOf(csNamed(/^longsword$/i)),need:"a longsword",score:()=>7,why:()=>"swing your longsword two-handed for +1 damage"},
