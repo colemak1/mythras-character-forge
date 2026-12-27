@@ -129,13 +129,11 @@ const SPECIES=[
 /* ---- Height & Weight ----
    PROVENANCE, PLEASE READ BEFORE CHANGING THESE NUMBERS.
 
-   The core rulebook's Height and Weight table (p.9) is Reserved Material and
-   is not reproduced here — this app has no verified transcription of it, and
-   inventing one and calling it the book's table would be exactly the kind of
-   fabrication the rest of this file has had to be cleaned of twice already
-   (see the weapon STR/DEX-minimum and Half Plate notes above).
+   Humans use the rulebook's own Height and Weight table (Core p.9): see
+   heightWeight() in js/engine.js, checked against the book 2026-12-27. The
+   table is written for humans only.
 
-   What this IS: an explicit, stated model, computed from SIZ and build, with
+   Other species use this: an explicit, stated model, computed from SIZ and build, with
    both figures overridable by hand for anyone who has the book open. SIZ is
    a measure of mass, so:
 

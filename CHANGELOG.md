@@ -5,6 +5,24 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Character creator and Play Mode: rules audit
+
+Owner, 2026-12-27: one last rules audit against Core. Every table, formula, budget and cap checked in the creator was right. Fixed:
+
+- **Creator.** Switching between Full and Quick no longer carries over an override for a skill step. Leather no longer lightens
+  furs and hides, which are leather already (p.58). The method card shows the Bonus points for your age (p.27). The starting
+  rank note says a cult's professional magicians may start one rank up (p.195). More than three Passions gets a note (p.82).
+- **Rolls.** With no Combat Style for a weapon, Fatigue and load now count (pp.77, 79). A fumble with a weapon close to one you
+  know marks that style for improvement (pp.72, 88). The Grade pop-up says why your row is highlighted.
+- **Actions.** Reloading a slow weapon appears among the actions, one turn and 1 AP at a time (p.109). Attacking while surprised
+  warns first (p.105). A weapon carried in the inventory can be named on a roll. Rapid Reload is offered for ranged weapons only (p.99).
+- **Very large bodies** (SIZ 61 and over) aren't hampered by an impaled weapon.
+- **Wording corrected:** Pin Weapon, Circumvent Cover, Force Failure tip, Compel Bargain and Obscure (p.138), falls from moving
+  vehicles (p.78), Change Range (p.107), Drag Souls, and a few page numbers.
+- One private card has a few small additions.
+
+**Tests:** new `tests/rules-audit-20261227.cjs`, one case per fix. `tests/psionics.cjs` covers the new fields.
+
 ## The Pits follow the book more closely
 
 Owner, 2026-12-27: one last rules audit. The Pits were checked against Core pp.36-62 and 77-110. What changed in a fight:

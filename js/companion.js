@@ -31,7 +31,7 @@ const CC_GRADES=[["easy","Easy"],["standard","Std"],["hard","Hard"],["formidable
 const CC_TIERS=["Critical","Success","Failure","Fumble"];
 const CC_CONDITIONS=[["prone","Prone"],["bleeding","Bleeding"],["pinned","Pinned"],["impaled","Impaled"],["disabled","Disabled limb"]];
 const CC_CONDITION_HINTS={
-  prone:"Prone: your combat rolls are Formidable against a foe on their feet (Core p.101).",
+  prone:"Prone: your combat rolls are Formidable (Core p.101).",
   bleeding:"Bleeding: lose one level of Fatigue at the start of each Combat Round until First Aid stops it (Core pp.71, 96).",
   pinned:"Pinned: the pinned weapon or shield is unusable until you work it free, 1 AP, worked as Grip (Pin Weapon).",
   impaled:"Impaled: while the weapon stays in, your skill rolls are harder by its Size against your SIZ (Core p.98).",
@@ -43,7 +43,7 @@ const CC_FX_TIPS={
   "Bypass Armour":"Worth most against a heavily armoured foe.",
   "Choose Location":"Aim for the weapon arm to end their attacks, or a leg to slow them.",
   "Disarm Opponent":"Leaves them unarmed, which often opens Compel Surrender.",
-  "Force Failure":"Use it on a parry or evade you would otherwise lose.",
+  "Force Failure":"Pair it with an effect they could resist, like Disarm, Trip or Bleed: they fail automatically.",
   "Impale":"Lodged in, it makes their rolls harder; pulling it out costs you an action.",
   "Maximise Damage":"Pairs well with a hit to the head or a limb near its threshold.",
   "Press Advantage":"Stops them attacking next turn while you keep the pressure on.",
@@ -142,7 +142,8 @@ function ccActionsHTML(){
   let h='<section class="cc-card" aria-label="Actions"><div class="cc-dicemode" role="radiogroup" aria-label="Dice">'
    +[["app","In-app roll"],["physical","Physical dice"]].map(([k,l])=>{const on=(k==="physical")===phys;return '<button type="button" role="radio" aria-checked="'+on+'" class="cc-seg'+(on?" on":"")+'" onclick="APP.ccDice(\''+k+'\')">'+l+'</button>';}).join("")
    +'</div><div class="cc-actrow">'+btn("attack","Attack",pct)+btn("parry","Parry",pct,!canParry)+btn("evade","Evade",ev)+'</div>';
-  if(CC_AP_WARN)h+='<p class="cc-warn" role="status">No Action Points left this round. Tap again to act anyway, or start a New round. A Luck Point can buy one more.</p>';
+  if(CC_AP_WARN==="attack"&&S.play.surprised)h+='<p class="cc-warn" role="status">'+esc(PM_SURPRISE_MSG)+'</p>';
+  else if(CC_AP_WARN)h+='<p class="cc-warn" role="status">No Action Points left this round. Tap again to act anyway, or start a New round. A Luck Point can buy one more.</p>';
   else if(left<1)h+=ccHint("Out of Action Points: New round refills them.");
   if(!canParry)h+='<p class="cc-small cc-dim">'+esc(name)+' can\'t parry.</p>';
   else h+=ccHint("Parry: a weapon the attacker's Size or bigger blocks all the damage, one Size smaller blocks half, smaller still blocks none (Core pp.94–95). Yours: "+esc(w.size||"—")+".");
@@ -335,7 +336,7 @@ Object.assign(APP,{
     const name=ccWeapon(),w=ccWeaponDef(name),st=role==="evade"?ccEvade():ccStyleFor(name);
     if(role==="parry"&&!weaponCanParry(w))return;
     const v=charVitals();
-    if(v.maxAP-v.apUsed<1&&CC_AP_WARN!==role){CC_AP_WARN=role;render();return;}
+    if((v.maxAP-v.apUsed<1||(role==="attack"&&S.play.surprised))&&CC_AP_WARN!==role){CC_AP_WARN=role;render();return;}
     CC_AP_WARN=null;
     const block=ccGuard(role);if(block){PM_MSG=block;render();return;}
     const g=ccPctFor(st);

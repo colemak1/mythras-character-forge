@@ -117,7 +117,8 @@ assert(stepFinish().includes('onclick="APP.toPlay()" disabled'));APP.toPlay();as
 S.overrides[1]=true;APP.toPlay();assert.equal(APPVIEW,'play','explicit existing GM override still honored');
 console.log('PASS final action rechecks earlier creation edits and honors an explicit GM override');
 S=freshState();S.overrides={1:true,2:true,3:true,4:true,5:true};APP.setMode('quick');
-assert.equal(S.overrides[1],true);assert.equal(S.overrides[2],true);assert.equal(S.overrides[3],undefined);
+// only Concept and Characteristics are the same step in both methods; step 2 is Culture or Quick Skills
+assert.equal(S.overrides[1],true);assert.equal(S.overrides[2],undefined);assert.equal(S.overrides[3],undefined);
 APP.setMode('full');assert.equal(S.overrides[3],undefined);assert.equal(S.overrides[4],undefined);assert.equal(S.overrides[5],undefined);
 console.log('PASS Full/Quick mode changes cannot transfer an old skill-step GM override to another step');
 `,ctx,{filename:'creation-matrix'});

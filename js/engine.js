@@ -1160,7 +1160,7 @@ const TRANCE_PURPOSES=[
   {key:"Converse",label:"Converse with spirits",prep:{r2:3,r3:2,r4:1}},
   {key:"Project",label:"Project Self onto the Spirit Plane",prep:{r3:3,r4:2}},
   {key:"Draw",label:"Draw a spirit to the material world",prep:{r3:3,r4:2}},
-  {key:"Drag",label:"Drag Souls onto the Spirit Plane",prep:{r4:3}}];
+  {key:"Drag",label:"Drag Souls onto the Spirit Plane (+1 MP for each extra person)",prep:{r4:3}}];
 const TRANCE_PURPOSE_MAP=Object.fromEntries(TRANCE_PURPOSES.map(p=>[p.key,p]));
 function trancePrep(rank,critical,purpose){
   const p=TRANCE_PURPOSE_MAP[purpose||"Observe"],i=p?p.prep[rank]:undefined;if(i===undefined)return null;
@@ -1389,10 +1389,10 @@ function spiritDiceLabel(sides){
 // p.138: which result (off/def) may take each effect, and any extra gate.
 const SPIRIT_EFFECTS=[
  ["Bleed Essence",["off","def"],{critical:true},"The wound leaks 1 MP per cycle until the combat ends."],
- ["Compel Bargain",["off"],{},"Opposed Willpower to compel a deed; success ends the combat."],
+ ["Compel Bargain",["off"],{},"The attacker's Influence against the defender's Willpower. Success ends the combat and wins one deed."],
  ["Drive Off",["off"],{actor:"mortal"},"The spirit resists with Willpower or withdraws from the combat."],
  ["Leech Strength",["off"],{critical:true},"The attacker gains the MP this attack inflicted."],
- ["Obscure",["def"],{critical:true},"The attacker loses track of the defender until it attacks again."],
+ ["Obscure",["def"],{critical:true},"The attacker can't perceive the defender until the defender attacks again."],
  ["Possess",["off"],{actor:"spirit",possess:true},"The opponent resists with Willpower; the GM resolves possession."],
  ["Psychic Stun",["off","def"],{},"The opponent loses its next Turn."],
  ["Restrain",["off","def"],{actor:"mortal"},"Stops the spirit fleeing or engaging anyone else."],

@@ -442,7 +442,7 @@ test('Update 10: complete ranged catalogue and Core p.65 range/load/force data',
  }
 });
 test('Update 10: reload actions are weapon-specific rather than first-weapon-derived',()=>{
- assert(playSource.includes('const reloadActions=(S.gearWeapons||[])'));
+ assert(playSource.includes('const reloadActions=[...new Set(pmCarriedWeapons())]'));
  assert(playSource.includes('...reloadActions,'));
  assert(!playSource.includes('reloadWeaponName'));
  assert(!playSource.includes('Reload Ranged Weapon",ap:reloadCost||1'));

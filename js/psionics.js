@@ -29,9 +29,12 @@ function psiNormalize(d){
   return {skill:s(o.skill,PSI_LIMITS.skill)||"Psionics",
     pct:Number.isFinite(pct)?Math.max(0,Math.min(PSI_LIMITS.pct,pct)):0,
     powers:(Array.isArray(o.powers)?o.powers:[]).slice(0,PSI_LIMITS.powers)
-      .map(p=>({name:s(p&&p.name,PSI_LIMITS.power),notes:s(p&&p.notes,PSI_LIMITS.powerNotes)})),
+      .map(p=>{const o={name:s(p&&p.name,PSI_LIMITS.power),notes:s(p&&p.notes,PSI_LIMITS.powerNotes)},v=psiPct(p&&p.pct);if(v!==null)o.pct=v;return o;}),
     notes:s(o.notes,PSI_LIMITS.notes)};
 }
+// Each power has its own value. Cards saved before 2026-12-27 have one shared value and none here.
+function psiPct(v){if(v===undefined||v===null||v==="")return null;const n=Math.round(Number(v));return Number.isFinite(n)?Math.max(0,Math.min(PSI_LIMITS.pct,n)):null;}
+function psiStart(){const c=effectiveChars();return (Number(c.POW)||0)*2;}
 function psiHasContent(d){const n=psiNormalize(d);return n.pct>0||!!n.notes.trim()||n.powers.some(p=>p.name.trim()||p.notes.trim());}
 // Is this text worth asking the server about? Nation names and short text are not.
 function psiPhraseCandidate(t){
@@ -135,8 +138,8 @@ const PSIA={
   skill(v){psiMutate(d=>{d.skill=String(v||"").trim()||"Psionics";});},
   pct(v){psiMutate(d=>{d.pct=v;});},
   notes(v){psiMutate(d=>{d.notes=String(v||"");});},
-  addPower(){psiMutate(d=>{if(d.powers.length<PSI_LIMITS.powers)d.powers.push({name:"",notes:""});});},
-  power(i,f,v){psiMutate(d=>{if(d.powers[i]&&(f==="name"||f==="notes"))d.powers[i][f]=String(v||"");});},
+  addPower(){psiMutate(d=>{if(d.powers.length<PSI_LIMITS.powers)d.powers.push({name:"",notes:"",pct:psiStart()});});},
+  power(i,f,v){psiMutate(d=>{if(!d.powers[i])return;if(f==="name"||f==="notes")d.powers[i][f]=String(v||"");else if(f==="pct")d.powers[i].pct=psiPct(v);});},
   removePower(i){psiMutate(d=>{d.powers.splice(i,1);});},
   closeReveal(){const el=typeof document!=="undefined"&&document.getElementById("psiReveal");if(el)el.remove();}
 };
@@ -161,14 +164,15 @@ function psiCardHTML(where){
   const i=(id,label,html)=>'<div class="psi-field"><label for="'+id+'">'+label+'</label>'+html+'</div>';
   return '<section class="psi-card psi-card-dream" aria-label="Psionics">'
    +'<h3 class="psi-title">Psionics</h3>'
-   +'<p class="psi-note">Only you and your GM can see this. What each power does, and its cost, is agreed with your GM.</p>'
+   +'<p class="psi-note">Only you and your GM can see this. Each power is a skill of its own, starting at POW &times; 2 ('+psiStart()+'%) plus any points you add; a new character has three. You have '+(Number(effectiveChars().POW)||0)+' Power Points. What each power does, and its cost, is agreed with your GM.</p>'
    +'<div class="psi-row">'
    +i("psiSkill","Skill",'<input type="text" id="psiSkill" maxlength="'+PSI_LIMITS.skill+'" value="'+esc(d.skill)+'" onchange="PSIA.skill(this.value)">')
-   +i("psiPct","Value %",'<input type="number" id="psiPct" min="0" max="'+PSI_LIMITS.pct+'" inputmode="numeric" value="'+d.pct+'" onchange="PSIA.pct(this.value)">')
+   +(d.pct>0?i("psiPct","Shared value % (older cards)",'<input type="number" id="psiPct" min="0" max="'+PSI_LIMITS.pct+'" inputmode="numeric" value="'+d.pct+'" onchange="PSIA.pct(this.value)">'):'')
    +'</div>'
    +'<h4 class="psi-sub">Powers</h4>'
    +(d.powers.length?'<ol class="psi-powers">'+d.powers.map((p,n)=>'<li class="psi-power">'
      +'<input type="text" aria-label="Power '+(n+1)+' name" placeholder="Power name" maxlength="'+PSI_LIMITS.power+'" value="'+esc(p.name)+'" onchange="PSIA.power('+n+',\'name\',this.value)">'
+     +'<label class="psi-powerpct">Value % <input type="number" aria-label="Power '+(n+1)+' value %" min="0" max="'+PSI_LIMITS.pct+'" inputmode="numeric" value="'+(p.pct??'')+'" onchange="PSIA.power('+n+',\'pct\',this.value)"></label>'
      +'<textarea rows="2" aria-label="Power '+(n+1)+' notes" placeholder="What it does, range, cost" maxlength="'+PSI_LIMITS.powerNotes+'" onchange="PSIA.power('+n+',\'notes\',this.value)">'+esc(p.notes)+'</textarea>'
      +'<button type="button" class="chip psi-remove" aria-label="Remove power '+(n+1)+'" onclick="PSIA.removePower('+n+')">Remove</button></li>').join("")+'</ol>'
      :'<p class="psi-note">No powers yet.</p>')
@@ -182,8 +186,8 @@ function psiReadOnlyHTML(d){
   return '<section class="psi-card psi-card-gm" aria-label="Psionics">'
    +'<h3 class="psi-title">Psionics <span class="psi-tag">GM only</span></h3>'
    +'<p class="psi-note">Hidden from the other players.</p>'
-   +'<p class="psi-skill"><b>'+esc(d.skill)+'</b> '+d.pct+'%</p>'
-   +(d.powers.length?'<ul class="psi-powers-ro">'+d.powers.filter(p=>p.name.trim()||p.notes.trim()).map(p=>'<li><b>'+esc(p.name||"Unnamed power")+'</b>'+(p.notes.trim()?' &mdash; '+esc(p.notes):'')+'</li>').join("")+'</ul>':'')
+   +'<p class="psi-skill"><b>'+esc(d.skill)+'</b>'+(d.pct>0?' '+d.pct+'%':'')+'</p>'
+   +(d.powers.length?'<ul class="psi-powers-ro">'+d.powers.filter(p=>p.name.trim()||p.notes.trim()).map(p=>'<li><b>'+esc(p.name||"Unnamed power")+'</b>'+(p.pct===undefined?'':' '+p.pct+'%')+(p.notes.trim()?' &mdash; '+esc(p.notes):'')+'</li>').join("")+'</ul>':'')
    +(d.notes.trim()?'<p class="psi-ro-notes">'+esc(d.notes)+'</p>':'')
    +'</section>';
 }
