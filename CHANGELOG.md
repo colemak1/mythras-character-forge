@@ -5,6 +5,14 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The rebuilt Pits: one blade in an Impale finish (preview behind `?pits=new`)
+
+Owner, 2026-12-26: "whenever impale is the finisher a new blade spawns in their hand." The weapon was left in the loser and drawn in
+the winner's hand as well. It now stays in the winner's grip, through the body, and comes out as the loser falls.
+`tests/visual/pit-page.cjs` watches fights that end this way, and their replays, for a second blade.
+
+---
+
 ## The rebuilt Pits: one attack is one swing (preview behind `?pits=new`)
 
 Owner, 2026-12-26: "I'm not sure I like multiple hits showing when it was only one swing."

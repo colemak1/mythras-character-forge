@@ -339,6 +339,7 @@ function away(D,tc,H,f,prone){
 function finish(A,D,t,o){
   const {f,loc,H,lost,st,aim}=o,x=D.base,has=k=>o.fx.includes(k),wasDown=!!D.down;D.over=A.over=true;D.down='flat';fx(A,{t,kind:'finish',id:D.id});
   let how=wasDown?'ground':o.bash||has('bash')?'wall':o.impale||A.prof.fam==='thrust'&&!A.down&&luck(A,.6)?'skewer':has('trip')?'spike':has('bleed')||has('choose')&&H!=='low'?'pass':A.down?'sky':pick(A,['pass','sky','wall','spike']);
+  if(o.impale)fx(A,{t:t+(how==='skewer'?840:how==='ground'?420:120),kind:'free',id:A.id});   // the weapon comes out of them
   A.finished=how;const win=(tt,p)=>{key(A,tt,POSE.proud,{at:p==null?A.base:p,e:'io'});return tt;};
   if(how==='ground'){follow(A,t,st,aim);key(D,t+60,{hip:[-4,26],lean:-70,head:40,a:[40,40],ae:1,ff:[60,40]},{at:x+f*8,e:'out5',air:true});key(D,t+260,POSE.flat,{at:x+f*20,e:'in',air:true});fx(D,{t:t+260,kind:'land',x:x+f*20,power:1.3});win(t+900);return t+920;}
   if(how==='pass'){
