@@ -1,88 +1,95 @@
 "use strict";
-/* ================= RULES WIKI (render) =================
-   Data lives in wiki-data.js (Core chapter index and its source notice)
-   -- see the licensing note at the top of that file. This file is just the
-   browsing/search UI over it: a chapter grid, a recursively-rendered
-   chapter article (headings/paragraphs/lists/tables), and a live search box.
-   WIKI_CHAPTER holds the open Core chapter id, or null for the chapter grid. */
+/* ================= RULES PAGE (render) =================
+   The content lives in wiki-data.js; see the note at the top of that file for
+   the block types and where exact book text would go. This file draws the
+   contents page, the chapters and the search.
+   WIKI_CHAPTER holds the open chapter id, or null for the contents page. */
 let WIKI_CHAPTER=null;
-function wikiAllChapters(){
-  return WIKI_IMPERATIVE.map(c=>({id:c.id,title:c.title,source:"imperative",node:c}))
-   .concat(WIKI_CORE_ONLY.map(c=>({id:c.id,title:c.title,source:"core",node:c})));
+function wikiAllChapters(){return WIKI_CORE_ONLY.map(c=>({id:c.id,title:c.title,node:c}));}
+function wikiFindChapter(id){return WIKI_CORE_ONLY.find(c=>c.id===id)||null;}
+// "live" blocks are tables built from the app's own rules data.
+function wikiResolve(b){
+  if(b.t!=="live")return b;
+  const make=WIKI_LIVE[b.key];
+  return {t:"table",caption:b.caption,rows:make?make():[]};
 }
-function wikiFindChapter(id){return WIKI_IMPERATIVE.find(c=>c.id===id)||null;}
-function wikiFindCoreStub(id){return WIKI_CORE_ONLY.find(c=>c.id===id)||null;}
 
-/* ---- search index: built once (lazily), then just filtered per keystroke.
-   Each entry is one node of the tree (a chapter or any of its nested
-   sections) flattened with its own text plus a breadcrumb trail, so a hit
-   three subsections deep still tells you where it lives. ---- */
+/* ---- search: one entry per chapter and per section, built on first use ---- */
 let WIKI_SEARCH_INDEX=null;
+const WIKI_ROW_ENTRIES={
+  effects:r=>r[1]+(r[2]!=="—"?" ("+r[2]+")":"")+": "+r[3],
+  skills:r=>r[1]+(r[2]?". "+r[2]:""),
+  folk:r=>"Folk Magic spell. "+r[1]+". Core p. "+r[2]
+};
 function wikiNodeText(node){
-  return [node.title].concat((node.blocks||[]).map(b=>{
-    if(b.t==="table")return (b.caption||"")+" "+b.rows.map(r=>r.join(" ")).join(" ");
+  return (node.blocks||[]).map(wikiResolve).map(b=>{
+    if(b.t==="table")return (b.caption||"")+": "+b.rows.map(r=>r.join(", ")).join("; ");
     if(b.t==="ul")return b.items.join(" ");
     return b.text||"";
-  })).join(" ");
+  }).join(" ");
 }
 function wikiBuildIndex(){
   const idx=[];
-  function walk(node,chapterId,crumbs){
-    idx.push({chapterId,sectionId:node.id,title:node.title,crumbs:crumbs.slice(),source:"imperative",
-      blob:wikiNodeText(node).toLowerCase()});
-    (node.sections||[]).forEach(s=>walk(s,chapterId,crumbs.concat(node.title)));
-  }
-  WIKI_IMPERATIVE.forEach(ch=>walk(ch,ch.id,[]));
-  WIKI_CORE_ONLY.forEach(c=>idx.push({chapterId:c.id,sectionId:c.id,title:c.title,crumbs:[],source:"core",
-    blob:(c.title+" "+c.blurb+" "+c.topics.join(" ")).toLowerCase()}));
+  WIKI_CORE_ONLY.forEach(c=>{
+    idx.push({chapterId:c.id,sectionId:"",title:c.title,where:c.page,text:c.blurb,blob:(c.title+" "+c.blurb+" "+c.topics.join(" ")).toLowerCase()});
+    c.sections.forEach(s=>{const text=wikiNodeText(s);
+      idx.push({chapterId:c.id,sectionId:s.id,title:s.title,where:"In "+c.title+", "+wikiPage(s.page),text,blob:(s.title+" "+text).toLowerCase()});
+      // Effects, skills and spells are also found by name, one entry each.
+      s.blocks.filter(b=>b.t==="live"&&WIKI_ROW_ENTRIES[b.key]).forEach(b=>wikiResolve(b).rows.slice(1).forEach(r=>{
+        const line=WIKI_ROW_ENTRIES[b.key](r);
+        idx.push({chapterId:c.id,sectionId:s.id,title:r[0],where:"In "+s.title+", "+wikiPage(s.page),text:line,blob:(r[0]+" "+line).toLowerCase()});}));});
+  });
   return idx;
 }
 function wikiSearchIndex(){if(!WIKI_SEARCH_INDEX)WIKI_SEARCH_INDEX=wikiBuildIndex();return WIKI_SEARCH_INDEX;}
-function wikiSearchResults(q){
-  q=q.trim().toLowerCase();if(!q)return [];
-  const titleHits=[],bodyHits=[];
-  wikiSearchIndex().forEach(e=>{
-    if(e.title.toLowerCase().includes(q))titleHits.push(e);
-    else if(e.blob.includes(q))bodyHits.push(e);
-  });
-  return titleHits.concat(bodyHits).slice(0,40);
+// Every word must appear somewhere in the entry. Best matches first: the whole
+// phrase in the title, then all the words in the title, then the text.
+function wikiSearchResults(q,sectionsOnly){
+  q=String(q||"").trim().toLowerCase();if(!q)return [];
+  const words=q.split(/\s+/);
+  return wikiSearchIndex().filter(e=>(!sectionsOnly||e.sectionId)&&words.every(w=>e.blob.includes(w)))
+    .map((e,i)=>{const t=e.title.toLowerCase();return [t.includes(q)?0:words.every(w=>t.includes(w))?1:e.blob.includes(q)?2:3,i,e];})
+    .sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,30).map(x=>x[2]);
 }
-// Pure DOM patch, not routed through render() -- same reasoning as
-// pmFxFilter in play.js: rebuilding #main on every keystroke would tear out
-// and rebuild the search <input> itself, losing focus mid-word. This only
-// ever touches the sibling results/browse containers.
+function wikiSnippet(e,q){
+  const low=e.text.toLowerCase(),phrase=q.trim().toLowerCase();
+  let at=low.indexOf(phrase);if(at<0)at=low.indexOf(phrase.split(/\s+/)[0]);if(at<0)at=0;
+  let from=Math.max(0,at-50);if(from)from=low.indexOf(" ",from)+1;
+  const cut=e.text.slice(from,from+150);
+  return (from?"…":"")+cut+(from+150<e.text.length?"…":"");
+}
+// Pure DOM patch, not routed through render(): rebuilding #main on every
+// keystroke would replace the search box itself and lose focus mid-word.
 function wikiSearch(q){
   const resultsEl=$("#wikiSearchResults"),browseEl=$("#wikiBrowseArea");
   if(!resultsEl||!browseEl)return;
   if(!q.trim()){resultsEl.style.display="none";resultsEl.innerHTML="";browseEl.style.display="";return;}
-  const results=wikiSearchResults(q);
-  resultsEl.innerHTML=results.length?results.map(wikiResultRowHTML).join(""):'<p class="note">No matches.</p>';
+  resultsEl.innerHTML=wikiResultsHTML(wikiSearchResults(q),q)||'<p class="note">No rules match that.</p>';
   resultsEl.style.display="";
   browseEl.style.display="none";
 }
-function wikiResultRowHTML(e){
-  const crumb=(e.crumbs.length?e.crumbs.join(" › ")+" › ":"");
-  return '<button class="wiki-resrow" onclick="APP.wikiOpen(\''+e.chapterId+'\',\''+e.sectionId+'\')">'
-   +'<span class="wiki-restitle">'+esc(e.title)+(e.source==="core"?' <span class="wiki-corebadge" title="Core rulebook only">core</span>':"")+'</span>'
-   +(crumb?'<span class="wiki-rescrumb">'+esc(crumb)+'</span>':"")+'</button>';
+function wikiResultsHTML(results,q){
+  return results.map(e=>'<button type="button" class="wiki-resrow" onclick="APP.wikiOpen(\''+e.chapterId+'\',\''+e.sectionId+'\')">'
+   +'<span class="wiki-restitle">'+esc(e.title)+'</span><span class="wiki-rescrumb">'+esc(e.where)+'</span>'
+   +'<span class="wiki-ressnip">'+esc(wikiSnippet(e,q))+'</span></button>').join("");
 }
 
 /* ---- chapter grid ---- */
 // Rules as a table of contents (owner menu redesign, 2026-11-07): grouped
-// chapters, dotted leader to the Core page number, live search and group
-// chips. Page numbers refer to the Mythras Core Rulebook (said once, in the
-// page header), so no per-row "core" badge. No rules text is shown.
+// chapters, dotted leader to the page number, live search and group chips.
+// Page numbers refer to the Core Rulebook unless they say Companion.
 const WIKI_TOC_GROUPS=[
   ['make','Making a character',['characters-core','culture-community-core','careers-core','skills-core','equipment-core']],
   ['play','Playing the game',['system-core','combat-core']],
   ['magic','Magic',['magic-core','folk-core','animism-core','mysticism-core','sorcery-core','theism-core','cults-core']],
-  ['gm','Running the game',['creatures-core','gm-core']]
+  ['gm','Running the game',['creatures-core','gm-core']],
+  ['extra','Optional extras',['companion-social','companion-sanity','companion-chases','companion-options']]
 ];
 let WIKI_TOC_Q='',WIKI_TOC_GROUP='all';
 function wikiTocControlsHTML(){
   const chip=(k,l)=>'<button type="button" class="st-chipbtn" aria-pressed="'+(WIKI_TOC_GROUP===k)+'" onclick="wikiTocGroup(\''+k+'\')">'+esc(l)+'</button>';
   return '<div class="st-tb"><div class="st-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'
-    +'<label class="st-sr" for="wikiTocQ">Search chapters</label><input id="wikiTocQ" class="st-input" type="search" placeholder="Search chapters, e.g. &ldquo;Combat&rdquo;" value="'+esc(WIKI_TOC_Q)+'" oninput="wikiTocSearch(this.value)"></div></div>'
+    +'<label class="st-sr" for="wikiTocQ">Search the rules</label><input id="wikiTocQ" class="st-input" type="search" placeholder="Search the rules, e.g. &ldquo;bleed&rdquo;" value="'+esc(WIKI_TOC_Q)+'" oninput="wikiTocSearch(this.value)"></div></div>'
     +'<div class="st-chiprow" role="group" aria-label="Chapter groups">'+chip('all','All')+WIKI_TOC_GROUPS.map(g=>chip(g[0],g[1])).join('')+'</div>';
 }
 function wikiTocHTML(){
@@ -97,23 +104,18 @@ function wikiTocHTML(){
       return '<li><button type="button" onclick="APP.wikiOpen(\''+e.id+'\')"><span class="st-toc-title">'+esc(e.title)+'</span><span class="st-toc-dots" aria-hidden="true"></span><span class="st-toc-page">'+esc(page)+'</span></button></li>';
     }).join('')+'</ol></section>';
   }).join('');
-  return html?'<div class="st-toc">'+html+'</div>':'<div class="st-empty">No chapters match “'+esc(WIKI_TOC_Q)+'”.</div>';
+  // Sections are searched whatever chapter group is chosen.
+  const hits=q?wikiSearchResults(q,true):[];
+  const found=hits.length?'<section class="wiki-hits"><h2>In the rules</h2>'+wikiResultsHTML(hits,q)+'</section>':'';
+  return html||found?(html?'<div class="st-toc">'+html+'</div>':'')+found:'<div class="st-empty">No rules match “'+esc(WIKI_TOC_Q)+'”.</div>';
 }
 function wikiTocSearch(v){WIKI_TOC_Q=String(v||'');const el=document.getElementById('wikiToc');if(el)el.innerHTML=wikiTocHTML();}
 function wikiTocGroup(k){WIKI_TOC_GROUP=k;render();}
-function wikiChapterCardHTML(entry){
-  if(entry.source==="core"){
-    return '<button class="menutile" onclick="APP.wikiOpen(\''+entry.id+'\')"><span class="mt-title">'+esc(entry.title)+' <span class="wiki-corebadge">core</span></span>'
-     +'<span class="mt-desc">Core rulebook only &middot; '+esc(entry.node.page)+'</span></button>';
-  }
-  const ch=entry.node;
-  const firstP=(ch.blocks.find(b=>b.t==="p")||{}).text||"";
-  return '<button class="menutile" onclick="APP.wikiOpen(\''+entry.id+'\')"><span class="mt-title">'+esc(entry.title)+'</span>'
-   +'<span class="mt-desc">'+esc(firstP.slice(0,130))+(firstP.length>130?"…":"")+'</span></button>';
-}
-
 /* ---- chapter article ---- */
+function wikiPage(p){return /^Companion/.test(p)?p.replace(/^Companion\s*/,"Companion p. "):"Core p. "+p;}
 function wikiBlockHTML(b){
+  b=wikiResolve(b);
+  if(b.t==="book")return '<blockquote class="wiki-book"><p>'+esc(b.text)+'</p><cite>'+esc(b.source)+'</cite></blockquote>';
   if(b.t==="p")return '<p>'+esc(b.text)+'</p>';
   if(b.t==="ul")return '<ul>'+b.items.map(i=>'<li>'+esc(i)+'</li>').join("")+'</ul>';
   if(b.t==="table"){
@@ -125,42 +127,22 @@ function wikiBlockHTML(b){
   }
   return '';
 }
-// Section heading depth is capped at h6 (the deepest the tree ever nests
-// past a chapter's own h1 is four heading levels) so a very deeply nested
-// subsection never asks the browser for a heading tag that doesn't exist.
-function wikiSectionHTML(node,depth){
-  const tag='h'+Math.min(depth+2,6);
-  return '<div class="wiki-sec" id="wsec-'+node.id+'">'
-   +'<'+tag+'>'+esc(node.title)+'</'+tag+'>'
-   +node.blocks.map(wikiBlockHTML).join("")
-   +node.sections.map(s=>wikiSectionHTML(s,depth+1)).join("")
-   +'</div>';
+function wikiSectionHTML(s){
+  return '<section class="wiki-sec" id="wsec-'+s.id+'"><h3>'+esc(s.title)+' <span class="wiki-pg">'+esc(wikiPage(s.page))+'</span></h3>'
+   +s.blocks.map(wikiBlockHTML).join("")+'</section>';
 }
+// In-page links can't be real #anchors: the site's router owns the hash.
+function wikiJump(id){const el=document.getElementById("wsec-"+id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}
 function wikiChapterDetailHTML(ch){
-  let h='<div class="wiki-article">';
-  h+='<h1>'+esc(ch.title)+'</h1>';
-  h+=ch.blocks.map(wikiBlockHTML).join("");
-  if(ch.sections.length){
-    h+='<nav class="wiki-toc"><b>In this chapter</b><ul>'+ch.sections.map(s=>
-      '<li><a href="#wsec-'+s.id+'">'+esc(s.title)+'</a>'
-      +(s.sections.length?'<ul>'+s.sections.map(s2=>'<li><a href="#wsec-'+s2.id+'">'+esc(s2.title)+'</a></li>').join("")+'</ul>':'')
-      +'</li>').join("")+'</ul></nav>';
-  }
-  h+=ch.sections.map(s=>wikiSectionHTML(s,1)).join("");
-  h+='</div>';
-  return h;
-}
-function wikiCoreStubHTML(stub){
-  return '<div class="wiki-article"><h1>'+esc(stub.title)+' <span class="wiki-corebadge">core</span></h1>'
-   +'<p class="wiki-corenote">Core rulebook only &mdash; '+esc(stub.page)+'. This app has no redistribution rights to that book, so this is a topic index, not rule text &mdash; look it up in your own copy.</p>'
-   +'<p>'+esc(stub.blurb)+'</p>'
-   +'<div class="field"><label>What this chapter covers</label><ul>'+stub.topics.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul></div>'
-   +'</div>';
+  return '<div class="wiki-article"><h1>'+esc(ch.title)+'</h1><p class="wiki-lead">'+esc(ch.blurb)+'</p>'
+   +'<nav class="wiki-toc" aria-label="In this chapter"><b>In this chapter</b><ul>'+ch.sections.map(s=>
+     '<li><button type="button" onclick="wikiJump(\''+s.id+'\')">'+esc(s.title)+'</button></li>').join("")+'</ul></nav>'
+   +ch.sections.map(wikiSectionHTML).join("")+'</div>';
 }
 
 function wikiHTML(){
-  let h='<div class="menuwrap wiki-wrap st-page">'+stPageHead({eyebrow:'Core rulebook',title:'Rules',
-    sub:'Find a chapter, then look the rule up in your own rulebook. Page numbers refer to the Mythras Core Rulebook.',
+  let h='<div class="menuwrap wiki-wrap st-page">'+stPageHead({eyebrow:'How to play',title:'Rules',
+    sub:'The rules in plain English. Page numbers refer to the Mythras Core Rulebook, unless they say Companion.',
     action:WIKI_CHAPTER?'<button type="button" class="st-btn" onclick="APP.wikiBack()">&#8592; All chapters</button>':''});
   if(WIKI_CHAPTER){
     h+='<input type="text" class="wiki-search" id="wikiSearchBox" placeholder="Search the rules&hellip;" oninput="wikiSearch(this.value)">';
@@ -169,8 +151,7 @@ function wikiHTML(){
   h+='<div id="wikiBrowseArea">';
   if(WIKI_CHAPTER){
     const ch=wikiFindChapter(WIKI_CHAPTER);
-    if(ch)h+=wikiChapterDetailHTML(ch);
-    else{const stub=wikiFindCoreStub(WIKI_CHAPTER);h+=stub?wikiCoreStubHTML(stub):'<p class="note">Not found.</p>';}
+    h+=ch?wikiChapterDetailHTML(ch):'<p class="note">That chapter isn\u2019t here.</p>';
   }else{
     h+=wikiTocControlsHTML()+'<div id="wikiToc">'+wikiTocHTML()+'</div>';
   }
@@ -183,7 +164,7 @@ function renderWikiView(){
   document.body.classList.remove("play-mode");
   document.body.classList.remove("sheet-mode");
   document.body.classList.add("menu-mode");
-  const openTitle=WIKI_CHAPTER&&(wikiFindChapter(WIKI_CHAPTER)||wikiFindCoreStub(WIKI_CHAPTER));
-  document.title=(openTitle?openTitle.title+" — ":"")+"Rules Wiki — Mythras Character Forge";
+  const openTitle=WIKI_CHAPTER&&wikiFindChapter(WIKI_CHAPTER);
+  document.title=(openTitle?openTitle.title+" — ":"")+"Rules — Mythras Character Forge";
   $("#main").innerHTML=wikiHTML();
 }
