@@ -5,6 +5,20 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Rules page has the rules in it
+
+Owner, 2026-12-27: study the books and update the Rules page.
+
+- 20 chapters and 119 short sections in plain English, each with its book page: all 16 Core chapters, and the Mythras
+  Companion's optional rules (Social Conflict, Sanity and Corruption, Chases, and Tactical Combat with tougher heroes).
+- The search looks inside the rules, not just at chapter titles. Special Effects, skills and Folk Magic spells come up by name.
+- Weapon, shield, armour, career, culture, skill, Fatigue, distance, cult rank and Special Effect tables are read from the
+  app's own data, so the page can't disagree with the character builder.
+- The wording is ours, not the books'. A `book` block type is ready for exact text once the publisher's permission to post it
+  publicly is in writing (`docs/decisions.md`).
+
+**Tests:** `tests/rules-page.cjs` (every chapter renders; written tables agree with `CombatRules`; search).
+
 ## The rebuilt Pits are now The Pits, with Combat Style Traits
 
 Owner, 2026-12-26: the new Pits replace the old arena, and traits work in them.
