@@ -149,7 +149,7 @@ function mostSevereGrade(...steps){
 const IMPALE_INCAPACITATED=4;
 function impaleIncapacitates(siz,weaponSize){return impaleGrades(siz,weaponSize)>=IMPALE_INCAPACITATED;}
 function impaleGrades(siz,weaponSize){
-  const row=siz<=10?[2,3,4,4,4]:siz<=20?[1,2,3,4,4]:siz<=30?[0,1,2,3,4]:siz<=40?[0,0,1,2,3]:siz<=50?[0,0,0,1,2]:[0,0,0,0,1];
+  const row=siz<=10?[2,3,4,4,4]:siz<=20?[1,2,3,4,4]:siz<=30?[0,1,2,3,4]:siz<=40?[0,0,1,2,3]:siz<=50?[0,0,0,1,2]:siz<=60?[0,0,0,0,1]:[0,0,0,0,0];
   return row[Math.min(5,Math.max(1,weaponSize))-1];
 }
 

@@ -213,7 +213,7 @@ function modeCard(){
    +'<button class="'+(S.creationMode==="full"?"on":"")+'" onclick="APP.setMode(\'full\')">Full Creation</button>'
    +'<button class="'+(S.creationMode==="quick"?"on":"")+'" onclick="APP.setMode(\'quick\')">Quick Character</button>'
    +'</div><p class="note">'+(S.creationMode==="full"
-     ?"Culture (100 pts) + Career (100 pts) + Bonus (150 pts) &mdash; full customisation."
+     ?"Culture (100 pts) + Career (100 pts) + Bonus ("+bonusPool()+" pts, from your age) &mdash; full customisation."
      :"A faster way: skip Culture and Career, pick three Professional Skills and an optional Combat Style, then spend a flat 100 points (5&ndash;15 per skill). Characteristics are generated the normal way either way.")
    +'</p></div>';
 }
@@ -1135,8 +1135,8 @@ function stepCult(){
   const a=cultArch(),c=S.cultMembership,tier=c.rank||0,promoted=cultPromoted();
   h+='<div class="card"><h3>Details</h3>'
    +fld("Name it for Sit&#39;ota (deity, order, town, clan &mdash; your call)",'<input type="text" value="'+esc(c.name)+'" placeholder="e.g. '+esc(a.name)+'" onchange="APP.cultField(\'name\',this.value)">')
-   +fld(promoted?"Rank ("+esc(cultOrgType(a).label)+")":"Starting rank ("+esc(cultOrgType(a).label)+"; above Common needs the GM)",'<select '+(promoted?'disabled ':'')+'onchange="APP.cultField(\'rank\',this.value)">'+CULT_TIERS.map((t,i)=>'<option value="'+i+'" '+(tier===i?"selected":"")+'>'+esc(cultRankTitle(a,i))+' ('+t+')</option>').join("")+'</select>')
-   +(c.startingRankGM&&!promoted?'<p class="note">GM-approved veteran starting rank.</p>':'')
+   +fld(promoted?"Rank ("+esc(cultOrgType(a).label)+")":"Starting rank ("+esc(cultOrgType(a).label)+"; above Common: a magician of this cult or a veteran, if the GM agrees)",'<select '+(promoted?'disabled ':'')+'onchange="APP.cultField(\'rank\',this.value)">'+CULT_TIERS.map((t,i)=>'<option value="'+i+'" '+(tier===i?"selected":"")+'>'+esc(cultRankTitle(a,i))+' ('+t+')</option>').join("")+'</select>')
+   +(c.startingRankGM&&!promoted?'<p class="note">GM-approved starting rank.</p>':'')
    +'<p class="note" style="margin-top:6px">Grants access to <b>'+esc(a.skill)+'</b> ('+esc(c.name||a.name)+'), shown on the Sheet step under Magic/Professional skills. Confirm access to training and rank-restricted magic with the GM. The Core training guideline for this rank is <b>'+CULT_TIER_TRAINING_DISCOUNT[tier]+'%</b> off the price of training from the organisation (p.199); it never changes skill % or Experience Rolls.</p>'
    +'<p class="note" style="margin-top:6px"><b>Requirements for '+esc(cultRankTitle(a,tier))+':</b> '+CULT_TIER_REQUIREMENTS[tier]+'</p>'
    +'<p style="margin-top:8px"><button class="chip" onclick="APP.leaveCult()">Leave this organisation</button></p>'
@@ -1184,6 +1184,7 @@ function stepPassions(){
   let h=head("Passions","Optional but recommended: a Loyalty, a Love and a Hate. Choose the target type for each Passion; starting values depend on what it is aimed at.");
   h+='<div class="card">';
   if(!S.passions.length)h+='<p class="note">No passions yet &mdash; add one below'+(S.culture?', or start from your culture&rsquo;s suggestions':"")+'.</p>';
+  if(S.passions.length>3)h+='<p class="note">A new character usually starts with up to three Passions (Core p.82). More can come in play, or if your GM agrees.</p>';
   S.passions.forEach((p,i)=>{
     const t=PASSION_TYPES[p.type]||PASSION_TYPES.org;
     h+='<div style="border:1px solid var(--line-soft);border-radius:6px;padding:10px;margin-bottom:8px">'
@@ -1259,7 +1260,10 @@ function armorDisplayName(loc){
 }
 function armorPackedEncAt(loc){
   const construction=armorMaterialByName(armorNameAt(loc));
-  return construction.encPerLoc*(MATERIAL_ENC_MULT[armorSubstanceAt(loc)]??1);
+  const material=armorSubstanceAt(loc);
+  // Furs and hides are leather already, so choosing Leather changes nothing (Core p.58).
+  if(material==="Leather"&&/^Natural/.test(construction.name))return construction.encPerLoc;
+  return construction.encPerLoc*(MATERIAL_ENC_MULT[material]??1);
 }
 function armorEncAt(loc){return armorPackedEncAt(loc)*0.5;}
 function armorLocWeight(loc){return (loc==="Each Arm"||loc==="Each Leg")?2:1;}

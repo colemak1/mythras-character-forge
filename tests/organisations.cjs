@@ -34,7 +34,7 @@ test('OR-C01 a starting rank above Common needs the GM',()=>{
  assert.equal(run('S.cultMembership.rank'),0);assert.match(msg(),/not changed/);
  run('confirm=()=>true;APP.cultField("rank","2")');
  assert.equal(run('S.cultMembership.rank'),2);assert.equal(run('S.cultMembership.startingRankGM'),true);
- reload();assert.equal(run('S.cultMembership.startingRankGM'),true);assert.match(page(),/GM-approved veteran starting rank/);
+ reload();assert.equal(run('S.cultMembership.startingRankGM'),true);assert.match(page(),/GM-approved starting rank/);
  run('APP.cultField("rank","0")');assert.equal(run('S.cultMembership.startingRankGM'),false);
  run('APP.cultField("rank","9")');assert.equal(run('S.cultMembership.rank'),0,'out of range ignored');
 });

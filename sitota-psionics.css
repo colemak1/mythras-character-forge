@@ -59,7 +59,9 @@ body.psi-dream[data-sitota-view] #rail,body.psi-dream[data-sitota-view] #ledger{
 .psi-powers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .psi-power{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:start;padding:10px;border-radius:10px;
   border:1px dashed var(--psi-line);background:color-mix(in srgb,var(--psi-card) 70%,transparent)}
-.psi-power textarea{grid-column:1/-1}
+.psi-power textarea,.psi-powerpct{grid-column:1/-1}
+.psi-powerpct{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--bone-dim)}
+.psi-card .psi-powerpct input{width:6em}
 .psi-remove{justify-self:end}
 .psi-add{margin:10px 0 12px}
 .psi-status{min-height:1.2em;margin:4px 0 0;font-size:.8rem}

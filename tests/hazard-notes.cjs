@@ -31,7 +31,7 @@ test('S4-HN05/HN06 disease and poison: exposure or onset, the specific cure, nam
 });
 test('S4-HN07/HN08 fall table, SIZ, Acrobatics, soft ground, vehicles (p.78)',()=>{
  for(const re of [/1m or less<\/td><td>None/,/2–5m<\/td><td>1d6 to one location/,/6–10m<\/td><td>2d6 to two/,/11–15m<\/td><td>3d6 to three/,/16–20m<\/td><td>4d6 to four/,/Each \+5m<\/td><td>\+1d6/])assert.match(h,re);
- assert.match(h,/above SIZ 20, add 1d6 per 10 points/);assert.match(h,/SIZ 9 or less/);assert.match(h,/2m shorter/);assert.match(h,/half the fall height/);
+ assert.match(h,/above SIZ 20, add 1d6 per 10 points/);assert.match(h,/SIZ 9 or less/);assert.match(h,/2m shorter/);assert.match(h,/speed in metres per round as twice the fall height. At 20m per round that is a 10m fall: 2d6 to two/);
 });
 test('S4-HN09 fire intensity table, locations, ignition and spread (p.79)',()=>{
  for(const re of [/1 \(candle\)<\/td><td>1d2<\/td><td>1d4 rounds/,/2 \(torch\)<\/td><td>1d4<\/td><td>1d3 rounds/,/3 \(campfire\)<\/td><td>1d6<\/td><td>1d2 rounds/,/4 \(room ablaze\)<\/td><td>2d6<\/td><td>1d2 rounds/,/5 \(lava\)<\/td><td>3d6<\/td><td>Instantly/])assert.match(h,re);

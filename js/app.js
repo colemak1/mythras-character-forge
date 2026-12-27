@@ -876,7 +876,7 @@ window.APP={
    S.creationMode=mode;
    // Skill-step indices change between Full and Quick. A Culture override
    // must not become permission to bypass Quick Skills after its reset.
-   S.overrides=Object.fromEntries(Object.entries(S.overrides||{}).filter(([step])=>Number(step)<3));
+   S.overrides=Object.fromEntries(Object.entries(S.overrides||{}).filter(([step])=>Number(step)<2));
    S.culture=null;S.cultChoice=[];S.cultProf=[null,null,null];S.cultProfSpec=["","",""];S.cultStyleOn=false;S.cultStyleName="";
    S.career=null;S.carProf=[null,null,null];S.carProfSpec=["","",""];S.carStyles=[];
    S.customCareer={isCustom:false,name:"",std:[],prof:[],styleSlots:0};
@@ -1080,7 +1080,7 @@ window.APP={
    const n=Number(v);if(!Number.isInteger(n)||n<0||n>=CULT_TIERS.length)return;
    // OR-C01: the picker sets a starting rank only; later ranks come by promotion.
    if(cultPromoted()){CULT_MSG="Rank now changes by promotion only; the starting rank is fixed once promoted.";render();return;}
-   if(n>0&&!confirm("Start at "+cultRankTitle(cultArch(),n)+"? Above Common is for a veteran character, with the GM's approval (Core pp.196–198).")){CULT_MSG="Starting rank not changed.";render();return;}
+   if(n>0&&!confirm("Start at "+cultRankTitle(cultArch(),n)+"? The cult's own professional magicians may start one rank up (Core p.195); anything more is for a veteran. Either way your GM agrees it.")){CULT_MSG="Starting rank not changed.";render();return;}
    S.cultMembership.rank=n;S.cultMembership.startingRankGM=n>0;CULT_MSG=n>0?"GM-approved starting rank recorded.":"";render();},
  cultYears(v){if(viewOnlyBlock()||!S.cultMembership.archetype)return;const n=Number(String(v).trim());
    if(!Number.isSafeInteger(n)||n<0||n>200){CULT_MSG="Years must be a whole number from 0 to 200.";render();return;}
@@ -1251,7 +1251,8 @@ window.APP={
    if(g.pct===null){PM_MSG=g.grade==="automatic"?"Automatic — no roll needed, it just succeeds.":"Hopeless — no attempt can be made at this Grade.";render();return;}
    if((role==="attack"||role==="defence")&&!paid&&!pmPayCombatAP(role+":"+weapon))return;
    PM_MSG=null;const r=d100(),tier=resolveRoll(r,g.pct),tag=g.grade!=="standard"?" ("+GRADE_LABEL[g.grade]+")":"";
-   if(key&&!fam){if(tier==="Fumble"&&!S.xp.fumbled.includes(key))S.xp.fumbled.push(key);if(tier==="Critical")APP.markChecked(key);}
+   // A weapon like one you know is still rolled on your own style, so its fumble counts for that skill (Core pp.72, 88).
+   if(key&&fam!=="substantially"){if(tier==="Fumble"&&!S.xp.fumbled.includes(key))S.xp.fumbled.push(key);if(tier==="Critical")APP.markChecked(key);}
    PM_EFFECT_ROLL_REF=null;
    const entry={label:label+tag,pct:g.pct,roll:r===100?"00":r,tier,combat:true,combatKind:"style",oppTier:null,weapon,styleKey:key||null,fam:fam||""};
    // Attack/Parry buttons on a weapon card record the role up front (Core pp.91–92).
@@ -1264,7 +1265,7 @@ window.APP={
    const key=styles.some(s=>s.key===pick)?pick:(styles[0]?.key||null);
    APP.rollWithWeapon(weapon,key,fam,role);},
  playSetRollWeapon(i,name){if(VIEW_ONLY)return;const r=S.rollLog[i];if(!r?.combat||r.combatKind==="evade")return;
-   if(name&&name!=="Unarmed"&&!(S.gearWeapons||[]).includes(name))return;
+   if(name&&name!=="Unarmed"&&!pmCarriedWeapons().includes(name))return;
    r.weapon=name||undefined;r.effectsPicked=[];render();},
  // Core p.62: a thrown javelin's Pin Weapon needs no Critical against a shield.
  // Core p.105: the first successful attack on a Surprised target earns +1 Special Effect.
@@ -1475,7 +1476,8 @@ window.APP={
    let h='<div class="pm-gradepop-hd">'+esc(label)+'</div><table>'
     +rows.map(r=>'<tr class="'+(r.g===cur?"cur":"")+'"><td class="g">'+esc(r.label)+'</td><td class="p">'+r.text+'</td></tr>').join("")
     +'</table>';
-   if(cur!==ACTIVE_GRADE)h+='<div class="pm-gradepop-note">&#9733; This skill rolls one Grade easier than the Active Grade (Advantage) &mdash; highlighted row is what you actually use.</div>';
+   const why=gradeReasons(key);
+   if(cur!==ACTIVE_GRADE)h+='<div class="pm-gradepop-note">&#9733; You roll the highlighted row.'+(why.length?' '+why.map(w=>esc(w.text)).join(". ")+'.':'')+'</div>';
    const pop=document.createElement("div");
    pop.id="gradePop";pop.className="pm-gradepop";pop.dataset.key=key;
    pop.innerHTML=h;

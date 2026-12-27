@@ -107,8 +107,14 @@ run('PSIA.pct("55");PSIA.addPower();PSIA.power(0,"name","Mind Touch");PSIA.power
 assert.equal(run('PSI.rows["'+CHAR+'"].data.pct'),55);
 await new Promise(r=>setTimeout(r,700));
 const saved=server.upserts.at(-1);assert.equal(saved.row.character_id,CHAR);
-assert.deepEqual(saved.row.data,{skill:'Psionics',pct:55,powers:[{name:'Mind Touch',notes:'Touch range'}],notes:'From the dream'});
+assert.deepEqual(saved.row.data,{skill:'Psionics',pct:55,powers:[{name:'Mind Touch',notes:'Touch range',pct:run('effectiveChars().POW')*2}],notes:'From the dream'});
 assert.doesNotMatch(run('JSON.stringify(S)'),/Mind Touch/,'not in characters.state');
+// Each power has its own value (2026-12-27); a blank value and an older card without one both stay valid.
+run('PSIA.power(0,"pct","47")');assert.equal(run('PSI.rows["'+CHAR+'"].data.powers[0].pct'),47);
+assert.match(run('psiCardHTML("career")'),/aria-label="Power 1 value %"[^>]*value="47"/);
+run('PSIA.power(0,"pct","")');assert.equal(run('"pct" in PSI.rows["'+CHAR+'"].data.powers[0]'),false);
+assert.equal(run('psiNormalize({powers:[{name:"x",pct:999}]}).powers[0].pct'),300);
+assert.match(run('psiReadOnlyHTML({powers:[{name:"x",pct:47}]})'),/x<\/b> 47%/);
 run('PSIA.removePower(0)');assert.equal(run('PSI.rows["'+CHAR+'"].data.powers.length'),0);
 run('PSIA.addPower();PSIA.power(0,"name","Mind Touch")');
 await new Promise(r=>setTimeout(r,700));
