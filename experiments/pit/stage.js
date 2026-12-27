@@ -74,12 +74,12 @@ function mount(canvas){
   const st={clock:0,rate:1,pace:1,stop:0,go:0,busy:0,epoch:0,manual:false,topPad:0,running:false};
   const cam={x:600,y:0,roll:0,rollTo:0,h:360,punch:0,shake:0,creep:0,hold:1,holdT:0,init:false};
   let parts=[],words=[],queue=[],active=[],drops=[],scarf={},trail={a:[],b:[]},flash=0,inkT=0,rays=[],slow=0,slowRate=1,cheer=0,barT=0,real=0,idleK=0,cracks=[],inkAll=1,inkBy='a';
-  let crowdArt=null,vary=Math.random;
+  let crowdArt=null,vary=Math.random,swung={a:-1,b:-1};
 
   /* ----- set the scene ----- */
   // seed: the same number gives the same choice of moves, so that a fight can be watched again as it was
   function setup(b,where,seed){
-    vary=seed==null?Math.random:root.PitEngine.rngFrom(seed);C.vary(vary);st.linger=false;
+    vary=seed==null?Math.random:root.PitEngine.rngFrom(seed);C.vary(vary);st.linger=false;st.flow=false;swung={a:-1,b:-1};
     bout=b;sky=SKY[where]||SKY.dusk;st.epoch++;st.clock=0;st.stop=0;st.busy=0;slow=0;st.rate=1;
     parts=[];words=[];queue=[];active=[];drops=[];scarf={};trail={a:[],b:[]};cheer=0;barT=0;inkT=0;flash=0;cracks=[];idleK=0;cam.y=cam.roll=cam.rollTo=0;cam.init=false;cam.hold=1;cam.holdT=0;
     M={a:null,b:null};
@@ -87,17 +87,22 @@ function mount(canvas){
     range(true);const G=gapNow();C.place(M.a,0,G,'guard');C.place(M.b,0,G,'guard');C.takeFx(M.a);
     crowdArt=null;
   }
+  // one weapon is drawn once (owner, 2026-12-26: "only one blade"). The rules leave a last Impale in the body and never ask
+  // whether the winner let go, so whoever still has that weapon in hand has pulled it out
+  const holds=x=>{const o=bout.F[x.by];return x.tool!=='shield'&&o.weapon===x.key&&!o.stuck&&!o.disarmed&&!o.lost;};
+  const free=id=>{const L=look[id];if(L.stuck){L.stuck=null;L.armed=true;}};
   function dress(id){
     const f=bout.F[id],w=bout.W(f),L=look[id],key=f.weapon;
     L.f=f;L.wk=shape(key,w.two);L.key=key;L.shield=!!bout.sh(f);L.shieldKey=f.shield;L.armed=!f.disarmed&&f.guard.hp>0;
     L.level={};for(const l in LOCKEY)L.level[LOCKEY[l]]=CombatRulesLevel(f,l);
     L.armour={};for(const l in LOCKEY)L.armour[LOCKEY[l]]=f.armour[l];
     L.limp={r:f.disabled.includes('Right Arm')||!!f.stunned['Right Arm'],l:f.disabled.includes('Left Arm')||!!f.stunned['Left Arm']};
-    L.pinned=f.pinned;L.stuck=f.stuck?{...f.stuck}:null;L.lodged=f.lodged.map(x=>({...x}));L.bleeding=f.bleeding;
+    L.pinned=f.pinned;L.stuck=f.stuck?{...f.stuck}:null;L.lodged=f.lodged.filter(x=>!holds(x)).map(x=>({...x}));L.bleeding=f.bleeding;
     const m=M[id];
     if(m&&(m.lookKey!==key||m.shield!==L.shield)){m.weapon={key:L.wk.kind,len:L.wk.len};m.wk=L.wk;m.shield=L.shield;m.prof=C.profile(L.wk);if(L.shield)m.prof.two=0;}
     if(m)m.lookKey=key;
   }
+  const SEV=(f,l)=>({minor:1,serious:2,major:3})[CombatRulesLevel(f,l)]||1;
   const CombatRulesLevel=(f,l)=>CombatRules.woundLevel(f.hp[l],f.maxHp[l]);
   const rangeKey=()=>{const r=bout.reach();return bout.S.apart?'apart':r.active?(bout.S.range==='short'?'short':'long'):'even';};
   let shownRange='even';
@@ -111,7 +116,8 @@ function mount(canvas){
   }
   let waiters=[];
   function wait(ms){const e=st.epoch,end=real+ms/st.pace;return new Promise((res,rej)=>{const look=()=>{if(e!==st.epoch)return rej(new Error('left'));if(real>=end)return res();waiters.push(look);};look();});}
-  const freeze=ms=>{if(!reduced())st.stop=Math.max(st.stop,ms);return wait(ms*st.pace);};
+  // flow: a replay. Nobody is choosing anything, so each move runs straight into the next
+  const freeze=ms=>{if(st.flow&&ms<300)ms*=.45;if(!reduced())st.stop=Math.max(st.stop,ms);return wait(ms*st.pace);};
 
   /* ----- what the movement asks for, and what a hit looks like ----- */
   function dust(x,n,dir,s){for(let i=0;i<(n||5);i++)add({k:'dust',x:x+rnd(-1,1)*(s||14),y:rnd(1,6),vx:(dir||0)*rnd(.04,.2)+rnd(-.04,.04),vy:rnd(.02,.09),g:0,life:rnd(380,760),r:rnd(5,11)});}
@@ -123,15 +129,10 @@ function mount(canvas){
   const ring=(w,r)=>add({k:'ring',x:w[0],y:w[1],vx:0,vy:0,g:0,life:300,r1:r||60});
   const shake=k=>{if(!reduced())cam.shake=Math.min(26,Math.max(cam.shake,7*k));};
   const punch=p=>{if(!reduced())cam.punch=Math.min(.2,Math.max(cam.punch,.045+p*.012));};
-  function word(w,text,tone,big){words.push({x:w[0],y:w[1]+30,text,tone:tone||'ink',big:!!big,age:0,life:big?1500:1150});}
+  function word(w,text,tone,big){words.push({x:w[0],y:w[1]+30,text,tone:tone||'ink',big:!!big,age:0,life:st.flow?560:big?1500:1150});}
   function rubble(w,n,power){for(let i=0;i<n;i++)add({k:'shard',x:w[0]+rnd(-20,20),y:Math.max(4,w[1]),vx:rnd(-.5,.5)*power,vy:rnd(.25,.85)*power,g:-.0026,life:rnd(900,1500),s:rnd(4,12),rot:rnd(0,6),vr:rnd(-.02,.02),col:sky.wall});}
   function crack(x,y,size,flat){const L=[],n=flat?9:12;for(let i=0;i<n;i++){let a=flat?(i<5?rnd(-.35,.35):Math.PI+rnd(-.35,.35)):i/n*6.28+rnd(-.12,.12),px=x+(flat?0:Math.cos(a)*15),py=y+(flat?0:Math.sin(a)*15);const q=[[px,py]],l=size*(flat?rnd(.5,1):i%2?.5:rnd(.8,1));
     for(let k=1;k<4;k++){a+=rnd(-.22,.22);px+=Math.cos(a)*l/3;py=Math.max(flat?-9:3,py+Math.sin(a)*l/3*(flat?.18:1));q.push([px,py]);}L.push(q);}cracks.push({L,flat,x,y});if(cracks.length>6)cracks.shift();}
-  // steel on steel in the burst before the blow: quick, small, and no words
-  function beatHit(c){
-    const f=M[c.by].face;Sound.play(c.boot?'thud':'tink');star(c.at,c.boot?50:64);sparks(c.at,c.boot?5:13,f);ring(c.at,c.boot?50:44);shake(.55);punch(c.boot?2:.8);cheer=Math.max(cheer,.3);
-    cam.rollTo=(cam.rollTo>=0?-1:1)*(reduced()?0:.022);cam.hold=.95;cam.holdT=260;
-  }
   function impact(w,kind,power,dir,by){
     if(kind==='clash'){Sound.play('clash');sparks(w,Math.round(18+power*18));star(w,70+power*46);ring(w,90);punch(1.6+power*2.4);shake(.9+power*.9);cam.rollTo=dir*(reduced()?0:.03);return;}
     if(kind==='tear'){Sound.play('hit');ring(w);punch(2);shake(1);blood(w,16,dir);return;}
@@ -145,12 +146,13 @@ function mount(canvas){
     const m=e.id&&M[e.id],f=m&&m.face;
     if(e.kind==='dust')dust(e.x,e.n,e.dir);
     else if(e.kind==='dash'){dust(e.x0,e.big?12:7,-e.face,22);for(let i=0;i<7;i++)add({k:'line',x:e.x0+e.face*rnd(10,70),y:rnd(50,170),vx:-e.face*rnd(.2,.5),vy:0,g:0,life:rnd(140,260),len:rnd(60,150),dir:e.face});active.push({kind:'ghost',id:e.id,t1:e.t1+70});}
-    else if(e.kind==='swing')Sound.play('swing');
+    else if(e.kind==='swing'){Sound.play('swing');swung[e.id]=e.t1||e.t+220;}
     else if(e.kind==='skid'||e.kind==='grind'||e.kind==='ghost')active.push({...e,next:0});
+    else if(e.kind==='free')free(e.id);
     else if(e.kind==='jump')dust(e.x,6,0,20);
     else if(e.kind==='land'){Sound.play('fall');dust(e.x-14,Math.round(5+e.power*4),-1,10);dust(e.x+14,Math.round(5+e.power*4),1,10);shake(e.power*.9);}
     else if(e.kind==='thump'){ring(e.at,110);star(e.at,90);shake(e.power);Sound.play('thud');}
-    else if(e.kind==='spark'){beatHit({at:e.at,by:e.id||'a'});}
+    else if(e.kind==='scrape'){Sound.play('tink');sparks(e.at,8);}
     else if(e.kind==='crater'){Sound.play('kill');crack(e.x,0,110*e.power/1.8,true);rubble([e.x,4],Math.round(9*e.power),1);dust(e.x-20,12,-2,26);dust(e.x+20,12,2,26);shake(e.power*1.3);punch(5);cam.rollTo=(Math.random()<.5?-1:1)*.05;}
     else if(e.kind==='wall'){Sound.play('kill');crack(e.x,40,70,false);rubble([e.x,e.y],18,1);dust(e.x,8,-1,30);shake(e.power*1.3);punch(6);ring([e.x,e.y],150);}
     else if(e.kind==='burst'&&m){const w=C.partAt(m,st.clock,e.loc||'chest');blood(w,26,-f);slash(w,-f,190);star(w,70);shake(1.6);punch(4);}
@@ -169,8 +171,8 @@ function mount(canvas){
   /* ----- the engine's events ----- */
   const drain=()=>{const l=C.takeFx(M.a);if(l.length){queue.push(...l);queue.sort((p,q)=>p.t-q.t);}};
   async function event(e){
-    if(e.t==='declare'){await until(st.busy);Sound.play('swing');const end=C.intent(M[e.id],st.clock,e.tool==='shield'?'shield-strike':'attack',vary());cam.creep=0;await until(end);}
-    else if(e.t==='defend'&&e.how!=='none'&&M[e.id].keys){const end=C.intent(M[e.id],st.clock,e.how,vary());await until(end);}
+    if(e.t==='declare'){await until(st.busy);const end=C.intent(M[e.id],st.clock,e.tool==='shield'?'shield-strike':'attack',vary());cam.creep=0;await until(st.flow?end-70:end);}
+    else if(e.t==='defend'&&e.how!=='none'&&M[e.id].keys){const end=C.intent(M[e.id],st.clock,e.how,vary());if(!st.flow)await until(end);}
     else if(e.t==='blow')await blow(e);
     else if(e.t==='trip')await doTrip(e.by,e.on,e.fell,false);
     else if(e.t==='withdraw')await pull(e);
@@ -193,7 +195,7 @@ function mount(canvas){
     const fx=(e.fx||[]).map(x=>FXKEY[x]).filter(Boolean);
     if(e.trip&&e.trip.by===e.atk&&e.trip.fell)fx.push('trip');if(e.disarm&&e.disarm.by===e.atk)fx.push('disarm');if(bout.F[e.def].blinded)fx.push('blind');
     const mine=e.trip&&e.trip.by===e.atk&&!e.defeated?e.trip:null;
-    const r=C.blow(M,e.atk,st.clock,{outcome:weapon?'parried':out,loc,lost:e.lost,shield:e.defend==='shield'||/ward/.test(out),strike:e.strike==='shield'?'shield':null,
+    const r=C.blow(M,e.atk,st.clock,{outcome:weapon?'parried':out,loc,lost:e.lost,sev:hurt?SEV(bout.F[e.def],e.loc):0,shield:e.defend==='shield'||/ward/.test(out),strike:e.strike==='shield'?'shield':null,
       fall:(leg||(evading&&!tried))&&!e.defeated,defeated:e.defeated,prone:tried,
       tried:/^(parry|shield)$/.test(e.defend)&&e.defGrade<2&&/^(wound|armour|zero)$/.test(out)?e.defend:null,impale:!!e.impale&&hurt&&e.strike!=='shield',held:!!e.held,cramped:!!e.cramped,fx});
     if(counter){
@@ -204,7 +206,6 @@ function mount(canvas){
     st.busy=r.end;let first=true;
     for(const c of r.contacts){
       await until(c.t);const w=c.at,L=look[e.def];
-      if(c.kind==='beat'){beatHit(c);await freeze(c.boot?46:26);continue;}
       if(c.counter){
         if(counter.kind==='disarm'){impact(w,'clash',.8,D.face);word(w,'Disarmed!','ink',true);fly(e.atk,counter.metres||1);await freeze(90);}
         else{sparks(w,8);ring(w);Sound.play('pick');word(C.partAt(A,st.clock,'head'),counter.fell?'Tripped!':'Stays up','ink',counter.fell);}
@@ -218,9 +219,10 @@ function mount(canvas){
         if(e.broke){look[e.broke].armed=false;for(let i=0;i<5;i++)add({k:'shard',x:w[0],y:w[1],vx:rnd(-.3,.3),vy:rnd(.3,.7),g:-.0024,life:1500,s:rnd(5,9),rot:0,vr:.01});}
         await freeze(full?120:80);
       }else if(hurt){
-        impact(w,e.defeated?'finish':'hit',e.lost,A.face,e.atk);word(w,'−'+e.lost,'red',true);
+        impact(w,e.defeated?'finish':'hit',e.lost,A.face,e.atk);word(w,(c.through?'Half stopped −':'−')+e.lost,'red',true);
         L.level[loc]=CombatRulesLevel(bout.F[e.def],e.loc);
-        if(e.impale){L.lodged.push({by:e.atk,loc:e.loc,key:look[e.atk].key,wk:look[e.atk].wk,ang:null});look[e.atk].stuck=e.held?{loc:e.loc}:null;if(!e.held)look[e.atk].armed=false;}
+        if(e.impale&&e.defeated&&e.strike!=='shield')look[e.atk].stuck={loc:e.loc};   // still in hand, and pulled free as they fall
+        else if(e.impale){L.lodged.push({by:e.atk,loc:e.loc,key:look[e.atk].key,wk:look[e.atk].wk,ang:null});look[e.atk].stuck=e.held?{loc:e.loc}:null;if(!e.held)look[e.atk].armed=false;}
         if(e.drops)fly(e.def,0);
         if(onContact)onContact(e);
         await freeze(e.defeated?300:90+Math.min(130,e.lost*14));
@@ -228,8 +230,10 @@ function mount(canvas){
       first=false;
     }
     if(!hurt&&onContact)onContact(e);
+    // everything but the walk back to guard, which the next move takes over
+    if(st.flow&&!mine&&!e.defeated&&!e.overextend&&!e.press&&!e.self){r.end=Math.max(st.clock+60,r.end-(D.down?40:250));st.busy=r.end;}
     if(e.self){word(C.partAt(A,st.clock,LOCKEY[e.self.loc]),'−'+e.self.lost,'red',true);impact(C.partAt(A,st.clock,LOCKEY[e.self.loc]),'hit',e.self.lost,-A.face);const t=C.flinch(A,st.clock,LOCKEY[e.self.loc]);r.end=Math.max(r.end,t);st.busy=r.end;}
-    await until(r.end);
+    await until(r.end);if(e.defeated&&e.impale)free(e.atk);
     if(mine)await doTrip(e.atk,e.def,mine.fell,true);
     if(e.defeated){D.over=A.over=true;const t=C.lower(A,st.clock);st.busy=t;C.celebrate(A,t);await until(t);return;}
     if(e.overextend&&!M[e.overextend].down&&!M[e.overextend].over){word(C.partAt(M[e.overextend],st.clock,'head'),'Overextended','ink');const t=C.overextend(M[e.overextend],st.clock);st.busy=t;await until(t);}
@@ -254,8 +258,9 @@ function mount(canvas){
     for(const id of ['a','b']){const m=M[id],f=bout.F[id];
       if(f.prone&&!m.down)end=Math.max(end,C.fall(m,st.clock));else if(!f.prone&&m.down)end=Math.max(end,C.stand(m,st.clock));}
     const tied=bout.F.a.stuck||bout.F.b.stuck,G=gapNow(),sep=Math.abs(C.joints(M.a,end).P[0]-C.joints(M.b,end).P[0]);
+    if(st.flow&&M.b.base-M.a.base>120&&M.b.base-M.a.base<430){st.busy=end;await until(end);return;}
     if(!tied&&(before!==shownRange||Math.abs(sep-G)>70)){st.busy=end;await until(end);
-      const ends=[];for(const id of ['a','b'])ends.push(C.recover(M[id],st.clock,G));end=Math.max(end,...ends);}
+      const ends=[];for(const id of ['a','b'])ends.push(C.recover(M[id],st.clock,G));end=Math.max(end,...ends);if(st.flow)end-=190;}
     // somebody on the floor: whoever is standing on them gives them room
     const near=G*.62-Math.abs(C.joints(M.a,end).P[0]-C.joints(M.b,end).P[0]);
     if(!tied&&near>24&&(M.a.down||M.b.down)){st.busy=end;await until(end);
@@ -283,7 +288,7 @@ function mount(canvas){
     const lift=Math.max(0,hi-250)*.55;cam.y+=(lift-cam.y)*(1-Math.exp(-dt/110));
     let h=Math.max((sep+Math.min(270,150+W/dpr*.15))/asp,(hi+30-cam.y)/(1-.17-Math.min(.5,pad)),250);
     if(st.linger)h=Math.max(h*.82,(hi+30-cam.y)/(1-.17-Math.min(.5,pad)));                                // the last blow of a replay
-    if(cam.holdT>0){cam.holdT-=dt;h=Math.max(h*cam.hold,(sep+190)/asp,(Math.max(a.Hd[1],b.Hd[1],na.Hd[1],nb.Hd[1])+40-cam.y)/(1-.17-Math.min(.5,pad)));}
+    if(cam.holdT>0){cam.holdT-=dt;h=Math.max(h*cam.hold,(sep+190)/asp,(Math.max(a.Hd[1],b.Hd[1],na.Hd[1],nb.Hd[1])+72-cam.y)/(1-.17-Math.min(.5,pad)));}
     cam.creep=st.clock>=st.go?Math.min(1,cam.creep+dt/2600):0;h*=1-.07*cam.creep;
     const tx=(a.P[0]+b.P[0]+na.P[0]+nb.P[0])/4;if(!cam.init){cam.x=tx;cam.h=h*1.25;cam.init=true;}
     cam.x+=(tx-cam.x)*(1-Math.exp(-dt/80));cam.h+=(h-cam.h)*(1-Math.exp(-dt/(h>cam.h?95:330)));
@@ -414,7 +419,9 @@ function mount(canvas){
     if(A.length<3)return;B[B.length-1]=A[A.length-1];const k=clamp((v-.8)*.5,.35,1);
     g.globalAlpha=k*.85;poly(A.concat(B.slice().reverse()),col);g.globalAlpha=k;poly(A.concat(A.map((p,i)=>[lerp(p[0],B[i][0],.34),lerp(p[1],B[i][1],.34)]).reverse()),'#fffef6');g.globalAlpha=1;
   }
+  // the swoosh belongs to the swing: raising a weapon, or bringing it back to guard, leaves none
   function smear(id,j){
+    if(!(st.clock<=swung[id]))return;
     const L=look[id],m=M[id],v=C.speed(m,st.clock),mono=tone();
     if(L.armed&&!L.stuck&&!/chain|whip|net/.test(L.wk.kind)&&v.tip>1.1)sweep(id,j,q=>q.tip,q=>q.Hn,v.tip,clamp(230/v.tip,34,92),mono||GLOW[id]);
     if(v.foot>1.7&&v.foot>v.body*1.5&&Math.max(j.F[1],j.bF[1])>26){const k=j.F[1]>j.bF[1]?'F':'bF';sweep(id,j,q=>q[k],q=>q.P,v.foot,58,mono||GLOW[id]);}

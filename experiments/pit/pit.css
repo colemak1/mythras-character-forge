@@ -148,5 +148,5 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 
 /* the replay: nothing but the fight, a line saying what was done, and three controls */
 [data-film] :is(#plates,#rails,#openBook,#openLog){display:none!important}
-.film{display:flex;align-items:center;gap:8px}.film .say{flex:1}.film .opt{min-height:46px;padding:8px 16px;flex:none}
-@media(min-width:900px){[data-film][data-screen=fight] #tell{height:84px!important;transition:none}}
+.film{display:flex;align-items:center;gap:8px}.film .say{flex:1;font-size:20px;line-height:1.25}.film .say small{font-size:14px;line-height:1.35}.film .opt{min-height:46px;padding:8px 16px;flex:none}
+@media(min-width:900px){[data-film][data-screen=fight] #tell{height:116px!important;transition:none}}

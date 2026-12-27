@@ -14,9 +14,11 @@ function possible(m,t,what){
 }
 function run(M,aid,s,what){
   if(s.intent)C.intent(M[aid],100,'attack');const t0=400,r=C.blow(M,aid,t0,s);assert(r.end>t0&&r.end<t0+3600,what+' lasts '+(r.end-t0));
-  let last=0;for(const c of r.contacts){assert(c.t>=last,what+': contacts out of order');last=c.t;const j=C.joints(M[c.by||aid],c.t);if(c.boot){const d=dist(c.at,j.F);assert(d<16,what+': boot '+d.toFixed(0));continue;}
+  let last=0;for(const c of r.contacts){assert(c.t>=last,what+': contacts out of order');last=c.t;const j=C.joints(M[aid],c.t);
     const d=s.strike==='shield'?dist(c.at,j.oHn)-26:seg(c.at,j.Hn,j.tip);worst=Math.max(worst,d);assert(d<9,what+': the weapon is '+d.toFixed(1)+' from its '+c.kind+' ('+r.move+')');}
   assert.equal(r.contacts.filter(c=>c.kind==='hit').length,/^(wound|armour|zero|partial)/.test(s.outcome)?1:0,what+': one blow only');
+  // one attack, one swing, one contact (owner, 2026-12-26). Only a last blow may go on from there
+  const fx=C.takeFx(M.a);assert.equal(r.contacts.length,1,what+': '+r.contacts.length+' contacts for one swing');if(!s.defeated)assert(fx.filter(e=>e.kind==='swing').length<=1&&!fx.some(e=>/thump|burst|crater|wall/.test(e.kind)),what+': more than one swing');
   let prev=null;for(let t=t0;t<=r.end+100;t+=8){const a=possible(M.a,t,what),b=possible(M.b,t,what);if(prev)for(const [p,q] of [[a,prev[0]],[b,prev[1]]])assert(dist(p.P,q.P)<(s.defeated?150:90),what+': the hips jump '+dist(p.P,q.P).toFixed(0)+' at '+(t-t0)+' ('+r.move+')');prev=[a,b];}
   n++;return r;
 }
