@@ -1695,6 +1695,9 @@ window.APP={
  // The hit location diagram lives on the Body tab.
  playImpaleChoice(i,which){if(VIEW_ONLY)return;const d=S.rollLog[i]&&S.rollLog[i].damage;if(!d||d.impaleRoll==null||!["first","second"].includes(which))return;d.impaleUse=which;d.total=pmDamageTotal(d);render();},
  playSetDamageLoc(i,loc){if(VIEW_ONLY)return;const d=S.rollLog[i]&&S.rollLog[i].damage;if(!d||!d.chooseLocation)return;d.loc=PLAY_HP_LOCS.includes(loc)?loc:null;render();},
+ // Ranged Marksman / the Marksman effect: the rolled location or one next to it.
+ playShiftDamageLoc(i,loc){if(VIEW_ONLY)return;const r=S.rollLog[i],s=hitLocationShift(r);if(!s||!s.options.includes(loc))return;r.damage.locRolled=s.rolled;r.damage.loc=loc;render();},
+ playSetAtShield(i,on){if(VIEW_ONLY||!canSplitShield(S.rollLog[i]))return;const r=S.rollLog[i];r.atShield=!!on;delete r.damage;render();},
  playRollDamage(i){if(VIEW_ONLY)return;const r=S.rollLog[i];const d=pmRollDamageFor(r);if(!d)return;r.damage=d;PM_DICE_DAMAGE=r;render();},
  playJumpToInjury(){PM_VIEW="body";if(PM_POPUP&&PM_POPUP.k==="log")PM_POPUP=null;render();requestAnimationFrame(()=>{
    const panel=$("#pm-vitals");if(panel)panel.scrollIntoView({block:"start"});

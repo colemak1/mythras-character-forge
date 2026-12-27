@@ -231,7 +231,7 @@ p label{display:inline-flex;align-items:center;gap:5px}
 .mshaping{flex:1 0 100%;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
 .mshaping .mcost{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--bronze-hi)}
 /* Play Mode magic pools strip */
-.pm-magicpools{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--pm-dim);border-bottom:1px dotted var(--pm-line-soft);padding-bottom:8px;margin-bottom:10px}
+.pm-magicpools{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--pm-dim);border-bottom:1px dotted var(--pm-line-soft);padding-bottom:8px;margin-bottom:10px}
 .pm-magicpools b{color:var(--pm-text);font-size:13px}
 .pm-devadj{display:inline-flex;gap:3px;align-items:center}
 .pm-fx-item summary .pm-btn.roll{margin-left:8px}
@@ -258,7 +258,7 @@ p label{display:inline-flex;align-items:center;gap:5px}
    in-flow room for it beyond a small margin-top on the box itself. */
 .charbox .cname{position:absolute;top:-11px;left:50%;transform:translateX(-50%);z-index:2;display:inline-flex;justify-content:center;
   background:var(--bronze-hi);border-radius:3px;padding:3px 11px;box-shadow:0 2px 5px -1px rgba(28,22,12,.4);white-space:nowrap;
-  font-family:var(--serif);letter-spacing:.1em;color:var(--ink-0);font-size:11px;text-transform:uppercase;font-weight:700}
+  font-family:var(--serif);letter-spacing:.1em;color:var(--ink-0);font-size:12px;text-transform:uppercase;font-weight:700}
 .charbox.oob .cname{background:var(--bad);color:var(--on-accent)}
 /* "Little boxes" fillable-shape accent -- see the fuller comment by
    .attr::after above. Smaller here (16x7) since .charbox's own padding is
@@ -892,12 +892,12 @@ body.play-mode{
 }
 body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inline:0}
 .pm-wrap{max-width:1680px;margin:0 auto;padding:20px 24px 40px;color:var(--pm-text);font-family:var(--sans)}
-.pm-btn{background:var(--pm-panel2);border:1px solid var(--pm-line);color:var(--pm-text);border-radius:var(--pm-r-sm);padding:5px 14px;font-size:11px;font-family:"Fraunces",serif;font-weight:600;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.pm-btn{background:var(--pm-panel2);border:1px solid var(--pm-line);color:var(--pm-text);border-radius:var(--pm-r-sm);padding:5px 14px;font-size:12px;font-family:"Fraunces",serif;font-weight:600;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
 .pm-btn:hover:not(:disabled){border-color:var(--pm-accent);color:var(--pm-accent-hi)}
 .pm-btn:disabled{opacity:.35;cursor:not-allowed}
 .pm-btn.roll{background:var(--pm-accent);border-color:var(--pm-accent);color:var(--bone);font-weight:700}
 .pm-btn.roll:hover{background:var(--pm-accent-hi);border-color:var(--pm-accent-hi);color:var(--bone)}
-.pm-btn.sm{padding:2px 10px;font-size:10px}
+.pm-btn.sm{padding:2px 10px;font-size:13px}
 .pm-box{background-color:var(--pm-panel);border:1px solid var(--pm-accent-hi);border-radius:var(--pm-r-md);box-shadow:var(--pm-shadow-sm);padding:28px 18px 18px;position:relative;margin-bottom:14px}
 .pm-box>*{position:relative;z-index:1}
 /* Ornamental corner flourishes + inset double-line ring -- pure CSS via
@@ -918,7 +918,7 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
   border-radius:calc(var(--pm-r-md) - 3px);pointer-events:none;z-index:0;
 }
 .pm-mast>*,.pm-ticker>*,.pm-col-rail>*{position:relative;z-index:1}
-.pm-empty{color:var(--pm-dim);font-size:12.5px;font-style:italic}
+.pm-empty{color:var(--pm-dim);font-size:13px;font-style:italic}
 /* Was a big oversized outline-numeral watermark behind Vitals/Skills --
    the single biggest "lab readout" tell. Removed entirely rather than
    softened; the section already has a clear Cinzel label. */
@@ -927,7 +927,7 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
    now a Cinzel small-caps label with a diamond rule trailing off to the
    right, matching .myth-home-rule / the builder's card headers. */
 .pm-sect-head{position:absolute;top:-13px;left:20px;z-index:2;display:inline-flex;align-items:center;gap:6px;margin:0;
-  font-family:"Fraunces",serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  font-family:"Fraunces",serif;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
   color:var(--bone);background:var(--pm-accent-hi);padding:6px 16px;border-radius:3px;
   box-shadow:0 3px 8px -2px rgba(42,28,12,.4);white-space:nowrap}
 .pm-sect-head .no{display:none}
@@ -940,7 +940,7 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-utilbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
 .pm-mast{position:relative;background-color:var(--pm-panel);border:1px solid var(--pm-accent-hi);border-radius:var(--pm-r-md);box-shadow:var(--pm-shadow-md);padding:18px 26px 14px;margin-bottom:14px}
 .pm-mast-top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;
-  font-family:"Fraunces",serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--pm-dim)}
+  font-family:"Fraunces",serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--pm-dim)}
 .pm-mast-top .red{color:var(--pm-accent-hi)}
 /* Barcode graphic dropped -- newspaper-issue signifier with no equivalent
    on the home screen / builder. */
@@ -956,9 +956,9 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-dateline{display:flex;justify-content:center;align-items:baseline;flex-wrap:wrap;gap:8px;
   padding:8px 0 0;font-family:var(--sans);font-style:italic;font-size:16px;letter-spacing:.02em;color:var(--pm-dim);text-align:center}
 .pm-dateline .sep{color:var(--pm-accent-hi);margin:0 8px;font-style:normal}
-.pm-dateline .right{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--pm-dim);text-transform:uppercase;font-style:normal}
+.pm-dateline .right{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--pm-dim);text-transform:uppercase;font-style:normal}
 .pm-viewonly-banner{margin:10px 0 0;background:var(--pm-panel2);border:1px solid var(--pm-accent-hi);color:var(--pm-accent-hi);
-  font-size:12px;padding:8px 14px;border-radius:var(--pm-r-sm);font-family:var(--sans);font-style:italic;text-align:center}
+  font-size:13px;padding:8px 14px;border-radius:var(--pm-r-sm);font-family:var(--sans);font-style:italic;text-align:center}
 
 /* ============ ATTRIBUTE TICKER BAND ============ */
 .pm-ticker{position:relative;background-color:var(--pm-panel);border:1px solid var(--pm-accent-hi);border-radius:var(--pm-r-md);box-shadow:var(--pm-shadow-sm);display:flex;flex-wrap:wrap;margin-bottom:14px;overflow:hidden}
@@ -969,11 +969,11 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-tk::after{content:"";position:absolute;right:6px;bottom:5px;width:20px;height:9px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 20'%3E%3Ccircle cx='10' cy='10' r='8' fill='none' stroke='%238a5511' stroke-width='1.5'/%3E%3Crect x='24' y='2' width='16' height='16' rx='2' fill='none' stroke='%238a5511' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-size:contain;background-position:center;opacity:.35;pointer-events:none}
-.pm-tk .k{font-family:"Fraunces",serif;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--pm-accent-hi)}
+.pm-tk .k{font-family:"Fraunces",serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--pm-accent-hi)}
 .pm-tk .v{font-weight:700;font-size:19px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;font-family:var(--mono);color:var(--pm-text)}
-.pm-tk .v small{font-size:11px;font-weight:700;color:var(--pm-dim)}
+.pm-tk .v small{font-size:13px;font-weight:700;color:var(--pm-dim)}
 .pm-tk .adj{display:inline-flex;gap:3px;margin-left:2px}
-.pm-tk .adj button{background:none;border:1px solid var(--pm-line-soft);color:var(--pm-text);width:16px;height:16px;line-height:1;border-radius:50%;font-family:var(--mono);font-size:10px;cursor:pointer;padding:0}
+.pm-tk .adj button{background:none;border:1px solid var(--pm-line-soft);color:var(--pm-text);width:16px;height:16px;line-height:1;border-radius:50%;font-family:var(--mono);font-size:13px;cursor:pointer;padding:0}
 .pm-tk .adj button:hover{border-color:var(--pm-accent);color:var(--pm-accent-hi)}
 .pm-pips{display:inline-flex;gap:4px;margin-top:2px}
 .pm-pip{width:11px;height:11px;border:1.5px solid var(--pm-accent-hi);border-radius:50%;background:var(--pm-accent-hi);padding:0;cursor:pointer}
@@ -1011,7 +1011,7 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-chx:first-of-type{margin-top:0}
 .pm-chx .row1{position:absolute;top:-9px;left:50%;transform:translateX(-50%);z-index:2;display:inline-flex;justify-content:center;
   background:var(--pm-accent-hi);border-radius:3px;padding:3px 11px;box-shadow:0 2px 5px -1px rgba(42,28,12,.4);white-space:nowrap;margin:0}
-.pm-chx .lbl{font-family:"Fraunces",serif;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--bone)}
+.pm-chx .lbl{font-family:"Fraunces",serif;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--bone)}
 .pm-chx .idx{display:none}
 /* "Little boxes" fillable-shape accent -- see the fuller comment by
    .attr::after in the Builder section. Same small size as .charbox's own
@@ -1021,7 +1021,7 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
   background-repeat:no-repeat;background-size:contain;background-position:center;opacity:.35;pointer-events:none}
 .pm-chx .val{font-weight:700;font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:2px 0 3px;
   font-variant-numeric:tabular-nums;font-family:var(--mono);color:var(--pm-text)}
-.pm-chx .x5{font-family:var(--mono);font-size:9px;color:var(--pm-dim);letter-spacing:.02em}
+.pm-chx .x5{font-family:var(--mono);font-size:13px;color:var(--pm-dim);letter-spacing:.02em}
 .pm-chx .tick{height:3px;background:var(--pm-line-soft);border-radius:var(--pm-r-sm);margin-top:5px;position:relative;overflow:hidden}
 .pm-chx .tick i{position:absolute;inset:0 auto 0 0;background:var(--pm-accent);display:block;height:100%}
 .pm-chx.hi{border-color:var(--pm-accent-hi)}
@@ -1030,12 +1030,12 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-chx.hi .tick i{background:var(--pm-accent-hi)}
 
 /* ============ VITALS / PLATE (col 2) ============ */
-.pm-plate-cap{font-family:"Fraunces",serif;font-size:10px;letter-spacing:.08em;color:var(--pm-dim);text-transform:uppercase;margin-top:8px}
+.pm-plate-cap{font-family:"Fraunces",serif;font-size:12px;letter-spacing:.08em;color:var(--pm-dim);text-transform:uppercase;margin-top:8px}
 .pm-plate-cap b{color:var(--pm-accent-hi)}
 /* Rotated distress-masked rubber-stamp condition badge -> a plain rounded
    pill badge, same information, none of the "ink stamp" texture trick. */
 .pm-stamp{display:inline-block;float:right;position:relative;top:-2px;transform:none;z-index:3;
-  font-family:"Fraunces",serif;font-weight:700;font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  font-family:"Fraunces",serif;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;
   color:var(--pm-accent-hi);border:1.5px solid var(--pm-accent-hi);padding:3px 12px;border-radius:var(--pm-r-sm);background:var(--pm-panel2)}
 .pm-stamp.ok{color:var(--pm-good);border-color:var(--pm-good)}
 .pm-stamp.minor{color:var(--pm-minor);border-color:var(--pm-minor)}
@@ -1077,33 +1077,33 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-locrow.sel{box-shadow:inset 3px 0 0 var(--pm-accent)}
 .pm-locrow .dot{width:8px;height:8px;border-radius:50%;border:1px solid var(--pm-line-soft);transition:background .25s ease;flex:0 0 auto}
 .pm-locrow .nm{font-size:13px;color:var(--pm-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--sans);letter-spacing:.01em}
-.pm-locrow .ap{font:9.5px var(--mono);color:var(--pm-dim);display:inline-flex;align-items:center;white-space:nowrap}
-.pm-locrow .hp{font:700 12px var(--mono);text-align:right;min-width:34px;color:var(--pm-text)}
-.pm-locrow .hp span{color:var(--pm-dim);font-weight:400;font-size:10px}
+.pm-locrow .ap{font:13px var(--mono);color:var(--pm-dim);display:inline-flex;align-items:center;white-space:nowrap}
+.pm-locrow .hp{font:700 13px var(--mono);text-align:right;min-width:34px;color:var(--pm-text)}
+.pm-locrow .hp span{color:var(--pm-dim);font-weight:400;font-size:13px}
 .pm-locrow.st-minor .hp{color:var(--pm-minor)}
 .pm-locrow.st-serious .hp{color:var(--pm-warn)}
 .pm-locrow.st-major .hp{color:var(--pm-bad)}
 .pm-legend{display:flex;align-items:center;gap:7px;margin-top:9px}
 .pm-legendgrad{flex:1;height:6px;border-radius:var(--pm-r-sm);border:1px solid var(--pm-line-soft);background:linear-gradient(90deg,var(--ink-0) 0%,var(--ink-1) 30%,var(--bone) 75%,var(--bone) 100%)}
-.pm-legend span{font:9px var(--mono);color:var(--pm-dim);white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}
+.pm-legend span{font:12px var(--mono);color:var(--pm-dim);white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}
 .pm-locdetail{margin-top:12px;background:var(--pm-panel2);border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-sm);padding:12px 14px}
 .pm-locdetail .dt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .pm-locdetail .dt b{font-size:14px;color:var(--pm-text);font-family:"Fraunces",serif;font-weight:700;text-transform:uppercase;letter-spacing:.01em}
-.pm-locdetail .dt .d20{font:10px var(--mono);color:var(--pm-dim)}
-.pm-locdetail .arm{font:10.5px var(--mono);color:var(--pm-dim);margin-top:3px}
+.pm-locdetail .dt .d20{font:13px var(--mono);color:var(--pm-dim)}
+.pm-locdetail .arm{font:13px var(--mono);color:var(--pm-dim);margin-top:3px}
 .pm-locdetail .hpline{font:700 17px var(--mono);color:var(--pm-text);margin:8px 0 3px}
-.pm-locdetail .hpline span{font-size:11px;font-weight:400;color:var(--pm-dim)}
-.pm-woundtag{font:700 9px var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:1px 9px;border-radius:var(--pm-r-sm);border:1.5px solid var(--pm-line-soft);color:var(--pm-dim);margin-left:8px;vertical-align:2px}
+.pm-locdetail .hpline span{font-size:13px;font-weight:400;color:var(--pm-dim)}
+.pm-woundtag{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:1px 9px;border-radius:var(--pm-r-sm);border:1.5px solid var(--pm-line-soft);color:var(--pm-dim);margin-left:8px;vertical-align:2px}
 .pm-woundtag.ok{color:var(--pm-good);border-color:var(--pm-good)}
 .pm-woundtag.minor{color:var(--pm-minor);border-color:var(--pm-minor)}
 .pm-woundtag.serious{color:var(--pm-warn);border-color:var(--pm-warn)}
 .pm-woundtag.major{color:var(--pm-bad);border-color:var(--pm-bad);background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.pm-locdetail .fx{font-size:12px;color:var(--pm-dim);line-height:1.5;margin:6px 0 10px;font-family:var(--sans)}
-.pm-sbtn{background:var(--pm-bg);border:1px solid var(--pm-line-soft);color:var(--pm-text);border-radius:var(--pm-r-sm);padding:3px 11px;font-size:10.5px;font-family:"Fraunces",serif;font-weight:600;letter-spacing:.02em;text-transform:uppercase;cursor:pointer}
+.pm-locdetail .fx{font-size:13px;color:var(--pm-dim);line-height:1.5;margin:6px 0 10px;font-family:var(--sans)}
+.pm-sbtn{background:var(--pm-bg);border:1px solid var(--pm-line-soft);color:var(--pm-text);border-radius:var(--pm-r-sm);padding:3px 11px;font-size:12px;font-family:"Fraunces",serif;font-weight:600;letter-spacing:.02em;text-transform:uppercase;cursor:pointer}
 .pm-sbtn:hover{border-color:var(--pm-accent);color:var(--pm-accent-hi)}
 .pm-sbtn.dmg{border-color:var(--pm-bad);color:var(--pm-bad)}
 .pm-sbtn.dmg:hover{background:var(--pm-bad);color:var(--bone)}
-.pm-sbtn.sm{padding:2px 8px;font-size:9.5px}
+.pm-sbtn.sm{padding:2px 8px;font-size:13px}
 /* Damage entry (pmLocDetail in play.js) -- was ".dctl", a class the
    stylesheet never actually defined (only ".pm-dctl" existed, unused), so
    this whole control row silently fell back to unstyled inline-block flow
@@ -1114,19 +1114,19 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
    a visually secondary "ignores armour" row for direct HP adjustments. */
 .pm-dmgctl{margin-top:2px}
 .pm-dmgrow{display:flex;gap:6px;align-items:stretch}
-.pm-dmgrow input{width:84px;box-sizing:border-box;border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-sm);background:var(--pm-bg);color:var(--pm-text);font-family:var(--mono);font-size:11px;padding:3px 8px}
-.pm-sbtn.dmg.primary{flex:1;background:var(--pm-bad);color:var(--bone);font-size:11px}
+.pm-dmgrow input{width:84px;box-sizing:border-box;border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-sm);background:var(--pm-bg);color:var(--pm-text);font-family:var(--mono);font-size:13px;padding:3px 8px}
+.pm-sbtn.dmg.primary{flex:1;background:var(--pm-bad);color:var(--bone);font-size:13px}
 .pm-sbtn.dmg.primary:hover{background:var(--pm-accent-hi);border-color:var(--pm-accent-hi)}
-.pm-dmgnote{font:10px var(--mono);color:var(--pm-dim);margin:6px 0 8px;line-height:1.5}
+.pm-dmgnote{font:13px var(--mono);color:var(--pm-dim);margin:6px 0 8px;line-height:1.5}
 .pm-dmgnote b{color:var(--pm-text);font-weight:700}
 .pm-dmgsec{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1px dashed var(--pm-line-soft)}
-.pm-dmgseclbl{font:9px var(--mono);color:var(--pm-dim);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.pm-dmgseclbl{font:12px var(--mono);color:var(--pm-dim);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
 
 /* center column: one continuous scrollable skills list, dot-leader index
    kept (it's a genuinely nice typographic device, not a "lab" artifact on
    its own) but warmed up; ".cbt" variant for Combat Styles */
 .pm-gradenote{color:var(--pm-accent-hi);font-family:var(--sans);font-style:italic;font-size:12px}
-.pm-skillgroup h4{font-family:"Fraunces",serif;text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--pm-accent-hi);margin:16px 0 8px;border-bottom:1px solid var(--pm-line-soft);padding-bottom:5px;display:flex;align-items:center;gap:10px}
+.pm-skillgroup h4{font-family:"Fraunces",serif;text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--pm-accent-hi);margin:16px 0 8px;border-bottom:1px solid var(--pm-line-soft);padding-bottom:5px;display:flex;align-items:center;gap:10px}
 .pm-skillgroup h4::after{content:none}
 .pm-skillgroup h4:first-child{margin-top:0}
 .pm-skillrow{display:flex;align-items:baseline;gap:8px;padding:4.5px 0;border-bottom:none;font-size:13px}
@@ -1139,7 +1139,7 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
    suddenly read as "past the card" instead of blending in. min-width:0 lets
    the flex item actually shrink so the ellipsis can take over. */
 .pm-skillrow .nm{color:var(--pm-text);font-weight:600;font-size:15px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-family:var(--sans)}
-.pm-skillrow .base{font-family:var(--mono);font-size:9px;color:var(--pm-dim);letter-spacing:.03em;white-space:nowrap}
+.pm-skillrow .base{font-family:var(--mono);font-size:13px;color:var(--pm-dim);letter-spacing:.03em;white-space:nowrap}
 .pm-skillrow .lead{flex:1;border-bottom:1.5px dotted var(--pm-line-soft);transform:translateY(-3px);min-width:12px}
 .pm-skillrow .pctval{font-family:var(--mono);font-weight:700;color:var(--pm-accent-hi);min-width:22px;text-align:right;cursor:pointer;font-size:18px;letter-spacing:-.01em}
 .pm-skillrow .pctval:hover,.pm-stylechip b:hover{color:var(--pm-accent);text-decoration:underline}
@@ -1160,14 +1160,14 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-skillrow .pm-xpflag{width:17px;height:17px;font-size:10px}
 /* On-demand Difficulty Grade reference popover — opened by clicking any
    skill/style %, closed by clicking it again, clicking away, or Escape. */
-.pm-gradepop{position:fixed;z-index:600;background:var(--pm-panel);border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-md);box-shadow:var(--pm-shadow-md);padding:10px 12px;font-size:12px;min-width:172px;font-family:var(--sans)}
-.pm-gradepop-hd{font-family:"Fraunces",serif;text-transform:uppercase;letter-spacing:.08em;font-size:10px;font-weight:700;color:var(--pm-accent-hi);margin-bottom:6px;border-bottom:1px solid var(--pm-line-soft);padding-bottom:5px}
+.pm-gradepop{position:fixed;z-index:600;background:var(--pm-panel);border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-md);box-shadow:var(--pm-shadow-md);padding:10px 12px;font-size:13px;min-width:172px;font-family:var(--sans)}
+.pm-gradepop-hd{font-family:"Fraunces",serif;text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:700;color:var(--pm-accent-hi);margin-bottom:6px;border-bottom:1px solid var(--pm-line-soft);padding-bottom:5px}
 .pm-gradepop table{width:100%;border-collapse:collapse}
-.pm-gradepop td{padding:2px 0;color:var(--pm-text);font-size:12.5px}
+.pm-gradepop td{padding:2px 0;color:var(--pm-text);font-size:13px}
 .pm-gradepop td.g{color:var(--pm-dim)}
 .pm-gradepop td.p{text-align:right;font-family:var(--mono);font-weight:700;color:var(--pm-text)}
 .pm-gradepop tr.cur td{color:var(--pm-accent-hi)}
-.pm-gradepop-note{margin-top:7px;padding-top:6px;border-top:1px solid var(--pm-line-soft);color:var(--pm-dim);font-size:10.5px;line-height:1.4;font-family:var(--sans)}
+.pm-gradepop-note{margin-top:7px;padding-top:6px;border-top:1px solid var(--pm-line-soft);color:var(--pm-dim);font-size:13px;line-height:1.4;font-family:var(--sans)}
 .pm-xpbadge{background:var(--pm-accent);color:var(--bone);border-radius:var(--pm-r-sm);padding:1px 8px;font-size:10px;font-weight:700;margin-left:6px;font-family:var(--mono)}
 
 /* Improve Skills modal (Experience Rolls, core rulebook pp.71-73) */
@@ -1175,21 +1175,21 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-modal{background:var(--pm-panel);border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-md);max-width:660px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px 20px;box-shadow:var(--pm-shadow-md);color:var(--pm-text);font-family:var(--sans)}
 .pm-modal-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;border-bottom:1px solid var(--pm-line-soft);padding-bottom:10px}
 .pm-modal-hd h3{font-family:"Fraunces",serif;text-transform:none;letter-spacing:0;font-size:16px;font-weight:700;color:var(--pm-accent-hi);margin:0}
-.pm-xppool{display:flex;flex-direction:column;gap:6px;background:var(--pm-panel2);border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-sm);padding:10px 12px;margin-bottom:10px;font-size:12.5px}
+.pm-xppool{display:flex;flex-direction:column;gap:6px;background:var(--pm-panel2);border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-sm);padding:10px 12px;margin-bottom:10px;font-size:13px}
 /* Experience Rolls available, laid out as one equation (banked + checked
    skills [+/- CHA mod] = total) instead of splitting the CHA modifier onto
    a smaller, easy-to-miss second line -- see the comment at this markup's
    call site (xpModalHtml) for why that mattered enough to rework. */
 .pm-xpformula{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-family:var(--mono)}
 .pm-xpfterm{font-size:13px;color:var(--pm-text)}
-.pm-xpfop{color:var(--pm-dim);font-size:12px}
+.pm-xpfop{color:var(--pm-dim);font-size:13px}
 .pm-xpfmod{font-size:13px;color:var(--pm-text);padding:1px 6px;border-radius:var(--pm-r-sm);background:var(--pm-panel)}
 .pm-xpfmod.neg{color:var(--pm-bad);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .pm-xpftotal{font-size:15px}
 .pm-xpftotal b{color:var(--pm-accent-hi);font-size:19px}
 .pm-xpaward{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pm-xplist{max-height:280px;overflow:auto;margin-top:4px;padding-right:4px}
-.pm-xprow{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dotted var(--pm-line-soft);font-size:12.5px}
+.pm-xprow{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dotted var(--pm-line-soft);font-size:13px}
 /* Defensive only -- real skill names always contain a space so this hasn't
    actually overflowed in practice, but it's the same flex:1-without-
    min-width:0 gap as the two rules above, so hardening it while in here. */
@@ -1199,8 +1199,8 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-xpflag:hover{border-color:var(--pm-warn);color:var(--pm-warn)}
 .pm-xpflag.on{border-color:var(--pm-warn);color:var(--pm-warn);background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .pm-xplog{margin-top:12px;border-top:1px solid var(--pm-line-soft);padding-top:10px}
-.pm-xplog h4{font-family:"Fraunces",serif;text-transform:uppercase;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--pm-accent-hi);margin:0 0 7px}
-.pm-xplogrow{font-size:11.5px;color:var(--pm-dim);padding:2px 0;font-family:var(--mono)}
+.pm-xplog h4{font-family:"Fraunces",serif;text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--pm-accent-hi);margin:0 0 7px}
+.pm-xplogrow{font-size:13px;color:var(--pm-dim);padding:2px 0;font-family:var(--mono)}
 .pm-xplogrow b{color:var(--pm-text)}
 .pm-xplogrow.ok b{color:var(--pm-good)}
 .pm-xplogrow.fumble{color:var(--pm-warn)}
@@ -1213,13 +1213,13 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-wpn .top{display:flex;justify-content:space-between;align-items:baseline}
 .pm-wpn .nm{font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.01em;font-family:"Fraunces",serif;color:var(--pm-text)}
 .pm-wpn .dmg{font-family:var(--mono);font-weight:700;font-size:14px;color:var(--pm-accent-hi)}
-.pm-wpn .meta{font-family:var(--mono);font-size:10px;color:var(--pm-dim);margin-top:3px;letter-spacing:.02em}
-.pm-fatrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dotted var(--pm-line-soft);font-family:"Fraunces",serif;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--pm-dim)}
-.pm-fatsel{font-size:11px;background:var(--pm-bg);border:1px solid var(--pm-line-soft);color:var(--pm-text);border-radius:var(--pm-r-sm);padding:3px 10px;font-family:var(--sans);text-transform:uppercase}
+.pm-wpn .meta{font-family:var(--mono);font-size:13px;color:var(--pm-dim);margin-top:3px;letter-spacing:.02em}
+.pm-fatrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dotted var(--pm-line-soft);font-family:"Fraunces",serif;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--pm-dim)}
+.pm-fatsel{font-size:12px;background:var(--pm-bg);border:1px solid var(--pm-line-soft);color:var(--pm-text);border-radius:var(--pm-r-sm);padding:3px 10px;font-family:var(--sans);text-transform:uppercase}
 /* Fatigue's applied effects, shown under the picker whenever the character is
    past Fresh (the level now really does change skill Grade / Move / Init / AP). */
 .pm-fatstep{display:inline-flex;gap:3px;margin-left:6px}
-.pm-fatfx{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.03em;color:var(--pm-dim);text-transform:none}
+.pm-fatfx{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-family:var(--mono);font-size:13px;letter-spacing:.03em;color:var(--pm-dim);text-transform:none}
 .pm-fatfx b{color:var(--pm-text)}
 .pm-fatfx .fx-g b{color:var(--pm-warn)}
 .pm-fatfx .fx-bad b{color:var(--pm-bad)}
@@ -1237,7 +1237,7 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .play-mode.view-only .pm-tk .adj button,.play-mode.view-only .pm-act,.play-mode.view-only .pm-newround{pointer-events:none;opacity:.4;cursor:not-allowed}
 /* col 4, sect B (tabs): rounded tab buttons instead of a red
    text+underline treatment. */
-.pm-tabs{display:flex;gap:6px;font-family:"Fraunces",serif;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-bottom:12px;flex-wrap:wrap}
+.pm-tabs{display:flex;gap:6px;font-family:"Fraunces",serif;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-bottom:12px;flex-wrap:wrap}
 .pm-tabbtn{background:var(--pm-panel2);border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-sm);color:var(--pm-dim);padding:6px 13px;cursor:pointer;position:relative}
 .pm-tabbtn:hover{color:var(--pm-text);border-color:var(--pm-accent)}
 .pm-tabbtn.on{background:var(--pm-accent-hi);border-color:var(--pm-accent-hi);color:var(--bone)}
@@ -1247,7 +1247,7 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-actbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 10px;margin-bottom:6px;border-bottom:1px solid var(--pm-line-soft)}
 .pm-actbar .apread{font-family:var(--sans);font-size:13px;letter-spacing:.02em;color:var(--pm-dim)}
 .pm-actbar .apread b{color:var(--pm-text);font-size:15px}
-.pm-newround{font-family:"Fraunces",serif;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+.pm-newround{font-family:"Fraunces",serif;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
   background:var(--pm-accent);color:var(--bone);border:none;border-radius:var(--pm-r-sm);padding:6px 14px;cursor:pointer}
 .pm-newround:hover{background:var(--pm-accent-hi)}
 .pm-act{display:flex;justify-content:space-between;align-items:center;width:100%;padding:7px 4px;border-bottom:1px dotted var(--pm-line-soft);
@@ -1256,8 +1256,8 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-act:hover:not(:disabled){background:var(--pm-panel2)}
 .pm-act:disabled{cursor:not-allowed;opacity:.45}
 .pm-act .nm{font-weight:600;font-size:14.5px;font-family:var(--sans)}
-.pm-act .note{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.02em;color:var(--pm-dim);font-weight:400;margin-top:1px}
-.pm-act .cost{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.06em;background:var(--pm-panel2);border:1px solid var(--pm-line-soft);color:var(--pm-accent-hi);border-radius:var(--pm-r-sm);padding:2px 9px;white-space:nowrap}
+.pm-act .note{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.02em;color:var(--pm-dim);font-weight:400;margin-top:1px}
+.pm-act .cost{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.06em;background:var(--pm-panel2);border:1px solid var(--pm-line-soft);color:var(--pm-accent-hi);border-radius:var(--pm-r-sm);padding:2px 9px;white-space:nowrap}
 .pm-act .cost.free{background:none;color:var(--pm-dim);border:1px solid var(--pm-line-soft)}
 /* Root cause of the reported overflow in the right-hand Combat column: a
    plain <table> defaults to table-layout:auto, where width:100% is only a
@@ -1272,23 +1272,23 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
    card instead of breaking the surrounding layout -- covers any future
    .pm-atktable content this wide too, not just the one instance reported. */
 .pm-tablewrap{overflow-x:auto}
-.pm-atktable{width:100%;border-collapse:collapse;font-size:12.5px}
-.pm-atktable th{text-align:left;font-family:"Fraunces",serif;text-transform:uppercase;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--pm-accent-hi);border-bottom:1px solid var(--pm-line-soft);padding:6px 8px}
+.pm-atktable{width:100%;border-collapse:collapse;font-size:13px}
+.pm-atktable th{text-align:left;font-family:"Fraunces",serif;text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--pm-accent-hi);border-bottom:1px solid var(--pm-line-soft);padding:6px 8px}
 .pm-atktable td{padding:6px 8px;border-bottom:1px dotted var(--pm-line-soft);color:var(--pm-text)}
 .pm-atk-styles{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pm-stylechip{display:flex;align-items:center;gap:6px;background:var(--pm-panel2);border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-sm);padding:5px 8px 5px 13px;font-size:12px;font-family:var(--sans);text-transform:uppercase;letter-spacing:.02em}
 .pm-stylechip b{color:var(--pm-accent-hi);font-family:var(--mono);cursor:pointer;font-size:14px}
-.pm-invmeta{color:var(--pm-dim);font-size:12px;margin-top:10px;font-family:var(--sans);font-style:italic}
+.pm-invmeta{color:var(--pm-dim);font-size:13px;margin-top:10px;font-family:var(--sans);font-style:italic}
 .pm-invlist{margin-top:8px}
 .pm-invrow{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dotted var(--pm-line-soft);font-size:13px}
 .pm-notes{font-size:14px;line-height:1.6;color:var(--pm-text);font-family:var(--sans)}
 .pm-cstyle-block{margin-bottom:16px}
-.pm-cstyle-block h4{font-family:"Fraunces",serif;text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--pm-accent-hi);margin-bottom:8px}
+.pm-cstyle-block h4{font-family:"Fraunces",serif;text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--pm-accent-hi);margin-bottom:8px}
 .pm-cstyle-block .pm-fx-item{margin-bottom:6px}
 /* col 4, sect C "PRESS LOG" — a Critical roll gets a soft bronze-tint
    highlight instead of a full-bleed inverted-black bar; Failure/Fumble
    still read clearly via strikethrough + the danger red-brown. */
-.pm-rolllog{font-family:var(--mono);font-size:11.5px}
+.pm-rolllog{font-family:var(--mono);font-size:13px}
 .pm-rolllog .log-e{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;padding:6px 4px;border-bottom:1px dotted var(--pm-line-soft);border-radius:var(--pm-r-sm)}
 .pm-rolllog .log-e:last-child{border-bottom:none}
 .pm-rolllog .log-e .d{font-weight:700;font-size:16px;width:28px;text-align:right;font-variant-numeric:tabular-nums;flex:0 0 auto;color:var(--pm-dim)}
@@ -1299,7 +1299,7 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
    min-width:0 lets it shrink to fit; overflow-wrap lets genuinely long
    single-token labels break rather than push out sideways. */
 .pm-rolllog .log-e .w{color:var(--pm-dim);flex:1;min-width:0;overflow-wrap:break-word}
-.pm-rolllog .log-e .r{font-weight:700;letter-spacing:.06em;font-size:9.5px;text-transform:uppercase;flex:0 0 auto}
+.pm-rolllog .log-e .r{font-weight:700;letter-spacing:.06em;font-size:12px;text-transform:uppercase;flex:0 0 auto}
 /* .pm-fx-resolve (magic/opponent-tier resolution line) is a 4th sibling
    inside this same flex row, not a block below it -- without flex-wrap
    above and a forced 100% basis here, it sat in the row alongside .d/.w/.r,
@@ -1314,33 +1314,33 @@ body.play-mode #main{background:transparent;max-width:none;padding:0;margin-inli
 .pm-rolllog .log-e.fail .d{color:var(--pm-bad)}
 .pm-rolllog .log-e.fail .w{text-decoration:line-through}
 .pm-rolllog .log-e.fail .r{color:var(--pm-bad)}
-.pm-fx-resolve{margin-top:4px;padding-top:4px;border-top:1px dotted var(--pm-line-soft);display:flex;gap:5px;flex-wrap:wrap;align-items:center;color:var(--pm-text);font-size:11.5px}
+.pm-fx-resolve{margin-top:4px;padding-top:4px;border-top:1px dotted var(--pm-line-soft);display:flex;gap:5px;flex-wrap:wrap;align-items:center;color:var(--pm-text);font-size:13px}
 
 .pm-colophon{margin:10px 0 0;display:flex;justify-content:space-between;
-  font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--pm-line-35,color-mix(in srgb,var(--bone) 40%,transparent))}
+  font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--pm-line-35,color-mix(in srgb,var(--bone) 40%,transparent))}
 
 /* Special Effects reference tab */
 .pm-fx-search{width:100%;margin-bottom:12px;box-sizing:border-box;border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-sm);background:var(--pm-bg);color:var(--pm-text);font-family:var(--sans);font-size:13px;padding:7px 10px}
 .pm-fx-selection{border:1px solid var(--pm-accent);border-radius:var(--pm-r-sm);padding:10px 12px;margin:0 0 12px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.4}
 .pm-fx-selection span{color:var(--pm-dim)}
 .pm-fx-picks{display:flex;gap:6px;flex-wrap:wrap}
-.pm-fx-item summary .pm-fx-choose{margin-left:auto;font-size:12px}
+.pm-fx-item summary .pm-fx-choose{margin-left:auto;font-size:13px}
 .pm-fx-search:focus{outline:none;border-color:var(--pm-accent)}
 .pm-fx-list{display:flex;flex-direction:column;gap:10px}
 /* Each group is now its own <details> (was a plain, always-expanded <div>)
    so a player can fold away tactics they don't need instead of scrolling
    past every group every time -- see fxGroupHTML/pmFxFilter in play.js. */
 .pm-fx-group{border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-sm);background:var(--pm-panel2)}
-.pm-fx-grouphead{margin:0;padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--pm-accent-hi);font-family:"Fraunces",serif;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pm-fx-grouphead{margin:0;padding:8px 12px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--pm-accent-hi);font-family:"Fraunces",serif;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pm-fx-grouphead::-webkit-details-marker{display:none}
 .pm-fx-grouphead::before{content:"\25b8";display:inline-block;margin-right:6px;transition:transform .15s ease;color:var(--pm-dim)}
 .pm-fx-group[open]>.pm-fx-grouphead::before{transform:rotate(90deg)}
-.pm-fx-groupcount{font-family:var(--mono);font-size:10px;font-weight:400;color:var(--pm-dim);letter-spacing:0;text-transform:none}
+.pm-fx-groupcount{font-family:var(--mono);font-size:13px;font-weight:400;color:var(--pm-dim);letter-spacing:0;text-transform:none}
 .pm-fx-groupbody{display:flex;flex-direction:column;gap:6px;padding:0 10px 10px}
 .pm-fx-item{background:var(--pm-panel2);border:1px solid var(--pm-line-soft);border-radius:var(--pm-r-sm);padding:9px 12px}
 .pm-fx-item summary{cursor:pointer;font-size:13px;color:var(--pm-text);display:flex;align-items:center;gap:7px;flex-wrap:wrap;list-style:revert;font-weight:600;font-family:var(--sans)}
-.pm-fx-item p{margin-top:8px;padding-top:8px;border-top:1px dotted var(--pm-line-soft);font-size:12.5px;color:var(--pm-dim);line-height:1.55;font-family:var(--sans)}
-.pm-fx-badge{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.02em;padding:1px 9px;border-radius:var(--pm-r-sm);border:1px solid var(--pm-line-soft);color:var(--pm-dim)}
+.pm-fx-item p{margin-top:8px;padding-top:8px;border-top:1px dotted var(--pm-line-soft);font-size:13px;color:var(--pm-dim);line-height:1.55;font-family:var(--sans)}
+.pm-fx-badge{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.02em;padding:1px 9px;border-radius:var(--pm-r-sm);border:1px solid var(--pm-line-soft);color:var(--pm-dim)}
 .pm-fx-badge.off{color:var(--pm-bad);border-color:var(--pm-bad)}
 .pm-fx-badge.def{color:var(--accent);border-color:var(--line)}
 .pm-fx-badge.roll{color:var(--pm-accent-hi);border-color:var(--pm-accent-hi)}

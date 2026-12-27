@@ -162,6 +162,18 @@ body[data-sitota-view="menu"] .sitota-header{background:color-mix(in srgb,var(--
 .st-bd-links{display:flex;flex-wrap:wrap;align-items:center;gap:20px;margin-top:28px}
 .st-bd-links a.st-bd-world{color:var(--bone);font:500 17px var(--font-ui);text-decoration:none;border-bottom:1px solid var(--accent);padding-bottom:3px}
 .st-bd-links a.st-bd-world:hover{color:var(--accent)}
+/* Signed in: a short banner; the character cards sit in the first screen. */
+.st-bd-short{min-height:0}
+.st-bd-short .st-bd-img{height:560px}
+.st-bd-short .st-bd-inner{padding:28px 0 4px}
+.st-bd-short .st-bd-copy{max-width:none}
+.st-bd-short .st-bd-kicker{margin-bottom:8px}
+.st-bd-short .st-bd-title{font-size:clamp(40px,4vw,56px)}
+.st-bd-short .st-bd-quote p{max-width:26ch;font-size:clamp(26px,2.6vw,36px)}
+.st-bd-short .st-bd-quote cite{margin-top:8px}
+.st-bd-short .st-bd-lede{display:none}
+.st-bd-short .st-bd-next{margin-top:16px}
+.st-bd-short .st-bd-links{margin-top:14px}
 .st-stone-home .st-sec,.st-stone-home .st-orc,.st-stone-home .st-message{position:relative;z-index:1}
 .st-stone-home .st-sec{background:transparent;border:0}
 .st-stone-home .st-sec-h h2{font-family:var(--font-display);font-weight:500;color:var(--bone);letter-spacing:-.01em;text-transform:none}

@@ -103,7 +103,8 @@ function homeHeroHTML(){
  const img=SITE_HOME===null&&CLOUD_ENABLED?'<img class="st-bd-img st-bd-wait" alt="">'
   :site.image?'<img class="st-bd-img" src="'+esc(site.image)+'" alt="">'
   :'<picture><source srcset="assets/sitota-hero.avif" type="image/avif"><img class="st-bd-img" src="assets/sitota-hero.webp" alt=""></picture>';
- return '<section class="st-bd-hero">'+img
+ // Signed in: a short banner, so your characters and Play come first.
+ return '<section class="st-bd-hero'+(homeCharacterOwner()?' st-bd-short':'')+'">'+img
   +'<div class="st-frame st-bd-inner"><div class="st-bd-copy"><p class="st-bd-kicker">'+kicker+'</p>'+words+homeNextSessionHTML(home)
   +'<div class="st-bd-links"><a class="st-bd-world" href="'+worldStartHref()+'">Explore Sit’ota <span aria-hidden="true">→</span></a></div>'
   +'</div></div></section>';
