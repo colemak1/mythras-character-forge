@@ -295,7 +295,7 @@ function shieldBash(A,D,t,T){
   key(A,tw,{...POSE.coilSide,o:[-10,-4],a:[-26,-26],w:190},{e:'out',at:lerp(A.base,at_,.4),slide:true});key(A,tc,P,{at:at_,e:'in3',slide:true});
   return {tc,aim:{P},s:{after:{hip:[40,54],lean:28,o:[50,0]}}};
 }
-function follow(A,t,st,aim,brief){if(A.down){key(A,t+90,{a:st.after.a,ae:st.after.ae||-1,w:st.after.w},{e:'out',plant:'both'});return;}
+function follow(A,t,st,aim,brief){if(A.down){key(A,t+90,st.after.a?{a:st.after.a,ae:st.after.ae||-1,w:st.after.w}:{o:st.after.o},{e:'out',plant:'both'});return;}
   key(A,t+95,{...aim.P,...st.after},{e:'out5',plant:'both'});if(!brief)key(A,t+230,{hip:[st.after.hip[0]+4,st.after.hip[1]-2]},{e:'out',plant:'both'});}
 /* ---------- being hit ---------- */
 function struck(D,t,o){

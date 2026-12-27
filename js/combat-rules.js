@@ -237,8 +237,10 @@ function resolveBlow({damage,attackSize,parry=null,wardSize=null,armour=0,bypass
   const worn=bypassArmour&&!sunder?0:armour;
   const afterParry=Math.max(0,damage-blocked);
   const through=Math.max(0,afterParry-worn);
+  // Sunder: what is over the armour's AP takes AP away; once they reach 0 the rest is a wound (Core pp.99, 101).
+  const torn=sunder?Math.min(worn,through):0;
   return {blocked,blockedBy,afterParry,armour:worn,absorbed:Math.min(afterParry,worn),
-    wound:sunder?0:through,armourLost:sunder?through:0};
+    wound:through-torn,armourLost:torn};
 }
 // Core p.109: a location's wound level from its current and maximum HP.
 function woundLevel(hp,max){
