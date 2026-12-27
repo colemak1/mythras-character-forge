@@ -75,5 +75,14 @@ await test('p.58: every borrowed fighter, rank and challenger pays for the armou
   assert.equal(P.armourPenalty(P.all(5)),6);assert.equal(P.armourPenalty(P.all(6)),7);assert.equal(P.armourPenalty({}),0);
   for(const s of [...P.HOUSE,...P.LADDER,...Array.from({length:40},(_,i)=>P.stranger(i+1,E.rngFrom(i)))])assert.equal(s.initPenalty,P.armourPenalty(s.armour),s.name);
 });
+await test('Remise costs the attacker 1 Action Point (owner, 2026-12-27), and needs one left',async()=>{
+  let k=0;for(let i=0;i<150;i++){let ap=null;await play({weapon:'dagger',shield:null,side:null,skill:80},{weapon:'dagger',shield:null,side:null},i,
+    (b,id,q)=>q.k==='effect'&&id==='a'&&q.list.includes('remise')?'remise':undefined,
+    (b,e)=>{if(e.t==='turn'&&e.remise==='a')ap=b.F.a.ap;if(e.t==='declare'&&e.remise&&e.id==='a'){assert(ap>0);assert.equal(b.F.a.ap,ap-1);k++;}});}
+  assert(k>20,'seen '+k);
+});
+await test('p.8: no borrowed fighter goes over what a human can roll',()=>{
+  for(const h of P.HOUSE)for(const c of ['str','con','siz','dex','int'])assert(h[c]<=18,h.name+' '+c);
+});
 console.log(n+' Pits rulebook tests passed');
 })().catch(e=>{console.error(e);process.exit(1);});

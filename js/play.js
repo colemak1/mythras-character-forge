@@ -686,7 +686,10 @@ function familiarityPct(styleKey,fam){
   if(sitMult==null)return {pct:null,grade:sit};
   const floor=gradePct(c.STR+c.DEX,sitMult);
   if(row[2]===null||!styleKey)return {pct:floor,grade:sit,floored:true};
-  const g=gradeWithExtra(styleKey,row[2]),m=GRADE_MULT[g];
+  // Core p.38: penalties to one roll don't add up; the hardest one counts. So the unfamiliar weapon is compared
+  // with Fatigue, load and the Active Grade, not piled on top. An easier Grade is still where it starts from.
+  const now=situationalGrade(styleKey),from=gradeHardness(now)<gradeHardness("standard")?now:"standard",odd=shiftGradeHarder(from,row[2]);
+  const g=augmentedGrade(gradeHardness(odd)>gradeHardness(now)?odd:now,0,mysticismAugmentSteps(styleKey)),m=GRADE_MULT[g];
   const pct=m==null?0:gradePct(finalPct(styleKey),m);
   return pct<floor?{pct:floor,grade:g,floored:true}:{pct,grade:g,floored:false};
 }

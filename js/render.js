@@ -1280,7 +1280,12 @@ function zeroEncItemCount(){
   const weapons=S.gearWeapons.reduce((a,n)=>{const w=weaponByName(n);return a+(w&&w.enc===0?1:0);},0);
   return inventory+weapons;
 }
-function gearEncTotal(){return inventoryEncTotal()+weaponsEnc()+armorEncTotal()+Math.floor(zeroEncItemCount()/20);}
+// The books' ENC figures, as written for human-sized gear.
+function gearEncListed(){return inventoryEncTotal()+weaponsEnc()+armorEncTotal()+Math.floor(zeroEncItemCount()/20);}
+// Core p.77, Non Human Encumbrance: gear is made to its owner's size, so the
+// whole load is multiplied by the species' average SIZ over a human's 13.
+function encSpeciesScale(){const sp=speciesDef();return sp&&sp.avg&&sp.avg.SIZ>0?sp.avg.SIZ/13:1;}
+function gearEncTotal(){const k=encSpeciesScale(),n=gearEncListed();return k===1?n:Math.round(n*k*10)/10;}
 // Armour Penalty to Initiative (core rulebook, p.58, confirmed against page
 // image): sum the FULL (unhalved) ENC of every worn armour location, divide
 // by 5, round up, subtract from Initiative Bonus. Worked example in the book:
@@ -1356,7 +1361,7 @@ function equipmentReference(){
     +'<p>Siege projectiles are Beyond Enormous. Use effective and long ranges, and reduce loading by one Combat Round per crew member above the minimum, up to the listed maximum. Resolve shots and fortification damage with the GM (p.62).</p>'
     +table("Vehicles (Core p.64)",["Vehicle","Occupants","Cargo ENC","Draw","Milieu","sp"],vehicles)
     +'<p>Occupants include the driver. For animal-drawn transport, full draw gives the animals’ normal movement. With fewer animals, scale movement by the fraction of the listed draw. Sedan chairs and palanquins use human carriers (pp.62, 64). Track vehicle cargo separately from character ENC.</p>'
-    +'<h3>Encumbrance exceptions</h3><p>Core p.77 excludes worn everyday clothing. List spare clothing and packed armour at their full carried ENC. For equipment proportionally sized for another species, enter the GM-adjusted values using average species SIZ divided by 13. Use the optional item-count method at the table if your group uses it.</p>'
+    +'<h3>Encumbrance exceptions</h3><p>Core p.77 excludes worn everyday clothing. List spare clothing and packed armour at their full carried ENC. Gear is assumed to be made to its owner&rsquo;s size: enter the ENC as listed, and the total is multiplied by the species&rsquo; average SIZ divided by 13. Use the optional item-count method at the table if your group uses it.</p>'
     +'<h3>Manufacture and repair</h3><p>Use the applicable Craft, Engineering or Mechanisms skill. The GM sets the Task Round duration and decides whether the work is possible. Core p.65 lists Hopeless without tools, Herculean with improvised tools, and Formidable with poor or incomplete tools or missing key resources.</p>'
     +'<p>Per Task Round, critical adds 50%, success adds 25%, failure adds 0%, and fumble subtracts 25%. At 100% the result is acceptable. Use the quality and enhancement rules on pp.66–67 for substandard work, enhancements earned within four rounds and optional refinement. Track the result with the GM.</p>'
     +'<p>Use Additional silver spent for off-character purchases if they come out of these funds. The reference does not add cargo or crew equipment to personal ENC.</p></details>';
@@ -1406,7 +1411,7 @@ function stepMoney(){
     +'<td><input type="checkbox" aria-label="Worn everyday clothing" '+(it.wornClothing===true?'checked':'')+' onchange="APP.inv('+i+',\'wornClothing\',this.checked)"></td>'
     +'<td class="num"><input type="number" min="0" step="0.01" value="'+(it.cost||0)+'" onchange="APP.inv('+i+',\'cost\',this.value)"></td>'
     +'<td><button class="chip" aria-label="remove item" onpointerdown="APP.invDel('+i+')" onclick="APP.invDel('+i+')">&times;</button></td></tr>').join("")
-   +'</table><p style="margin-top:8px"><button class="chip" onpointerdown="APP.invAdd()" onclick="APP.invAdd()">+ add item</button> &nbsp;<span class="note">Inventory ENC: <b style="font-family:var(--mono)">'+inventoryEncTotal()+'</b> &nbsp;&middot;&nbsp; Total gear ENC (weapons + armour + inventory): <b style="font-family:var(--mono)">'+gearEncTotal()+'</b>'
+   +'</table><p style="margin-top:8px"><button class="chip" onpointerdown="APP.invAdd()" onclick="APP.invAdd()">+ add item</button> &nbsp;<span class="note">Inventory ENC: <b style="font-family:var(--mono)">'+inventoryEncTotal()+'</b> &nbsp;&middot;&nbsp; Total gear ENC (weapons + armour + inventory): <b style="font-family:var(--mono)">'+gearEncTotal()+'</b>'+(encSpeciesScale()!==1?' (listed ENC '+gearEncListed()+', scaled for '+esc(speciesDef().label||speciesDef().key)+' size, Core p.77)':'')
    +(zeroEncItemCount()?' &nbsp;&middot;&nbsp; Zero-ENC items: '+zeroEncItemCount()+' ('+Math.floor(zeroEncItemCount()/20)+' ENC per complete group of 20)':'')
    +(encLimit()!==null?' &nbsp;&middot;&nbsp; Unencumbered limit (STR&times;2): <b style="font-family:var(--mono)">'+encLimit()+'</b>':"")+'</span>'
    +(encStatus()&&encStatus().level!=="ok"?'<p class="'+(encStatus().level==="bad"?"warn":"note")+'" style="margin-top:4px">'+encStatus().msg+'</p>'+encEffectPanel():"")+'</p></div>';
