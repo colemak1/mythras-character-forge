@@ -431,7 +431,7 @@ Object.assign(APP,{
      const id=String(S._libId||"new");
      sessionStorage.setItem("sitota-practice-roster-v1",JSON.stringify({version:1,pick:id,fighters:[{id,name:snap.name,profile:snap}]}));
      sessionStorage.setItem("sitota-practice-character-v1",JSON.stringify(snap));
-     const page=typeof pitsPage==="function"?pitsPage():"experiments/practice-combat.html";
+     const page=typeof pitsPage==="function"?pitsPage():"experiments/pit.html";
      CS.msg=window.open(page+"?forge=1","_blank")?"The Pits opened in a new tab.":"Your browser blocked the new tab. Allow pop-ups for this site and try again.";
    }catch(e){CS.msg=e.message||"Could not open the Pits.";}
    CS.undo=null;csDraw();},

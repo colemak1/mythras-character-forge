@@ -5,6 +5,23 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The rebuilt Pits are now The Pits, with Combat Style Traits
+
+Owner, 2026-12-26: the new Pits replace the old arena, and traits work in them.
+
+- The Pits tab, "Try it in the Pits" and the companion all open `experiments/pit.html`. The old arena still opens with
+  `?pits=old` on the site address; its saved runs are untouched.
+- **18 traits change the fight** for a character whose chosen Combat Style has them: Batter Aside, Batter Down, Bison Tribe
+  (shield splitting), Blind Fighting (both), Cautious Fighter, Claymore, Dagger Prowess, Daredevil, Defensive Minded, Flurry,
+  Hooker, Intimidating Scream (against Compel Surrender), Lunge, Mancatcher, Shield Splitter, Solid Stance, Street Fighter.
+  The character's page says what each does, which need another weapon, and which are not used there.
+- Not built: traits for two weapons at once (Do or Die, Create Opening, Cross Parry), since the Pits have no off-hand weapon;
+  Berserker, Dodge, Pull Blows and Sucker Punch; and everything ranged, mounted, unarmed or for formations.
+- Fighters without traits fight exactly as before: 1,500 seeded bouts gave identical events before and after.
+
+**Tests:** `tests/pit-traits.cjs` (16, including 1,500 bouts with every trait); `the-pits.cjs`, `practice-character.cjs` and
+`combat-style-creator.cjs` now expect the new page.
+
 ## Every Combat Style Trait, with suggestions for your weapons
 
 Owner, 2026-12-26: keep every trait, and recommend traits as weapons are clicked.

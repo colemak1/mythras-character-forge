@@ -119,7 +119,7 @@ test('Try it in the Pits says why when it can\'t, and hands over this style firs
  run('S.career="Warrior";S.carStyles=[{mode:"new",name:"Axeman"}];S.styleDefs["style:k0"]={weapons:["Great axe"],traits:[]};APP.csWeapon("Broadsword");');
  session.set('sitota-practice-roster-v1','{"old":1}');const before=run('JSON.stringify(S)');
  run('CS.key="style:k0";APP.csPits()');
- assert.deepEqual(opened,['experiments/practice-combat.html?forge=1']);
+ assert.deepEqual(opened,['experiments/pit.html?forge=1']);
  const snap=JSON.parse(session.get('sitota-practice-character-v1')),roster=JSON.parse(session.get('sitota-practice-roster-v1'));
  assert.equal(roster.pick,'new');assert.deepEqual(roster.fighters,[{id:'new',name:'Test',profile:snap}],'only this character, not an older roster');
  assert.equal(snap.styles[0].name,'Axeman');assert.deepEqual(snap.styles[0].weapons.map(w=>w.name),['Great axe']);assert.equal(snap.styles.length,2);

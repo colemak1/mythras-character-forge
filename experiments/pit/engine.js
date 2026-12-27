@@ -36,6 +36,37 @@ function pageTables(){
   return tables({WEAPONS,FATIGUE_TABLE,key:practiceWeaponKey,unsupported:practiceUnsupportedReason});
 }
 
+/* ---------- Combat Style Traits (owner, 2026-12-26) ---------- */
+// The ones that mean something between two people on foot with melee weapons. The names and rules text are
+// COMBAT_TRAITS in js/data.js; here: what each does in the pit, and when it needs a certain weapon. s: a fighter's
+// spec. Rulings that are the arena's are in docs/decisions.md.
+const armed=re=>s=>re.test(s.weapon)||!!s.side&&re.test(s.side);
+const AXE=/(^|-)(great-club|club|hatchet|[a-z]*axe)(-|$)/,BLADE=/^(sword|shortsword|longsword|sabre|scimitar|falchion|rapier)$/,KNIFE=/^(dagger|knife|main-gauche)$/;
+const splits=['Shield Splitter','Bison Tribe Combat Style'],sighted=['Blind Fighting','Blind Fighting (Weird of Hali)'];
+const splitText='Damage Weapon can go for the shield: damage is rolled twice and the better one counts.',blindText='Being blinded does not make your skills harder.';
+const TRAITS={
+  'Batter Aside':{say:'If your Damage Modifier is two steps above theirs, your weapon counts one Size larger against a parry.'},
+  'Batter Down':{say:'If your Damage Modifier is above theirs, it counts double for Knockback.'},
+  'Bison Tribe Combat Style':{say:splitText,when:armed(AXE),need:'a club or an axe'},
+  'Blind Fighting':{say:blindText},'Blind Fighting (Weird of Hali)':{say:blindText},
+  'Cautious Fighter':{say:'Break away always works. They cannot follow or swing.'},
+  'Claymore':{say:'A longsword without a shield is held in both hands: +1 damage and one Size larger.',when:s=>armed(/^longsword$/)(s)&&!s.shield,need:'a longsword and no shield'},
+  'Dagger Prowess':{say:'Your dagger or knife parries as Medium.',when:armed(KNIFE),need:'a dagger or knife'},
+  'Daredevil':{say:'Evade without ending up on the ground.'},
+  'Defensive Minded':{say:'You parry one Size larger until you attack that round.'},
+  'Flurry':{say:'After a shield parry, spend another action to strike at once with your sword.',when:s=>!!s.shield&&armed(BLADE)(s),need:'a shield and a sword'},
+  'Hooker':{say:'Pin Weapon on a plain success, not only a critical.'},
+  'Intimidating Scream':{say:'Their Willpower against Compel Surrender is one grade harder.'},
+  'Lunge':{say:'With a rapier you can pick Flurry: another attack at once, for another action.',when:armed(/^rapier$/),need:'a rapier'},
+  'Mancatcher':{say:'Breaking free of your pin or tangle is one grade harder.'},
+  'Shield Splitter':{say:splitText,when:armed(AXE),need:'a club or an axe'},
+  'Solid Stance':{say:'You are always braced against Knockback and Bash.'},
+  'Street Fighter':{say:'Getting away from you when you are in close is one grade harder.'}
+};
+const traitWorks=(name,s)=>Object.hasOwn(TRAITS,name)&&(!TRAITS[name].when||TRAITS[name].when(s));
+// how many steps up the Damage Modifier table a fighter is
+function modSteps(f){const n=f.str+f.siz,i=CR.DAMAGE_MODIFIER_STEPS.findIndex(x=>n<=x[0]);return i<0?CR.DAMAGE_MODIFIER_STEPS.length-1+CR.damageModifier(n).extraSteps:i;}
+
 function rngFrom(seed){
   let a=seed|0;
   return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -56,7 +87,8 @@ function makeFighter(id,s,T){
     weapon:s.weapon,shield,side:s.side||null,guard:{ap:w.ap,hp:w.hp},luck:s.luck||0,luckMax:s.luck||0,luckAt:-1,
     ap:0,prone:false,skipAttack:0,pressed:0,overextended:0,disabled:(s.disabled||[]).slice(),stunned:{},blinded:0,blindFresh:false,
     bleeding:false,fatigue:s.fatigue||0,exertion:0,lodged:[],stuck:null,disarmed:false,dropped:0,recovering:false,shieldLost:false,
-    pinned:null,entangled:null,counters:[],remiseFrom:null,ward:[],delaying:false,scars:0};
+    pinned:null,entangled:null,counters:[],remiseFrom:null,ward:[],delaying:false,scars:0,
+    traits:(s.traits||[]).slice(),struck:false,shieldGuard:shield?{ap:T.SH[shield].ap,hp:T.SH[shield].hp}:null};
 }
 
 function createBout(o){
@@ -67,7 +99,10 @@ function createBout(o){
   const other=f=>F[f.id==='a'?'b':'a'];
   const die=n=>1+Math.floor(rnd()*n);
   const emit=e=>emitTo(e);
-  const W=f=>T.W[f.weapon],sh=f=>f.shield&&!f.shieldLost?T.SH[f.shield]:null;
+  const has=(f,...names)=>names.some(n=>f.traits.includes(n));
+  // Claymore: the same longsword in two hands, while both hands are good
+  const LONG=T.W.longsword,TWO=LONG&&{...LONG,bonus:LONG.bonus+1,dmg:LONG.dmg+'+1',size:LONG.size+1,two:true};
+  const W=f=>f.weapon==='longsword'&&!f.shield&&has(f,'Claymore')&&!f.disabled.includes('Left Arm')&&!f.stunned['Left Arm']?TWO:T.W[f.weapon],sh=f=>f.shield&&!f.shieldLost?T.SH[f.shield]:null;
 
   /* ---------- what a fighter can do now ---------- */
   const wound=(f,l)=>CR.woundLevel(f.hp[l],f.maxHp[l]);
@@ -115,14 +150,31 @@ function createBout(o){
   }
   function styleOf(f,tool){
     const arms=tool==='shield'?[shieldArm]:W(f).two?ARMS:[weaponArm];
-    const r=graded(f,f.skill,[[f.prone?2:0,'on the ground'],[arms.some(a=>wound(f,a)==='serious')?1:0,'a badly hurt arm'],[f.blinded?3:0,'blinded']]);
+    const r=graded(f,f.skill,[[f.prone?2:0,'on the ground'],[arms.some(a=>wound(f,a)==='serious')?1:0,'a badly hurt arm'],[f.blinded&&!has(f,...sighted)?3:0,'blinded']]);
     if(r.steps===3)r.pct=Math.max(1,r.pct);return r;
   }
-  function evadeOf(f){
-    const r=graded(f,f.evade,[[f.prone?2:0,'on the ground'],[LEGS.some(a=>wound(f,a)==='serious')?1:0,'a badly hurt leg'],[f.blinded?3:0,'blinded']]);
+  function evadeOf(f,extra){
+    const r=graded(f,f.evade,[[f.prone?2:0,'on the ground'],[LEGS.some(a=>wound(f,a)==='serious')?1:0,'a badly hurt leg'],[f.blinded&&!has(f,...sighted)?3:0,'blinded']].concat(extra||[]));
     if(r.steps===3)r.pct=Math.max(1,r.pct);return r;
   }
   const plain=(f,n)=>graded(f,f[n]);
+  // rolls a foe's trait makes one grade harder
+  const breakFree=f=>graded(f,f.brawn,[[has(other(f),'Mancatcher')?1:0,'Mancatcher']]);
+  const willOf=f=>graded(f,f.willpower,[[has(other(f),'Intimidating Scream')?1:0,'Intimidating Scream']]);
+  const getOut=(f,to)=>evadeOf(f,to!=='short'&&has(other(f),'Street Fighter')&&(S.range==='short'||S.range==='even'&&reachOf(other(f))<=1)?[[1,'Street Fighter']]:[]);
+  // the Size that counts when a weapon or shield parries, and when a blow meets that parry
+  function guardSize(f,tool){
+    const prof=tool==='shield'?sh(f):W(f);let n=prof.size;const by=[];
+    if(tool!=='shield'&&KNIFE.test(f.weapon)&&n<2&&has(f,'Dagger Prowess')){n=2;by.push('Dagger Prowess');}
+    if(!f.struck&&n<5&&has(f,'Defensive Minded')){n++;by.push('Defensive Minded');}
+    return {size:n,by};
+  }
+  function blowSize(p){
+    const f=F[p.atk],prof=attackProfile(p);let n=p.cramped?CR.crampedSize(prof.size,reach().gap):prof.size;const by=[];
+    if(n<5&&has(f,'Batter Aside')&&modSteps(f)-modSteps(other(f))>=2){n++;by.push('Batter Aside');}
+    return {size:n,by};
+  }
+  const canSplit=(f,prof)=>has(f,...splits)&&!prof.shield&&AXE.test(prof.key)&&!!sh(other(f));
 
   /* ---------- rolling ---------- */
   function read(roll,pct){const g=CR.GRADE_VALUE[CR.gradeAttempt(roll,pct)];return {roll,pct,grade:g,name:GRADE[g]};}
@@ -222,16 +274,18 @@ function createBout(o){
   const attackProfile=p=>p.tool==='shield'?T.SH[F[p.atk].shield]:W(F[p.atk]);
   function effectList(p){
     const off=p.owner===p.atk,me=F[p.owner],foe=other(me),prof=off?attackProfile(p):W(me),cr=off&&p.cramped,r=reach();
-    const has=f=>LOCS.some(l=>f.armour[l]>0);
+    const plated=f=>LOCS.some(l=>f.armour[l]>0),hook=has(me,'Hooker')&&(off?p.ar:p.dr).grade>=2;
     const ids=CR.meleeEffectOptions({offense:off,attackGrade:p.ar.grade,defenceGrade:p.dr?p.dr.grade:null,reaction:p.reaction,parryTool:p.parryTool,
       weaponTargeted:!!p.weaponTargeted,vsWeapon:!!p.vsWeapon,isRemise:!!p.remise,maximize:p.maximize,effectsLeft:p.left,forceFailure:!!p.force,chosen:p.chosen,
       unstackable:['bypassArmour'],                 // arena: one layer of armour, so once an exchange (D-CE3)
-      weapon:cr?{traits:CR.CRAMPED_STRIKE.traits,size:prof.size,shield:false,entrapping:false}:{traits:prof.traits,size:prof.size,shield:prof.shield,entrapping:prof.entrapping},
+      weapon:cr?{traits:CR.CRAMPED_STRIKE.traits,size:prof.size,shield:false,entrapping:hook}:{traits:prof.traits,size:prof.size,shield:prof.shield,entrapping:prof.entrapping||hook},
       attackDice:cr?1:prof.dice[0],
       actor:{siz:me.siz,str:me.str,prone:me.prone,canUseWeapon:canUseWeapon(me),pinned:!!me.pinned,entangled:!!caught(me),legsEntangled:LEGS.includes(caught(me))},
-      target:{siz:foe.siz,str:foe.str,prone:foe.prone,disarmed:foe.disarmed,weaponIntact:foe.guard.hp>0,pinned:!!foe.pinned,canUseWeapon:canUseWeapon(foe),
-        hasShield:!!sh(foe),entangled:!!caught(foe),armoured:has(foe),disadvantaged:beaten(foe)},
+      target:{siz:foe.siz*(has(foe,'Solid Stance')?2:1),      // braced: SIZ counts double against Bash (Core p.91)
+        str:foe.str,prone:foe.prone,disarmed:foe.disarmed,weaponIntact:foe.guard.hp>0||canSplit(me,prof),pinned:!!foe.pinned,canUseWeapon:canUseWeapon(foe),
+        hasShield:!!sh(foe),entangled:!!caught(foe),armoured:plated(foe),disadvantaged:beaten(foe)},
       disengaged:S.apart,reach:{active:r.active,engagement:atLong()?'long':'short',ownerHasLonger:p.owner===r.longer}});
+    if(off&&p.tool==='weapon'&&!cr&&me.weapon==='rapier'&&has(me,'Lunge')&&me.ap>0&&canUseWeapon(me)&&!p.flurry)ids.push('flurry');
     return ids;
   }
   const beaten=f=>f.disarmed||f.prone&&!canStand(f)||LOCS.some(l=>['serious','major'].includes(wound(f,l)));
@@ -271,6 +325,7 @@ function createBout(o){
       case 'entangle':
         if(off){p.entangle=true;await tell(me.name+' will wrap whatever this hits.');}
         else{foe.entangled={by:me.id,loc:weaponArm,origin:p.dr};await tell(me.name+"'s weapon wraps "+foe.name+"'s weapon arm.");}break;
+      case 'flurry':p.flurry=true;await tell(me.name+' lunges again as soon as this is done.');break;
       case 'press':hold(foe,'pressed');p.press=me.id;await tell(foe.name+' is on the back foot: no attack on their next turn.');break;
       case 'overextend':hold(foe,'overextended');p.overextend=foe.id;await tell(foe.name+' stumbles past: no attack on their next turn.');break;
       case 'close':p.rangeAfter='short';await tell(me.name+' will slip inside after this.');break;
@@ -305,10 +360,16 @@ function createBout(o){
         if(!ok){const n=die(3);foe.blinded=Math.max(foe.blinded,n);foe.blindFresh=true;p.blind=foe.id;await emit({t:'say',dice:[{sides:3,value:n}],id:foe.id,tone:'bad',say:foe.name+' is blinded for '+n+' turn'+(n>1?'s':'')+'.',rule:'Core p.96'});}break;}
       case 'compel':{
         await tell(me.name+' puts the point to them: yield.');
-        const no=await resist(foe,'Willpower',plain(foe,'willpower'),origin,force(),'Core p.97');
+        const no=await resist(foe,'Willpower',willOf(foe),origin,force(),'Core p.97');
         p.compel=true;if(!no)finish(me.id,foe.name+' surrenders.','surrender');break;}
       case 'damageWeapon':{
-        const prof=off?attackProfile(p):W(me),d=damageDice(me,prof),k=CR.strikeWeapon(d.total,foe.guard.ap,foe.guard.hp);
+        const prof=off?attackProfile(p):W(me);
+        if(canSplit(me,prof)&&(foe.guard.hp<=0||foe.disarmed||await ask(me.id,{k:'smash',list:['shield','weapon'],foe:foe.id})!=='weapon')){
+          const d=damageDice(me,prof,{impale:true}),s=sh(foe),k=CR.strikeWeapon(d.total,foe.shieldGuard.ap,foe.shieldGuard.hp);
+          foe.shieldGuard.hp=k.hp;if(k.broken){foe.shieldLost=true;foe.ward=[];if(foe.pinned==='shield')foe.pinned=null;}
+          if(off)p.weaponTargeted=true;
+          await tell(d.total+' damage to the '+s.name+' shield, the better of two rolls, less '+foe.shieldGuard.ap+' for its armour: '+(k.broken?'it splits!':k.lost+' lost, '+k.hp+' left.'),{dice:thrown(d)});break;}
+        const d=damageDice(me,prof),k=CR.strikeWeapon(d.total,foe.guard.ap,foe.guard.hp);
         foe.guard.hp=k.hp;if(k.broken){foe.disarmed=true;p.broke=foe.id;}
         if(off)p.weaponTargeted=true;
         await tell(d.total+' damage to the '+W(foe).name+', less '+foe.guard.ap+' for its armour: '+(k.broken?'it breaks!':k.lost+' lost, '+k.hp+' left.'),{dice:thrown(d)});break;}
@@ -338,11 +399,12 @@ function createBout(o){
     x=x||{};const d=other(f);
     if(caught(d)&&d.entangled.by===f.id&&tool==='weapon')d.entangled=null;   // arena: attacking with the entangling weapon lets go
     if(!x.remise)f.ap--;
+    f.struck=true;
     S.exchange++;
     if(tool==='shield')f.ward=[];                    // the ward lasts until the shield attacks or parries (Core p.92)
     const p={atk:f.id,def:d.id,tool,remise:!!x.remise,reaction:'none',parryTool:null,chosen:[],maximize:0,left:0,cramped:tool==='weapon'&&cramped(f),
       vsWeapon:tool==='weapon'&&!reachesBody(f)};
-    await emit({t:'declare',id:f.id,tool,vsWeapon:p.vsWeapon,cramped:p.cramped,remise:p.remise});
+    await emit({t:'declare',id:f.id,tool,vsWeapon:p.vsWeapon,cramped:p.cramped,remise:p.remise,...(x.again?{again:x.again}:{})});
     p.ar=await skill(f,'Attack',styleOf(f,tool),'attack');
     let choice='none';
     for(;;){
@@ -359,10 +421,14 @@ function createBout(o){
       const s=choice==='evade'?evadeOf(d):styleOf(d,choice==='shield'?'shield':'weapon');
       p.dr=await skill(d,choice==='evade'?'Evade':'Parry',s,choice);
       over100(p);
-      if(choice==='evade'){d.prone=true;p.evaded=CR.opposedWins(p.dr,p.ar);}
+      if(choice==='evade'){if(has(d,'Daredevil'))p.stays=!d.prone;else d.prone=true;p.evaded=CR.opposedWins(p.dr,p.ar);}
     }else await emit({t:'defend',id:d.id,how:'none',noAp:d.ap<1});
     await effects(p);
     await land(p);
+    // Lunge: the Flurry picked above. Flurry (Shores of Korantia): a shield parry followed by the sword. An action each
+    if(p.flurry&&!S.over&&f.ap>0&&canAttack(f))await attack(f,'weapon',{again:'Lunge'});
+    if(choice==='shield'&&!S.over&&has(d,'Flurry')&&d.ap>0&&canAttack(d)&&BLADE.test(d.weapon)&&await ask(d.id,{k:'riposte',foe:f.id})==='yes')
+      await attack(d,'weapon',{again:'Flurry'});
   }
   function over100(p){const t=CR.opposedTargets(p.ar.pct,p.dr.pct);if(t.reduction){p.ar=read(p.ar.roll,t.a);p.dr=read(p.dr.roll,t.b);p.cut=t.reduction;}}
   function defences(d){
@@ -378,7 +444,7 @@ function createBout(o){
   /* ---------- the blow lands, or does not ---------- */
   async function land(p){
     const A=F[p.atk],D=F[p.def],prof=attackProfile(p),e={t:'blow',atk:A.id,def:D.id,strike:p.tool,defend:p.reaction==='parry'?p.parryTool==='shield'?'shield':'parry':p.reaction,
-      defGrade:p.dr?p.dr.grade:null,loc:p.loc||'Chest',lost:0,blocked:0,absorbed:0,damage:0,fx:p.chosen.slice(),cramped:p.cramped,aGrade:p.ar.grade};
+      defGrade:p.dr?p.dr.grade:null,loc:p.loc||'Chest',lost:0,blocked:0,absorbed:0,damage:0,fx:p.chosen.slice(),cramped:p.cramped,aGrade:p.ar.grade,...(p.stays?{stays:true}:{})};
     const send=async out=>{
       Object.assign(e,{outcome:out,trip:p.trip||null,disarm:p.disarm||null,press:p.press||null,overextend:p.overextend||null,arise:p.arise||null,self:p.self||null,broke:p.broke||null,
         rangeAfter:p.rangeAfter||null,apart:p.apartAfter||null,defeated:!!(S.over&&S.over.how==='injury'&&S.over.winner===A.id&&!deferring)});
@@ -404,12 +470,14 @@ function createBout(o){
     if(!p.loc){roll=die(20);p.loc=CR.hitLocation(roll);}
     e.loc=p.loc;
     const dm=damageDice(A,prof,{cramped:p.cramped,impale:p.impale,max:p.maximize});
-    const size=p.cramped?CR.crampedSize(prof.size,reach().gap):prof.size,warded=D.ward.includes(p.loc)&&!p.slip&&sh(D);
-    const b=CR.resolveBlow({damage:dm.total,attackSize:size,parry:parried?{size:def.size,enhanced:!!p.enhance}:null,wardSize:warded?sh(D).size:null,
+    const G=parried?guardSize(D,p.parryTool==='shield'?'shield':'weapon'):null,B=blowSize(p);
+    const size=parried?B.size:p.cramped?CR.crampedSize(prof.size,reach().gap):prof.size,warded=D.ward.includes(p.loc)&&!p.slip&&sh(D);
+    const b=CR.resolveBlow({damage:dm.total,attackSize:size,parry:parried?{size:G.size,enhanced:!!p.enhance}:null,wardSize:warded?sh(D).size:null,
       armour:D.armour[p.loc],bypassArmour:!!p.bypassArmour,sunder:!!p.sunder});
     e.damage=dm.total;e.blocked=b.blocked;e.absorbed=b.absorbed;e.lost=b.wound;e.by=b.blockedBy;
-    const why=parried?CR.parryReason({attackSize:size,parrySize:def.size,attackName:prof.name,parryName:def.name,enhanced:!!p.enhance}):null;
-    await emit({t:'ledger',atk:A.id,def:D.id,roll,loc:p.loc,dice:dm,damage:dm.total,blocked:b.blocked,by:b.blockedBy,why,sizes:[size,parried?def.size:warded?sh(D).size:null],
+    const why=parried?CR.parryReason({attackSize:size,parrySize:G.size,attackName:prof.name,parryName:def.name,enhanced:!!p.enhance})
+      +(p.enhance?'':[...B.by.map(n=>' '+n+' made the blow count one Size larger.'),...G.by.map(n=>' '+n+(n==='Dagger Prowess'?' made the parry count as Medium.':' made the parry count one Size larger.'))].join('')):null;
+    await emit({t:'ledger',atk:A.id,def:D.id,roll,loc:p.loc,dice:dm,damage:dm.total,blocked:b.blocked,by:b.blockedBy,why,sizes:[size,parried?G.size:warded?sh(D).size:null],
       absorbed:b.absorbed,armour:D.armour[p.loc],bypass:!!p.bypassArmour,sunder:p.sunder?b.armourLost:0,wound:b.wound,before:D.hp[p.loc],max:D.maxHp[p.loc],
       weapon:p.cramped?'a cramped blow with the '+prof.name:prof.name,cramped:p.cramped,ward:b.blockedBy==='ward'});
     if(p.sunder)D.armour[p.loc]=Math.max(0,D.armour[p.loc]-b.armourLost);
@@ -436,13 +504,14 @@ function createBout(o){
         await emit({t:'say',id:A.id,say:keep?'The '+prof.name+' stays in the wound, still in '+A.name+"'s hand. Pulling it out will hurt.":A.name+' leaves the '+prof.name+' in the wound.',rule:'Core p.97'});
       }else e.held=false;
     }else if(p.impale)await emit({t:'say',id:A.id,say:'Nothing got through, so nothing lodges.',rule:'Core p.97'});
-    if(!S.over)await shove(p,e,prof,dm.total,A,D);
+    if(!S.over)await shove(p,e,prof,dm,A,D);
     const all=b.blocked>=dm.total&&dm.total>0;
     await send(hurt?b.blocked>0?b.blockedBy==='ward'?'partial-ward':'partial-parry':'wound':all?b.blockedBy==='ward'?'full-ward':'full-parry':dm.total===0?'zero':'armour');
   }
   // Bash (Core p.96) and Knockback (Core p.104), both from the damage before anything reduces it
-  async function shove(p,e,prof,dmg,A,D){
-    const m=p.bash?CR.bashDistance(dmg,prof.shield):CR.knockbackDistance(dmg,D.siz);
+  async function shove(p,e,prof,dm,A,D){
+    const extra=dm.mv>0&&has(A,'Batter Down')&&modSteps(A)>modSteps(D)?dm.mv:0;        // braced: SIZ counts half again (Core p.91)
+    const m=p.bash?CR.bashDistance(dm.total,prof.shield):CR.knockbackDistance(dm.total+extra,has(D,'Solid Stance')?Math.ceil(D.siz*1.5):D.siz);
     if(m<=0)return;
     if(p.standFast)return emit({t:'say',id:D.id,say:D.name+' stands fast and is not moved.',rule:'Core p.99'});
     const go=Math.min(S.room[D.id],m),wall=p.bash&&m>S.room[D.id];S.room[D.id]-=go;
@@ -467,13 +536,13 @@ function createBout(o){
       if(canShieldStrike(f))add('shield','Shield strike',1,styleOf(f,'shield'));
       if(r.active&&!legsStuck(f)&&!f.stuck&&!d.stuck){
         if(r.longer!==f.id&&S.range!=='short')add('close','Get inside',1,evadeOf(f));
-        if(r.longer===f.id&&S.range==='short')add('open','Get some distance',1,evadeOf(f));
+        if(r.longer===f.id&&S.range==='short')add('open','Get some distance',1,getOut(f,'long'));
       }
     }
     if(canStand(f))add('stand','Get up',1,S.apart?{}:plain(f,f.athletics>f.brawn?'athletics':'brawn'));
     if(f.stuck)add('pull','Pull the weapon out',1,plain(f,'brawn'));
-    if(f.pinned)add('unpin','Wrench your '+f.pinned+' free',1,plain(f,'brawn'));
-    if(caught(f))add('untangle','Break free',1,plain(f,'brawn'));
+    if(f.pinned)add('unpin','Wrench your '+f.pinned+' free',1,breakFree(f));
+    if(caught(f))add('untangle','Break free',1,breakFree(f));
     if(caught(d)&&d.entangled.by===f.id&&!d.prone&&!f.disarmed)add('yank','Yank them off their feet',1);
     if(f.disarmed||f.guard.hp<=0){
       const hand=!useless(f,weaponArm)&&!(W(f).two&&useless(f,shieldArm));
@@ -481,30 +550,33 @@ function createBout(o){
       if(f.side&&f.side!==f.weapon&&!useless(f,weaponArm))add('draw','Draw your '+T.W[f.side].name.toLowerCase(),1);
     }else if(f.stuck&&f.stuck.tool==='weapon'&&f.side&&f.side!==f.weapon)add('letgo','Let go and draw your '+T.W[f.side].name.toLowerCase(),1);
     if(sh(f)&&canUseShield(f)&&!S.apart)add('ward',f.ward.length?'Move your ward':'Ward with your shield',0);
-    if(!S.apart&&!f.prone&&!legsStuck(f)&&!f.stuck&&!d.stuck)add('apart','Break away',1,evadeOf(f));
+    if(!S.apart&&!f.prone&&!legsStuck(f)&&!f.stuck&&!d.stuck)add('apart','Break away',1,has(f,'Cautious Fighter')?{sure:true}:getOut(f,'apart'));
     if(!S.apart)add('hold','Hold, and save the action for defence',0);else add('wait','Catch your breath',1);
     return list;
   }
   async function changeRange(f,to){
     const d=other(f);f.ap--;
     await emit({t:'move',id:f.id,to,say:f.name+(to==='short'?' tries to get inside.':to==='long'?' tries to open the distance.':' tries to break away.'),rule:'Core pp.106-107'});
+    const sure=to==='apart'&&has(f,'Cautious Fighter');
+    if(sure)await emit({t:'say',id:f.id,say:'Cautious Fighter: '+f.name+' is away before anyone can stop it.',rule:'Core p.89'});
     const opts=[{id:'permit'}];
-    if(d.ap>0&&!cannotAct(d)){opts.push({id:'oppose',...evadeOf(d)});if(canUseWeapon(d)&&!winded(d)&&!barred(d))opts.push({id:'intercept',...styleOf(d,'weapon')});}
+    if(!sure&&d.ap>0&&!cannotAct(d)){opts.push({id:'oppose',...evadeOf(d)});if(canUseWeapon(d)&&!winded(d)&&!barred(d))opts.push({id:'intercept',...styleOf(d,'weapon')});}
     let c=opts.length>1?await ask(d.id,{k:'range',opts,foe:f.id,to}):'permit';if(!opts.some(q=>q.id===c))c='permit';
     const shift=()=>{if(to==='apart'){S.apart=true;S.metres=Math.max(1,S.metres);freePins();}else S.range=to;};
-    if(c==='permit'){shift();await emit({t:'say',id:d.id,say:d.name+' lets them.'});return emit({t:'state',moved:f.id});}
+    if(c==='permit'){shift();if(!sure)await emit({t:'say',id:d.id,say:d.name+' lets them.'});return emit({t:'state',moved:f.id});}
     d.ap--;d.delaying=false;
     if(c==='oppose'){
-      const r=await contest(f,'Evade',evadeOf(f),d,'Evade',evadeOf(d),'Core p.107');
+      const r=await contest(f,'Evade',getOut(f,to),d,'Evade',evadeOf(d),'Core p.107');
       if(r.wins)shift();
       return emit({t:'state',moved:r.wins?f.id:null});
     }
     // intercept: a free swing at the one moving, who gets there whatever happens
     const p={atk:d.id,def:f.id,tool:'weapon',reaction:'evade',parryTool:null,chosen:[],maximize:0,left:0,cramped:cramped(d),vsWeapon:false,intercept:true};
+    d.struck=true;
     await emit({t:'declare',id:d.id,tool:'weapon',intercept:true});
     p.ar=await skill(d,'Attack',styleOf(d,'weapon'),'attack');
     await emit({t:'defend',id:f.id,how:'evade',intercept:true});
-    p.dr=await skill(f,'Evade',evadeOf(f),'evade');over100(p);
+    p.dr=await skill(f,'Evade',getOut(f,to),'evade');over100(p);
     p.evaded=CR.opposedWins(p.dr,p.ar);
     if(to==='apart')p.apartAfter=f.id;else p.rangeAfter=to;
     await effects(p);await land(p);
@@ -540,7 +612,7 @@ function createBout(o){
         await emit({t:'state'});return true;}
       case 'pull':await pullFree(f);return true;
       case 'unpin':case 'untangle':{
-        f.ap--;const r=await contest(f,'Brawn',plain(f,'brawn'),d,'Brawn',plain(d,'brawn'),'Core pp.97-98');
+        f.ap--;const r=await contest(f,'Brawn',breakFree(f),d,'Brawn',plain(d,'brawn'),'Core pp.97-98');
         if(r.wins){if(c==='unpin')f.pinned=null;else f.entangled=null;}
         await emit({t:'say',id:f.id,say:r.wins?f.name+' is free.':f.name+' is still stuck.'});await emit({t:'state'});return true;}
       case 'yank':{
@@ -613,6 +685,7 @@ function createBout(o){
     await emit({t:'start',rolls:{a:F.a.initRoll,b:F.b.initRoll},init:{a:F.a.initiative,b:F.b.initiative},first:S.tie?null:S.order[0]});
     while(!S.over&&S.round<60){
       S.round++;S.cycle=0;
+      for(const f of [F.a,F.b])f.struck=false;
       for(const f of [F.a,F.b])f.ap=Math.max(0,f.apMax-T.fatigue[Math.min(9,f.fatigue)].ap);
       setOrder();await emit({t:'round',n:S.round,tie:S.tie,first:S.order[0]});
       if(F.a.ap<=0&&F.b.ap<=0){finish(null,'Neither fighter can lift an arm.','exhaustion');break;}
@@ -642,7 +715,7 @@ function createBout(o){
     await emit({t:'end',...S.over});
     return S.over;
   }
-  const api={run,F,S,T,other,reach,reachOf,turnOptions,styleOf,evadeOf,plain,wound,caught,canUseWeapon,canUseShield,cramped,reachesBody,effectList,beaten,barred,rnd,W,sh};
+  const api={run,F,S,T,other,reach,reachOf,turnOptions,styleOf,evadeOf,plain,wound,caught,canUseWeapon,canUseShield,cramped,reachesBody,effectList,beaten,barred,rnd,W,sh,guardSize,blowSize,willOf,has};
   return api;
 }
 
@@ -664,7 +737,7 @@ function rank(bout,id,list,r){
   const f=bout.F[id],d=bout.other(f),t=TACTIC[f.tactic]||{},low=Math.min(...LOCS.map(l=>d.hp[l])),arm=LOCS.some(l=>d.armour[l]>0);
   const w={bleed:67,impale:76,bash:52,stun:68,choose:46+(low<=2?29:0),press:40+(d.ap>=2?20:0),trip:44+f.brawn/12,maximize:64,bypassArmour:arm?75:16,circumventParry:90,
     overextend:44+(d.ap>=2?18:0),close:78,open:74,arise:88,compel:84,remise:d.ap>0?60:30,withdraw:20,disarm:68,damageWeapon:d.guard.hp<=4?72:26,enhance:85,blind:73,
-    standFast:18,accidental:92,scar:8,sunder:arm?46:4,forceFailure:52,pinWeapon:70,prepareCounter:24,entangle:72,slip:95};
+    standFast:18,accidental:92,scar:8,flurry:f.ap>1?72:50,sunder:arm?46:4,forceFailure:52,pinWeapon:70,prepareCounter:24,entangle:72,slip:95};
   return list.map(x=>[x,(w[x]??12)+(r?((t.effects||{})[x]||0)+r()*16:0)]).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);
 }
 function computer(bout,id,q,rnd){
@@ -700,6 +773,8 @@ function computer(bout,id,q,rnd){
     case 'range':{const has=n=>q.opts.some(o=>o.id===n);return has('intercept')&&chance(t.intercept??.55)?'intercept':has('oppose')?'oppose':'permit';}
     case 'ward':{const cover=LOCS.slice().sort((x,y)=>f.hp[x]+f.armour[x]-f.hp[y]-f.armour[y]);return cover.slice(0,q.n);}
     case 'pin':return q.list[0];
+    case 'smash':return 'shield';
+    case 'riposte':return f.ap>1||chance(.5)?'yes':'no';
     case 'watch':{const tr=bout.W(d).traits;return tr.includes('bleed')?'bleed':tr.includes('impale')?'impale':'choose';}
     case 'back':return 'trip';
     case 'impale':return f.side&&chance(.4)?'leave':'keep';
@@ -708,7 +783,7 @@ function computer(bout,id,q,rnd){
   }
   return null;
 }
-const api={createBout,computer,rank,tables,pageTables,rngFrom,hashSeed,LOCS,GRADE,TACTIC};
+const api={createBout,computer,rank,tables,pageTables,rngFrom,hashSeed,LOCS,GRADE,TACTIC,TRAITS,traitWorks};
 root.PitEngine=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

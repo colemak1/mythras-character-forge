@@ -196,7 +196,7 @@ function mount(canvas){
     if(e.trip&&e.trip.by===e.atk&&e.trip.fell)fx.push('trip');if(e.disarm&&e.disarm.by===e.atk)fx.push('disarm');if(bout.F[e.def].blinded)fx.push('blind');
     const mine=e.trip&&e.trip.by===e.atk&&!e.defeated?e.trip:null;
     const r=C.blow(M,e.atk,st.clock,{outcome:weapon?'parried':out,loc,lost:e.lost,sev:hurt?SEV(bout.F[e.def],e.loc):0,shield:e.defend==='shield'||/ward/.test(out),strike:e.strike==='shield'?'shield':null,
-      fall:(leg||(evading&&!tried))&&!e.defeated,defeated:e.defeated,prone:tried,
+      fall:(leg||(evading&&!tried&&!e.stays))&&!e.defeated,defeated:e.defeated,prone:tried&&!e.stays,
       tried:/^(parry|shield)$/.test(e.defend)&&e.defGrade<2&&/^(wound|armour|zero)$/.test(out)?e.defend:null,impale:!!e.impale&&hurt&&e.strike!=='shield',held:!!e.held,cramped:!!e.cramped,fx});
     if(counter){
       const via=evading?'evade':e.aGrade<2?'miss':'parry',t0=via==='evade'?r.end:(r.contacts.length?r.contacts[0].t:r.tc)+(via==='miss'?60:30);
