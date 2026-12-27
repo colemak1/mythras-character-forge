@@ -5,6 +5,29 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Character creator clean-up
+
+Owner, 2026-12-26: go-ahead for the creator clean-up, from a check against the owner's Core rulebook and an outside review. PC first.
+
+**Rules fixed**
+- **Starting equipment** (Core pp.34-35): each social class now rolls the clothes, weapons, armour and transport it owns
+  before spending silver. Weapons and armour from it are free; anything better is paid for in full. Existing characters
+  have no kit and cost the same as before.
+- **Careers by culture** (p.28): the book's examples for the culture come first, the rest under "Ask your GM". None is removed.
+- **A Warrior's or Mystic's "Cultural Style"** (pp.31, 33) starts as the style from their culture instead of a new blank one.
+- **The same weapon in two styles** is pointed out in the Combat Style creator (pp.87, 284). It is never blocked.
+
+**Shorter**
+- **12 steps became 8.** Attributes joined Characteristics; Passions, Community and Cult became one optional Background step;
+  Magic appears only for a character who has magic. Saves keep their place (`_creationFlowVersion` 4).
+- **Finished steps show a tick again.** A restyle had hidden it.
+- Concept folds away heroic tiers, species, height and weight, and the homemade life events.
+- **Weapons are bought from a table** with damage, Size, reach, effects, ENC and cost, and a "My styles" filter.
+  Armour menus show AP first.
+- Notes to developers are gone from the creator and the old Pits ("Core-first mode", "Rules prototype v23").
+
+Tests: `tests/creator-cleanup.cjs`; step names updated in three older tests. Files: `js/gear.js` is new.
+
 ## The rebuilt Pits: one blade in an Impale finish (preview behind `?pits=new`)
 
 Owner, 2026-12-26: "whenever impale is the finisher a new blade spawns in their hand." The weapon was left in the loser and drawn in

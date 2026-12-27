@@ -118,22 +118,23 @@ test('OR-C03 an untouched same-day pick is a correction, not a departure',()=>{
  assert.equal(run('S.cultFormer.length'),1,'an older membership is recorded');
 });
 // ---------- Route coverage (#284: the Cult step was not reachable) ----------
-test('the Cult step is in both creation flows, after Community, with its screen',()=>{
+// 2026-12-26: Community, Cult and Passions share the Background step.
+test('the Cult screen is reachable in both creation flows, on the Background step',()=>{
  for(const mode of ['full','quick']){
   run('allEntries=__allEntries;finalPct=__finalPct;S=freshState();S.creationMode="'+mode+'";normalizeState();');
   assert.equal(run('currentSteps().length'),run('stepFns().length'),mode+': names and screens line up');
-  const i=run('currentSteps().indexOf("Cult")');
-  assert.equal(run('currentSteps()[' + i + '-1]'),'Community',mode);assert.equal(run('currentSteps()['+i+'+1]'),'Passions',mode);
-  assert.equal(run('stepFns()['+i+']===stepCult'),true,mode);
-  run('render=()=>{};viewOnlyBlock=()=>false;S.step='+(i-1)+';APP.go('+i+')');assert.equal(run('S.step'),i,mode+': Next from Community reaches it');
+  assert.equal(run('stepFns().every(f=>typeof f==="function")'),true,mode);
+  const i=run('currentSteps().indexOf("Background")');assert.ok(i>0,mode);
+  run('render=()=>{};viewOnlyBlock=()=>false;S.step='+(i-1)+';S.overrides[S.step]=true;APP.go('+i+')');assert.equal(run('S.step'),i,mode+': Next reaches it');
   assert.match(run('stepFns()[S.step]()'),/APP\.pickCult\('sea'\)/,mode+': archetype picker shown');
   assert.equal(run('validate('+i+').ok'),true,mode+': optional step');
  }
 });
-test('a v2 save on Passions or later keeps its screen after the Cult step returns',()=>{
- for(const [mode,step,name] of [['full',7,'Passions'],['full',9,'Money & Gear'],['quick',5,'Passions'],['full',6,'Community']]){
-  run('S=freshState();S.creationMode="'+mode+'";S._creationFlowVersion=2;S.step='+step+';S.overrides={"'+step+'":true};normalizeState();');
-  assert.equal(run('currentSteps()[S.step]'),name,mode+' '+step);assert.equal(run('S.overrides[S.step]'),true);
+test('v2 and v3 saves keep their screen after steps were merged',()=>{
+ for(const [mode,v,step,name] of [['full',2,7,'Background'],['full',2,9,'Money & Gear'],['quick',2,5,'Background'],['full',2,6,'Background'],
+   ['full',3,2,'Characteristics'],['full',3,3,'Culture'],['full',3,5,'Bonus Skills'],['full',3,7,'Background'],['full',3,9,'Money & Gear'],['full',3,10,'Money & Gear'],['full',3,11,'Finish'],['quick',3,3,'Quick Skills'],['quick',3,9,'Finish']]){
+  run('S=freshState();S.creationMode="'+mode+'";S._creationFlowVersion='+v+';S.step='+step+';S.overrides={"'+step+'":true};normalizeState();');
+  assert.equal(run('currentSteps()[S.step]'),name,mode+' v'+v+' '+step);assert.equal(run('S.overrides[S.step]'),true);
   run('normalizeState()');assert.equal(run('currentSteps()[S.step]'),name,'migrates once');
  }
 });

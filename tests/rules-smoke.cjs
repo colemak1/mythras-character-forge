@@ -200,30 +200,30 @@ test('Bonus allocation rejects values greater than its cap',()=>{
 
 test('Update 05: Community is included in full and quick flows',()=>{
  evalRule('S=freshState();');
- assert(evalRule('currentSteps().includes("Community")'));
- assert.equal(evalRule('currentSteps().indexOf("Community")'),6);
+ assert(evalRule('currentSteps().includes("Background")'));
+ assert.equal(evalRule('currentSteps().indexOf("Background")'),5);
  evalRule('S.creationMode="quick";');
- assert.equal(evalRule('currentSteps().indexOf("Community")'),4);
+ assert.equal(evalRule('currentSteps().indexOf("Background")'),3);
 });
 test('Update 05: old full-mode wizard position and overrides migrate once',()=>{
- // v1 → v2 inserts Community, v2 → v3 inserts Cult (#284); the saved step keeps its meaning.
+ // v1 → v2 inserts Community, v2 → v3 inserts Cult (#284), v3 → v4 merges steps (2026-12-26); the saved step keeps its meaning.
  evalRule('S=freshState();S._creationFlowVersion=1;S.step=6;S.overrides={"5":true,"6":true,"9":true};normalizeState();');
- assert.equal(evalRule('S.step'),8);assert.equal(evalRule('currentSteps()[S.step]'),'Passions');
- assert.equal(evalRule('S.overrides[5]'),true);
- assert.equal(evalRule('S.overrides[8]'),true);
- assert.equal(evalRule('S.overrides[11]'),true);
- evalRule('normalizeState();');assert.equal(evalRule('S.step'),8);
+ assert.equal(evalRule('S.step'),5);assert.equal(evalRule('currentSteps()[S.step]'),'Background');
+ assert.equal(evalRule('S.overrides[4]'),true); // Bonus Skills
+ assert.equal(evalRule('S.overrides[5]'),true); // Passions, now Background
+ assert.equal(evalRule('S.overrides[7]'),true); // Finish
+ evalRule('normalizeState();');assert.equal(evalRule('S.step'),5);
 });
 test('Update 05: old quick-mode wizard position migrates correctly',()=>{
  evalRule('S=freshState();S.creationMode="quick";S._creationFlowVersion=1;S.step=4;normalizeState();');
- assert.equal(evalRule('S.step'),6);assert.equal(evalRule('currentSteps()[S.step]'),'Passions');
+ assert.equal(evalRule('S.step'),3);assert.equal(evalRule('currentSteps()[S.step]'),'Background');
 });
 test('Update 05: empty Community can be skipped; invalid unnamed contact blocks progress',()=>{
- evalRule('S=freshState();');assert(evalRule('validate(currentSteps().indexOf("Community")).ok'));
+ evalRule('S=freshState();');assert(evalRule('validate(currentSteps().indexOf("Background")).ok'));
  evalRule('S.community.connections.push({type:"Contact",name:"",notes:""});');
- assert(/Name every/.test(evalRule('validate(currentSteps().indexOf("Community")).msg')));
+ assert(/Name every/.test(evalRule('validate(currentSteps().indexOf("Background")).msg')));
  evalRule('S.community.connections[0].name="Priest";');
- assert(evalRule('validate(currentSteps().indexOf("Community")).ok'));
+ assert(evalRule('validate(currentSteps().indexOf("Background")).ok'));
 });
 test('Update 05: Community fields and relationships are preserved across JSON round-trip',()=>{
  evalRule('S=freshState();S.community.family="Clan A";S.community.partyTie="Friends";S.community.connections=[{type:"Enemy",name:"Lord",notes:"Feud"}];');
@@ -450,7 +450,7 @@ test('Update 10: reload actions are weapon-specific rather than first-weapon-der
 test('Update 10: all ranged stat columns display on digital sheet and Play Mode',()=>{
  assert(playSource.includes('<th>Force</th><th>DM</th><th>Load</th><th>Impale</th>'));
  assert(playSource.includes('"Impale size "+w.impaleSize'),'Play Mode weapon cards show the ranged Impale size');
- assert(fs.readFileSync(path.join(root,'js','render.js'),'utf8').includes('w.impaleSize'));
+ assert(fs.readFileSync(path.join(root,'js','gear.js'),'utf8').includes('w.impaleSize'));
 });
 
 // Update 11 — resource safety (magic details still require chapter-by-chapter audit).
