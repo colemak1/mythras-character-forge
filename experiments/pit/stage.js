@@ -89,17 +89,17 @@ function mount(canvas){
   }
   // one weapon is drawn once (owner, 2026-12-26: "only one blade"). The rules leave a last Impale in the body and never ask
   // whether the winner let go, so whoever still has that weapon in hand has pulled it out
-  const holds=x=>{const o=bout.F[x.by];return x.tool!=='shield'&&o.weapon===x.key&&!o.stuck&&!o.disarmed&&!o.lost;};
+  const holds=x=>{const o=bout.F[x.by];return x.tool==='shield'?!!o.off&&!o.stuck&&!o.shieldLost:o.weapon===x.key&&!o.stuck&&!o.disarmed&&!o.lost;};
   const free=id=>{const L=look[id];if(L.stuck){L.stuck=null;L.armed=true;}};
   function dress(id){
     const f=bout.F[id],w=bout.W(f),L=look[id],key=f.weapon;
-    L.f=f;L.wk=shape(key,w.two);L.key=key;L.shield=!!bout.sh(f);L.shieldKey=f.shield;L.armed=!f.disarmed&&f.guard.hp>0;
+    L.f=f;L.wk=shape(key,w.two);L.key=key;L.shield=!!bout.sh(f);L.shieldKey=f.shield;L.off=f.off&&L.shield?shape(f.off):null;L.offKey=f.off||null;L.offLen=L.off?L.off.len:0;L.armed=!f.disarmed&&f.guard.hp>0;
     L.level={};for(const l in LOCKEY)L.level[LOCKEY[l]]=CombatRulesLevel(f,l);
     L.armour={};for(const l in LOCKEY)L.armour[LOCKEY[l]]=f.armour[l];
     L.limp={r:f.disabled.includes('Right Arm')||!!f.stunned['Right Arm'],l:f.disabled.includes('Left Arm')||!!f.stunned['Left Arm']};
     L.pinned=f.pinned;L.stuck=f.stuck?{...f.stuck}:null;L.lodged=f.lodged.filter(x=>!holds(x)).map(x=>({...x}));L.bleeding=f.bleeding;
     const m=M[id];
-    if(m&&(m.lookKey!==key||m.shield!==L.shield)){m.weapon={key:L.wk.kind,len:L.wk.len};m.wk=L.wk;m.shield=L.shield;m.prof=C.profile(L.wk);if(L.shield)m.prof.two=0;}
+    if(m&&(m.lookKey!==key||m.shield!==L.shield)){m.weapon={key:L.wk.kind,len:L.wk.len};m.wk=L.wk;m.shield=L.shield;m.offLen=L.offLen;m.prof=C.profile(L.wk);if(L.shield)m.prof.two=0;}
     if(m)m.lookKey=key;
   }
   const SEV=(f,l)=>({minor:1,serious:2,major:3})[CombatRulesLevel(f,l)]||1;
@@ -171,7 +171,7 @@ function mount(canvas){
   /* ----- the engine's events ----- */
   const drain=()=>{const l=C.takeFx(M.a);if(l.length){queue.push(...l);queue.sort((p,q)=>p.t-q.t);}};
   async function event(e){
-    if(e.t==='declare'){await until(st.busy);const end=C.intent(M[e.id],st.clock,e.tool==='shield'?'shield-strike':'attack',vary());cam.creep=0;await until(st.flow?end-70:end);}
+    if(e.t==='declare'){await until(st.busy);const end=C.intent(M[e.id],st.clock,e.tool==='shield'?'shield-strike':'attack',vary());cam.creep=0;await until(st.flow?end-(M[e.id].down?140:70):end);}
     else if(e.t==='defend'&&e.how!=='none'&&M[e.id].keys){const end=C.intent(M[e.id],st.clock,e.how,vary());if(!st.flow)await until(end);}
     else if(e.t==='blow')await blow(e);
     else if(e.t==='trip')await doTrip(e.by,e.on,e.fell,false);
@@ -196,7 +196,7 @@ function mount(canvas){
     if(e.trip&&e.trip.by===e.atk&&e.trip.fell)fx.push('trip');if(e.disarm&&e.disarm.by===e.atk)fx.push('disarm');if(bout.F[e.def].blinded)fx.push('blind');
     const mine=e.trip&&e.trip.by===e.atk&&!e.defeated?e.trip:null;
     const r=C.blow(M,e.atk,st.clock,{outcome:weapon?'parried':out,loc,lost:e.lost,sev:hurt?SEV(bout.F[e.def],e.loc):0,shield:e.defend==='shield'||/ward/.test(out),strike:e.strike==='shield'?'shield':null,
-      fall:(leg||(evading&&!tried))&&!e.defeated,defeated:e.defeated,prone:tried,
+      fall:(leg||(evading&&!tried&&!e.stays))&&!e.defeated,defeated:e.defeated,prone:tried&&!e.stays,
       tried:/^(parry|shield)$/.test(e.defend)&&e.defGrade<2&&/^(wound|armour|zero)$/.test(out)?e.defend:null,impale:!!e.impale&&hurt&&e.strike!=='shield',held:!!e.held,cramped:!!e.cramped,fx});
     if(counter){
       const via=evading?'evade':e.aGrade<2?'miss':'parry',t0=via==='evade'?r.end:(r.contacts.length?r.contacts[0].t:r.tc)+(via==='miss'?60:30);
@@ -221,7 +221,8 @@ function mount(canvas){
       }else if(hurt){
         impact(w,e.defeated?'finish':'hit',e.lost,A.face,e.atk);word(w,(c.through?'Half stopped −':'−')+e.lost,'red',true);
         L.level[loc]=CombatRulesLevel(bout.F[e.def],e.loc);
-        if(e.impale&&e.defeated&&e.strike!=='shield')look[e.atk].stuck={loc:e.loc};   // still in hand, and pulled free as they fall
+        if(e.impale&&e.defeated&&(e.strike!=='shield'||look[e.atk].off))look[e.atk].stuck={loc:e.loc,...(e.strike==='shield'?{tool:'shield'}:{})};   // still in hand, and pulled free as they fall
+        else if(e.impale&&e.strike==='shield'&&look[e.atk].off){const K=look[e.atk];L.lodged.push({by:e.atk,loc:e.loc,key:K.offKey,wk:K.off,tool:'shield',ang:null});K.stuck=e.held?{loc:e.loc,tool:'shield'}:null;if(!e.held)K.off=null,K.shield=false;}
         else if(e.impale){L.lodged.push({by:e.atk,loc:e.loc,key:look[e.atk].key,wk:look[e.atk].wk,ang:null});look[e.atk].stuck=e.held?{loc:e.loc}:null;if(!e.held)look[e.atk].armed=false;}
         if(e.drops)fly(e.def,0);
         if(onContact)onContact(e);
@@ -231,7 +232,9 @@ function mount(canvas){
     }
     if(!hurt&&onContact)onContact(e);
     // everything but the walk back to guard, which the next move takes over
-    if(st.flow&&!mine&&!e.defeated&&!e.overextend&&!e.press&&!e.self){r.end=Math.max(st.clock+60,r.end-(D.down?40:250));st.busy=r.end;}
+    if(st.flow&&!mine&&!e.defeated&&!e.overextend&&!e.press&&!e.self){const held=e.impale&&e.held&&A.keys.length>1,last=m=>m.keys[m.keys.length-1].t;
+      if(held)r.end=Math.max(st.clock,Math.min(r.end,Math.max(A.keys[A.keys.length-2].t+40,D.down?last(D)-60:0)));else r.end=Math.max(st.clock+60,r.end-(D.down?40:250));     // a blade left in: on as soon as it is still
+      st.busy=r.end;}
     if(e.self){word(C.partAt(A,st.clock,LOCKEY[e.self.loc]),'−'+e.self.lost,'red',true);impact(C.partAt(A,st.clock,LOCKEY[e.self.loc]),'hit',e.self.lost,-A.face);const t=C.flinch(A,st.clock,LOCKEY[e.self.loc]);r.end=Math.max(r.end,t);st.busy=r.end;}
     await until(r.end);if(e.defeated&&e.impale)free(e.atk);
     if(mine)await doTrip(e.atk,e.def,mine.fell,true);
@@ -376,7 +379,7 @@ function mount(canvas){
     drawWeapon(id,j,mono);
     limbs(j,f,ink,0);if(!mono){marks(j,L);limb(j,L,'rarm',[j.wS,j.E,j.Hn],5);}
     const n=Math.atan2(j.Hd[1]-j.S[1],j.Hd[0]-j.S[0]),t=n-Math.PI/2,c=Math.cos(t),s=Math.sin(t),q=(x,y)=>[j.Hd[0]+c*x-s*y,j.Hd[1]+s*x+c*y];
-    band(id,j,f);line([q(-17.4,4),q(17.4,4)],7,mono||BAND[id]);if(L.shield)shield(id,j,mono);
+    band(id,j,f);line([q(-17.4,4),q(17.4,4)],7,mono||BAND[id]);if(L.off)offhand(id,j,mono);else if(L.shield)shield(id,j,mono);
   }
   // plate shows as a pale stripe on the part it covers; a wound as red, wider when it is worse
   function limb(j,L,key,p,w){
@@ -398,6 +401,11 @@ function mount(canvas){
     const a=Math.atan2(j.tip[1]-j.Hn[1],j.tip[0]-j.Hn[0]),flex=/chain|whip|net/.test(L.wk.kind);
     if(flex){const v=C.speed(m,st.clock).tip,want=m.keys[m.keys.length-1].t>st.clock+20&&v>.35?0:1;L.sag=(L.sag==null?1:L.sag)+(want-(L.sag==null?1:L.sag))*(want?.06:.45);}
     weapon(L.wk,j.Hn,a,j.blen,m.face,mono,L.sag);
+  }
+  function offhand(id,j,mono){
+    const L=look[id],m=M[id];let a=C.offAngle(j),p=j.oHn;
+    if(L.stuck&&L.stuck.tool==='shield'){const w=C.partAt(M[id==='a'?'b':'a'],st.clock,LOCKEY[L.stuck.loc]);a=Math.atan2(w[1]-p[1],w[0]-p[0]);p=[w[0]-Math.cos(a)*(L.off.len-12),w[1]-Math.sin(a)*(L.off.len-12)];}
+    weapon(L.off,p,a,L.off.len,m.face,mono,/net/.test(L.off.kind)?1:0);
   }
   function shield(id,j,mono){
     const L=look[id],r=(C.SHIELD_R[L.shieldKey]||19)*1.15,p=j.oHn;const tall=/kite|scutum|heater/.test(L.shieldKey||'');

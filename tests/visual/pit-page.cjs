@@ -12,10 +12,10 @@ const server=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent
   const page=await b.newPage({viewport:{width:1280,height:720}});page.on('pageerror',e=>errs.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load/.test(m.text()))errs.push(m.text());});
   await page.goto(url);await page.waitForFunction(()=>window.PIT);
   await page.evaluate(()=>{PIT.save.set.sound=false;PIT.stage.Sound.set(false);PIT.stage.st.manual=true;});
-  const n=+(process.env.BOUTS||26);
+  const n=+(process.env.BOUTS||32);
   for(let i=0;i<n;i++){
     const r=await page.evaluate(async i=>{
-      const H=PitFoes.HOUSE[i%4],k=i%13,f=k<10?PitFoes.LADDER[k]:PitFoes.stranger(k+i,PitEngine.rngFrom(i));
+      const H=PitFoes.HOUSE[i<26?i%4:4],k=i%13,f=k<10?PitFoes.LADDER[k]:PitFoes.stranger(k+i,PitEngine.rngFrom(i));
       window.PIT_AUTO=i<2?'dice':true;                                       // the first two throw every die for real; the rest put them straight down
       PIT.save.rank=Math.min(k,10);PIT.save.reign=0;const bad=[];
       const p=PIT.fight({kind:'climb',me:H,h:H,foe:f,a:{...H,luckMax:H.luck,maxHp:CombatRules.hitPointsByLocation(H.con+H.siz)},b:f,sky:f.sky,seed:i*7+3,where:f.name});let done=false;p.then(()=>done=true);

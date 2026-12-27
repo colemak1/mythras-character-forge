@@ -35,7 +35,7 @@ await test('character cards no longer carry their own Practice button',()=>{
 await test('signed out: the page offers sign-in and a fight without a character',()=>{
  run('AUTH_USER=null;MOCK_AUTH=null;LIB_CACHE=null;PITS_MSG="";renderPitsView()');
  assert.match(main.innerHTML,/<h1 class="pits-title">The Pits<\/h1>/);assert.match(main.innerHTML,/APP\.toAccount\(\)/);
- assert.match(main.innerHTML,/href="experiments\/practice-combat\.html">Fight without a character/);
+ assert.match(main.innerHTML,/href="experiments\/pit\.html">Fight without a character/);
 });
 await test('signed in: one setup page; every character is handed to the arena (AQ-6)',async()=>{
  run(`var mk=(n,str)=>{const a=freshState();a.concept.name=n;a.chars={STR:str,CON:12,SIZ:14,DEX:15,INT:14,POW:11,CHA:10};a.cultStyleOn=true;
@@ -43,7 +43,7 @@ await test('signed in: one setup page; every character is handed to the arena (A
   AUTH_USER={id:"user"};PITS_MSG="";pitsLaunching=false;
   LIB_CACHE=[{id:"c1",owner_id:"user",name:"Kaelen",state:mk('Kaelen',13)},{id:"c2",owner_id:"user",name:"Mira",state:mk('Mira',12)},
    {id:"c3",owner_id:"user",name:"Blank",state:freshState()},{id:"c4",owner_id:"someone-else",name:"Theirs",state:mk('Theirs',12)}];renderPitsView()`);
- assert.equal(ctx.replaced,'experiments/practice-combat.html?forge=1','replace(), so Back does not bounce into the arena again');
+ assert.equal(ctx.replaced,'experiments/pit.html?forge=1','replace(), so Back does not bounce into the arena again');
  assert.match(main.innerHTML,/Opening the arena/);
  const roster=JSON.parse(stored.get('sitota-practice-roster-v1'));
  assert.deepEqual(roster.fighters.map(f=>f.id),['c1','c2','c3'],'only your own characters');

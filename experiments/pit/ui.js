@@ -25,17 +25,20 @@ function forged(){
   return (roster?roster.fighters:[]).filter(f=>f.profile&&f.profile.styles.some(s=>s.weapons.length)).map(f=>{
     const p=f.profile,id='forge:'+f.id,o=save.loadout[id]||{},styles=p.styles.filter(s=>s.weapons.some(w=>T.W[w.key]));if(!styles.length)return null;
     const st=styles.find(s=>s.key===o.style)||styles[0],ws=st.weapons.filter(w=>T.W[w.key]),w=ws.find(x=>x.key===o.weapon)||ws[0],sh=st.shields.filter(x=>T.SH[x.key]);
-    const s=o.shield==='none'||T.W[w.key].two?null:(sh.find(x=>x.key===o.shield)||sh[0]||{}).key||null;
-    return {id,cid:f.id,name:p.name.slice(0,24),line:'Your character. '+st.name+' '+st.percent+'%.',mine:true,choices:{styles,ws,sh,st,w,s},skill:st.percent,evade:p.skills.Evade,brawn:p.skills.Brawn,endurance:p.skills.Endurance,willpower:p.skills.Willpower,
+    // the off hand: a shield, or a second weapon the rules allow beside this one (Core p.88)
+    const offs=ws.filter(x=>E.offHandFits(T,w.key,x.key)),twin=(st.traits||[]).some(n=>/^(Do or Die|Create Opening|Cross Parry)$/.test(n)),want=String(o.shield||'');
+    const off=(offs.find(x=>'off:'+x.key===want)||(!want&&twin?offs.find(x=>x.key!==w.key)||offs[0]:null)||{}).key||null;
+    const s=off||want==='none'||T.W[w.key].two?null:(sh.find(x=>x.key===want)||(want?null:sh[0])||{}).key||null;
+    return {id,cid:f.id,name:p.name.slice(0,24),line:'Your character. '+st.name+' '+st.percent+'%.',mine:true,traits:st.traits||[],choices:{styles,ws,sh,st,w,s,off,offs},skill:st.percent,evade:p.skills.Evade,brawn:p.skills.Brawn,endurance:p.skills.Endurance,willpower:p.skills.Willpower,
       athletics:p.skills.Athletics,acrobatics:p.skills.Acrobatics||0,str:p.chars.STR,con:p.chars.CON,siz:p.chars.SIZ,dex:p.chars.DEX,int:p.chars.INT,apMax:p.apMax,init:p.init,initPenalty:p.armourInitPenalty,hp:p.hp,armour:p.armour,
-      weapon:w.key,shield:s,side:(ws.find(x=>x.key!==w.key&&!T.W[x.key].two)||{}).key||null,luck:Math.max(1,Math.ceil((p.chars.POW||12)/6))};
+      weapon:w.key,shield:s,off,side:(ws.find(x=>x.key!==w.key&&x.key!==off&&!T.W[x.key].two)||{}).key||null,luck:Math.max(1,Math.ceil((p.chars.POW||12)/6))};
   }).filter(Boolean);
 }
 const broken=()=>(roster?roster.fighters:[]).filter(f=>!forged().some(g=>g.id==='forge:'+f.id)).map(f=>({name:f.name,why:f.error||'No Combat Style with a weapon the Pits can use yet.'}));
 const everyone=()=>[...forged(),...P.HOUSE];
 const me=()=>everyone().find(f=>f.id===save.who)||everyone()[0];
-const editLink=f=>'../index.html'+(/[?&]forge/.test(location.search)?'?pits=new':'')+'#/character/'+encodeURIComponent(f.cid);
-const kit=s=>T.W[s.weapon].name+(s.shield?' and '+T.SH[s.shield].name.toLowerCase():'');
+const editLink=f=>'../index.html#/character/'+encodeURIComponent(f.cid);
+const kit=s=>T.W[s.weapon].name+(s.shield?' and '+T.SH[s.shield].name.toLowerCase():s.off?' and '+(s.off===s.weapon?'another':T.W[s.off].name.toLowerCase()):'');
 
 /* ---------- small drawings ---------- */
 const ZONES=[['Head','<circle cx="30" cy="11" r="9.5"'],['Chest','<rect x="19" y="22" width="22" height="20" rx="6"'],['Abdomen','<rect x="20" y="42" width="20" height="14" rx="4"'],
@@ -79,13 +82,19 @@ function choose(title,done,where,back){
   const g=deck.querySelector('.grid');for(const f of everyone()){const b=document.createElement('button');b.type='button';b.className='card'+(f.id===save.who&&!/right|left/.test(title)?' on':'');
     b.innerHTML='<h3>'+esc(f.name)+'</h3><p>'+esc(f.line)+'</p><p>'+esc(cap(kit(f).toLowerCase()))+'. Combat Style '+f.skill+'%, Evade '+f.evade+'%, '+plural(f.apMax||CR.actionPoints(f.int+f.dex),'action')+' a round.</p>';b.onclick=()=>f.mine?loadout(f.id,done,where,()=>choose(title,done,where,back)):done(f);g.appendChild(b);}
 }
+// what this fighter's Combat Style Traits do in the pit, and why the others do nothing here
+function traitList(f){
+  const all=f.traits||[],on=all.filter(n=>E.traitWorks(n,f)),off=all.filter(n=>!on.includes(n));if(!all.length)return '';
+  return '<div class="traits"><h3>'+(all.length>1?'Combat Style Traits':'Combat Style Trait')+'</h3>'+on.map(n=>'<p><b>'+esc(n)+'.</b> '+(f.side&&!E.traitWorks(n,{...f,side:null})?'With your '+esc(T.W[f.side].name.toLowerCase())+' drawn. ':'')+esc(E.TRAITS[n].say)+'</p>').join('')
+    +off.map(n=>'<p class="off"><b>'+esc(n)+'.</b> '+(E.TRAITS[n]?'Needs '+esc(E.TRAITS[n].need)+'.':'Not used in the Pits.')+'</p>').join('')+'</div>';
+}
 function loadout(id,done,where,back){
   leave();screen('list',where);G={back};const f=everyone().find(x=>x.id===id),c=f.choices,sel=(k,label,list,now)=>'<label class="field">'+label+'<select id="lo-'+k+'">'+list.map(([v,n])=>'<option value="'+esc(v)+'"'+(v===now?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
   deck.innerHTML='<div class="wrap"><h2>'+esc(f.name)+'</h2>'+sel('style','Combat Style',c.styles.map(s=>[s.key,s.name+' '+s.percent+'%']),c.st.key)+sel('weapon','Weapon',c.ws.map(w=>[w.key,w.name]),c.w.key)
-    +(T.W[c.w.key].two?'':sel('shield','Shield',[['none','No shield'],...c.sh.map(w=>[w.key,w.name])],c.s||'none'))+'</div>';
-  for(const k of ['style','weapon','shield']){const e=$('#lo-'+k);if(e)e.onchange=()=>{save.loadout[id]={...(save.loadout[id]||{}),[k]:e.value};if(k==='style')delete save.loadout[id].weapon;keep();loadout(id,done,where,back);};}
+    +(T.W[c.w.key].two?'':sel('shield','Off hand',[['none','Nothing'],...c.sh.map(w=>[w.key,w.name+' (shield)']),...c.offs.map(w=>['off:'+w.key,w.key===c.w.key?'A second '+w.name.toLowerCase():w.name])],c.off?'off:'+c.off:c.s||'none')+(c.ws.length>1&&!c.offs.length?'<p class="tip">A second weapon has to be a Size smaller than the main one, unless both are Small (Core p.88).</p>':''))+'</div>';
+  for(const k of ['style','weapon','shield']){const e=$('#lo-'+k);if(e)e.onchange=()=>{save.loadout[id]={...(save.loadout[id]||{}),[k]:e.value};if(k==='style')delete save.loadout[id].weapon;if(k!=='shield'&&/^off:/.test(save.loadout[id].shield||''))delete save.loadout[id].shield;keep();loadout(id,done,where,back);};}
   const w=T.W[f.weapon],ap=f.apMax,pit=where==='The Pits',now=()=>everyone().find(x=>x.id===id),b=document.createElement('div');
-  b.innerHTML='<p style="margin-top:14px">'+plural(ap,'action')+' a round, '+w.dmg+' '+CR.damageModifier(f.str+f.siz).label+' damage, Size '+CR.SIZE_NAMES[w.size]+', Reach '+CR.REACH_NAMES[w.reach]+', Evade '+f.evade+'%, Endurance '+f.endurance+'%.</p>';deck.firstChild.appendChild(b);
+  b.innerHTML='<p style="margin-top:14px">'+plural(ap,'action')+' a round, '+w.dmg+' '+CR.damageModifier(f.str+f.siz).label+' damage, Size '+CR.SIZE_NAMES[w.size]+', Reach '+CR.REACH_NAMES[w.reach]+', Evade '+f.evade+'%, Endurance '+f.endurance+'%.</p>'+traitList(f);deck.firstChild.appendChild(b);
   deck.firstChild.appendChild(buttons(pit?[{id:1,label:'Enter the pit',sub:save.rank<10?'Next: '+P.LADDER[save.rank].name+'.':'The next challenger is waiting.',go:1},{id:2,label:'Spar first',sub:'One fight with somebody about as good. Your rank stays as it is.'},{id:3,label:'Edit '+esc(f.name)+' in the Forge',sub:'Change the sheet, come back, fight again.'}]:[{id:1,label:'Ready',go:1}],
     n=>n===1?done(now()):n===2?spar(now()):location.assign(editLink(f))));
 }
@@ -211,8 +220,8 @@ async function show(e){
     case 'start':say('Both roll a d10 for Initiative.');await Promise.all(['a','b'].map(id=>toss([{sides:10,value:e.rolls[id],tint:id}],sideOf(id))));say((e.first?N(e.first)+' goes first.':'A tie: they move together.')+' Initiative '+e.init.a+' against '+e.init.b+'.','Core p.90: d10 plus the average of INT and DEX, less armour');await hold(1700,G.kind==='climb'&&save.rank===0);break;
     case 'round':hud();if(e.n>1){say('Round '+e.n+'. Everyone gets their Action Points back.');await hold(900);}break;
     case 'turn':clear();for(const p of plates.children)p.classList.toggle('now',p.dataset.id===e.id);if(B.F[e.id].kind==='ai'){say(N(e.id)+' is choosing.');await stage.wait(260);}break;
-    case 'declare':clear();hud();say(N(e.id)+(e.remise?' strikes again before they can move!':e.intercept?' swings as they move!':e.tool==='shield'?' swings the shield.':e.vsWeapon?' can only reach the weapon, and swings at it.':' attacks.'));await stage.event(e);break;
-    case 'defend':hud();if(e.how==='none'){if(e.noAp){say(N(e.id)+' has no actions left. Nothing stops this but the dice.');await hold(700);}}else{say(N(e.id)+({parry:' parries.',shield:' brings the shield across.',evade:' throws themselves out of the way.'}[e.how]));await stage.event(e);}break;
+    case 'declare':clear();hud();say(N(e.id)+(e.again?' strikes again at once!':e.remise?' strikes again before they can move!':e.intercept?' swings as they move!':e.tool==='shield'?(B.F[e.id].off?' strikes with the '+B.offName(B.F[e.id])+'.':' swings the shield.'):e.vsWeapon?' can only reach the weapon, and swings at it.':' attacks.'));await stage.event(e);break;
+    case 'defend':hud();if(e.how==='none'){if(e.noAp){say(N(e.id)+' has no actions left. Nothing stops this but the dice.');await hold(700);}}else{say(N(e.id)+({parry:e.cross?' crosses both weapons.':' parries.',shield:B.F[e.id].off?' parries with the '+B.offName(B.F[e.id])+'.':' brings the shield across.',evade:' throws themselves out of the way.'}[e.how]));await stage.event(e);}break;
     case 'roll':{if(e.kind==='attack'&&!e.again)clear();if(e.again){rails.lastElementChild?.remove();dice.drop();}const d=rail(e);rails.appendChild(d);room();await spin(d,e);await stage.wait(160);break;}
     case 'compare':{
       if(!e.dr&&e.ar.grade>=2){verdict('Nobody defends, which counts as a failure'+(e.won?': <em>'+plural(e.won,'Special Effect')+' for '+esc(N(e.atk))+'</em>':''));}
@@ -235,10 +244,11 @@ async function show(e){
   }
 }
 let landed=null;stage.onContact(()=>{hud();if(landed)landed();});
-const bookOf=id=>P.BOOK.find(b=>b[0]===id),bookRule=id=>{const b=bookOf(id);return b?'Core '+b[3]:null;};
+const FLURRY=['flurry','Attack again straight after this one, for another action.','You have actions to burn and they do not.','p.97'];
+const bookOf=id=>id==='flurry'?FLURRY:P.BOOK.find(b=>b[0]===id),bookRule=id=>{const b=bookOf(id);return b?'Core '+b[3]:null;};
 const compareWords=e=>{const w=e.won>0?e.atk:e.def,l=e.won>0?e.def:e.atk,g=id=>(id===e.atk?e.ar:e.dr).name;
   return e.won?esc(g(w))+' over '+esc(g(l)).toLowerCase()+': <em>'+esc(N(w))+' picks '+plural(Math.abs(e.won),'Special Effect')+'</em>':e.ar.grade<2&&e.dr.grade<2?'Both failed. Nobody gains anything.':'Same result, so no Special Effects.';};
-const blowWords=e=>{const a=N(e.atk),d=N(e.def);return {miss:a+' misses.',fumble:a+' fumbles!',evaded:d+' is not there any more. (And is on the ground.)',weapon:'The blow lands on '+d+"'s weapon.",threat:d+' has a blade in the face.',zero:'It lands, and does nothing.',
+const blowWords=e=>{const a=N(e.atk),d=N(e.def);return {miss:a+' misses.',fumble:a+' fumbles!',evaded:d+' is not there any more.'+(e.stays?' Still standing, too.':' (And is on the ground.)'),weapon:'The blow lands on '+d+"'s weapon.",threat:d+' has a blade in the face.',zero:'It lands, and does nothing.',
   armour:'The armour takes it.','full-parry':d+' stops it cold.','full-ward':"It hits the shield. That is what it's there for."}[e.outcome]||(e.lost?e.lost+' to the '+e.loc+'.':'');};
 async function ledger(e){
   clear();const D=e.dice;say(e.roll?'Where it lands, and how hard.':'How hard it lands.');
@@ -255,20 +265,20 @@ async function ledger(e){
 }
 /* ---------- the plates ---------- */
 function chips(f){
-  const c=[];if(f.prone)c.push('Prone');if(f.bleeding)c.push('!Bleeding');if(f.disarmed||f.guard.hp<=0)c.push('No weapon');if(f.stuck)c.push('Weapon stuck');if(f.pinned)c.push(cap(f.pinned)+' pinned');if(B.caught(f))c.push('Tangled');
+  const c=[];if(f.prone)c.push('Prone');if(f.bleeding)c.push('!Bleeding');if(f.disarmed||f.guard.hp<=0)c.push('No weapon');if(f.stuck)c.push('Weapon stuck');if(f.pinned)c.push(cap(f.pinned==='shield'?B.offName(f):f.pinned)+' pinned');if(B.caught(f))c.push('Tangled');
   if(f.blinded)c.push('Blinded');if(Object.keys(f.stunned).length)c.push('Stunned');if(B.barred(f))c.push('Can’t attack');if(f.fatigue)c.push(T.fatigue[f.fatigue].name);
   const r=B.reach();if(r.active&&!B.S.apart)c.push(B.cramped(f)?'Boxed in':!B.reachesBody(f)?'Held off':'');return c.filter(Boolean);
 }
 function hud(){
   if(!B)return;const now=plates.querySelector('.now')?.dataset.id;
   plates.innerHTML=['a','b'].map(id=>{const f=B.F[id],c=chips(f),pip=(n,m,k)=>Array.from({length:Math.max(n,m)},(_,i)=>'<i class="'+(i<n?'on ':'')+k+'"></i>').join('');
-    return '<button type="button" class="plate '+id+(now===id?' now':'')+'" data-id="'+id+'" aria-label="'+esc(f.name)+', '+plural(f.ap,'action')+' left. Details">'+bodySvg(f)+'<div><strong>'+esc(f.name)+'</strong><div class="pips">'+pip(f.ap,f.apMax,'')+(f.luckMax?'<s></s>'+pip(f.luck,f.luckMax,'l'):'')+'</div><div class="chips">'+(c.length?c.map(x=>x[0]==='!'?'<span class="hurt">'+esc(x.slice(1))+'</span>':'<span>'+esc(x)+'</span>').join(''):'<span class="ok">'+esc(B.W(f).name)+'</span>')+'</div></div></button>';}).join('');
+    return '<button type="button" class="plate '+id+(now===id?' now':'')+'" data-id="'+id+'" aria-label="'+esc(f.name)+', '+plural(f.ap,'action')+' left. Details">'+bodySvg(f)+'<div><strong>'+esc(f.name)+'</strong><div class="pips">'+pip(f.ap,f.apMax,'')+(f.luckMax?'<s></s>'+pip(f.luck,f.luckMax,'l'):'')+'</div><div class="chips">'+(c.length?c.map(x=>x[0]==='!'?'<span class="hurt">'+esc(x.slice(1))+'</span>':'<span>'+esc(x)+'</span>').join(''):'<span class="ok">'+esc(B.W(f).name+(f.off&&B.sh(f)?' and '+B.offName(f):''))+'</span>')+'</div></div></button>';}).join('');
   for(const p of plates.children)p.onclick=()=>details(p.dataset.id);
 }
 function details(id){
   const f=B.F[id],w=B.W(f),s=B.sh(f),mod=CR.damageModifier(f.str+f.siz).label;
-  open('<div class="top"><h2>'+esc(f.name)+'</h2></div><p><b>'+w.name+':</b> '+w.dmg+' '+mod+', Size '+CR.SIZE_NAMES[w.size]+', Reach '+CR.REACH_NAMES[w.reach]+', '+f.guard.ap+' Armour and '+f.guard.hp+' Hit Points of its own.</p>'+(s?'<p><b>'+s.name+' shield:</b> Size '+CR.SIZE_NAMES[s.size]+', wards '+s.cover+' locations.</p>':'')
-    +'<p>Combat Style '+f.skill+'%, Evade '+f.evade+'%, Brawn '+f.brawn+'%, Endurance '+f.endurance+'%, Willpower '+f.willpower+'%. SIZ '+f.siz+'.</p>'
+  open('<div class="top"><h2>'+esc(f.name)+'</h2></div><p><b>'+w.name+':</b> '+w.dmg+' '+mod+', Size '+CR.SIZE_NAMES[w.size]+', Reach '+CR.REACH_NAMES[w.reach]+', '+f.guard.ap+' Armour and '+f.guard.hp+' Hit Points of its own.</p>'+(s&&s.off?'<p><b>Off hand, '+s.name.toLowerCase()+':</b> '+s.dmg+' '+mod+', Size '+CR.SIZE_NAMES[s.size]+', Reach '+CR.REACH_NAMES[s.reach]+'.</p>':s?'<p><b>'+s.name+' shield:</b> Size '+CR.SIZE_NAMES[s.size]+', wards '+s.cover+' locations.</p>':'')
+    +'<p>Combat Style '+f.skill+'%, Evade '+f.evade+'%, Brawn '+f.brawn+'%, Endurance '+f.endurance+'%, Willpower '+f.willpower+'%. SIZ '+f.siz+'.</p>'+traitList(f)
     +'<table class="locs"><tr><th>d20</th><th>Hit Points</th><th>Armour</th></tr>'+CR.hitLocationRanges().reverse().map(([r,l])=>'<tr><td>'+r+' '+l+(f.ward.includes(l)?' (warded)':'')+'</td><td>'+f.hp[l]+' of '+f.maxHp[l]+'</td><td>'+f.armour[l]+'</td></tr>').join('')+'</table>'
     +'<p style="margin-top:10px">At 0 a location has a Serious Wound. At minus its full Hit Points it is a Major Wound, and that ends the fight.</p>');
 }
@@ -286,7 +296,7 @@ function askHuman(id,q){
   hud();for(const p of plates.children)p.classList.toggle('now',p.dataset.id===id);
   return new Promise((res,rej)=>{
     const done=v=>{if(t!==token)return rej(new Error('left'));Sound.wake();Sound.play('pick');deck.innerHTML='<p class="say">…</p>';res(v);};
-    ({turn:askTurn,react:askReact,effect:askEffect,loc:askLoc,ward:askWard,range:askRange,luck:askLuck,mitigate:askMitigate,impale:askImpale,pin:askPin,watch:askWatch,back:askBack}[q.k])(q,f,d,done,who);
+    ({turn:askTurn,react:askReact,effect:askEffect,loc:askLoc,ward:askWard,range:askRange,luck:askLuck,mitigate:askMitigate,impale:askImpale,pin:askPin,watch:askWatch,back:askBack,smash:askSmash,riposte:askRiposte}[q.k])(q,f,d,done,who);
   });
 }
 function askTurn(q,f,d,done,who){
@@ -301,8 +311,8 @@ function askTurn(q,f,d,done,who){
   else if(at&&f.ap===1&&d.ap>0)tip='This is your last action. Swing, and you cannot parry what comes back.';
   else if(d.prone&&at)tip='They are on the ground, fighting at half skill. Do not let them up.';
   else if(d.lodged.length)tip='The weapon stuck in them makes everything they do harder.';
-  const sub={attack:o=>o.vsWeapon?'At the '+B.W(d).name.toLowerCase()+', not the body.':o.cramped?'Cramped: 1d3+1 with the haft.':(o.why?cap(o.why)+' makes it harder.':'With your '+B.W(f).name.toLowerCase()+'.'),shield:()=>B.sh(f).dmg+' with the '+B.sh(f).name.toLowerCase()+'.',
-    close:()=>'Past the point, where their '+B.W(d).name.toLowerCase()+' is just a stick.',open:()=>'Back to where your '+B.W(f).name.toLowerCase()+' works.',stand:()=>'They will try to keep you down.',pull:()=>'A contest of Brawn. If it comes out, it hurts.',apart:()=>'Step out of the fight. They may swing as you go.',
+  const sub={attack:o=>o.vsWeapon?'At the '+B.W(d).name.toLowerCase()+', not the body.':o.cramped?'Cramped: 1d3+1 with the haft.':(o.why?cap(o.why)+' makes it harder.':'With your '+B.W(f).name.toLowerCase()+'.'),shield:()=>f.off?B.sh(f).dmg+', and '+CR.SIZE_NAMES[B.sh(f).size]+'. It reaches in close, where a long weapon cannot.':B.sh(f).dmg+' with the '+B.sh(f).name.toLowerCase()+'.',
+    close:()=>'Past the point, where their '+B.W(d).name.toLowerCase()+' is just a stick.',open:()=>'Back to where your '+B.W(f).name.toLowerCase()+' works.',stand:()=>'They will try to keep you down.',pull:()=>'A contest of Brawn. If it comes out, it hurts.',apart:o=>o.sure?'Cautious Fighter: nobody can stop you.':'Step out of the fight. They may swing as you go.',
     ward:()=>'Free. It covers '+plural(B.sh(f).cover,'location')+' until you parry or strike with it.',hold:()=>'Do nothing now. Keep the action to defend with.',unpin:()=>'A contest of Brawn.',untangle:()=>'A contest of Brawn.',yank:()=>'They resist, or go down.',
     pickup:()=>f.recovering?'One more action and it is back in play.':'Two actions: pick it up, then ready it.',draw:()=>'Ready at once. Your other weapon stays where it fell.',letgo:()=>'Leave it in them.',engage:()=>B.S.metres>3?'Costs an action.':'Free.',wait:()=>'Lose an action and stay where you are.'};
   const order=['attack','close','open','stand','shield','pull','yank','unpin','untangle','pickup','draw','letgo','engage','hold','apart','ward','wait'],list=q.opts.slice().sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
@@ -310,19 +320,19 @@ function askTurn(q,f,d,done,who){
   const y=document.createElement('button');y.type='button';y.className='quiet';y.textContent='Yield';y.onclick=()=>{if(y.dataset.sure)return done('yield');y.dataset.sure=1;y.textContent='Really yield? Click again';};deck.appendChild(y);
 }
 function askReact(q,f,d,done,who){
-  const p=q.p,hit=p.ar.grade>=2,A=p.tool==='shield'?B.sh(d):B.W(d),size=p.cramped?CR.crampedSize(A.size,B.reach().gap):A.size,S=CR.SIZE_NAMES;
+  const p=q.p,hit=p.ar.grade>=2,A=p.tool==='shield'?B.sh(d):B.W(d),size=B.blowSize(p).size,S=CR.SIZE_NAMES;
   const stop=x=>{const n=size-x.size;return n<=0?'stops all of it':n===1?'stops half ('+S[size]+' against '+S[x.size]+')':'stops none of it ('+S[size]+' against '+S[x.size]+')';};
   const list=[];for(const o of q.opts){
     if(o.id==='none'){list.push({id:'none',label:hit?'Take it':'Let it go by',sub:hit?'It lands, and '+esc(d.name)+' picks '+plural(Math.max(1,CR.effectsWon(p.ar.name,'failure')),'Special Effect')+'. You keep the action.':'It misses anyway. You keep the action.',side:'<small>free</small>'});continue;}
     const eff=chance(o.pct,g=>CR.effectsWon(E.GRADE[g],p.ar.name)>0);
-    if(o.id==='evade')list.push({id:'evade',label:'Evade',sub:(hit?'Gets you clear, whatever the weapon. ':eff+'% to win a Special Effect. ')+(f.prone?'You are already on the ground.':'You end up on the ground.'),side:(hit?odds(o.pct,p.ar):o.pct)+'%<small>1 action</small>'});
-    else{const w=o.id==='shield'?B.sh(f):B.W(f);list.push({id:o.id,label:'Parry with the '+esc(w.name.toLowerCase()),sub:hit?'If it works it '+stop(w)+'.':eff+'% to win a Special Effect off their mistake.',side:o.pct+'%<small>1 action</small>'});}
+    if(o.id==='evade')list.push({id:'evade',label:'Evade',sub:(hit?'Gets you clear, whatever the weapon. ':eff+'% to win a Special Effect. ')+(f.prone?'You are already on the ground.':B.has(f,'Daredevil')?'Daredevil keeps you on your feet.':'You end up on the ground.'),side:(hit?odds(o.pct,p.ar):o.pct)+'%<small>1 action</small>'});
+    else{const w=o.id==='shield'?B.sh(f):B.W(f);list.push({id:o.id,label:o.id==='cross'?'Parry with both, crossed':'Parry with the '+esc(w.name.toLowerCase()),sub:hit?'If it works it '+stop(B.guardSize(f,o.id==='parry'?'weapon':o.id))+'.':eff+'% to win a Special Effect off their mistake.',side:o.pct+'%<small>1 action</small>'});}
   }
   if(q.canLuck)list.unshift({id:'luck',label:'Spend a Luck Point',sub:'Find one more action, and defend with it.',side:f.luck+'<small>left</small>'});
   const tip=!hit?'Their swing already failed. Parrying it is how you win a Special Effect for free, if you can spare the action.':p.ar.grade===3?'A critical. If you do nothing they pick two Special Effects. Even a plain success cuts that to one.':f.ap<1?'':'If you parry and succeed they get no Special Effect, even if the damage comes through.';
   list[0].go=1;put(who+esc(d.name)+(p.ar.grade===0?' fumbles.':hit?p.ar.grade===3?' lands a critical!':' is on target.':' is missing you.'),'You have '+plural(f.ap,'action')+' left.',tip,list,done);
 }
-const RESIST={trip:f=>Math.max(...CR.tripResistSkills(f.acrobatics>0).map(k=>B.plain(f,k).pct)),compel:f=>B.plain(f,'willpower').pct,bleed:f=>B.plain(f,'endurance').pct,stun:f=>B.plain(f,'endurance').pct,
+const RESIST={trip:f=>Math.max(...CR.tripResistSkills(f.acrobatics>0).map(k=>B.plain(f,k).pct)),compel:f=>B.willOf(f).pct,bleed:f=>B.plain(f,'endurance').pct,stun:f=>B.plain(f,'endurance').pct,
   disarm:(f,q)=>{const m=B.F[q.p.owner],mine=q.p.owner===q.p.atk?(q.p.tool==='shield'?B.sh(m):B.W(m)).size:q.p.parryTool==='shield'?B.sh(m).size:B.W(m).size;return B.plain(f,'skill').pct?CR.disarmResistSkill(B.plain(f,'skill').pct,mine,B.W(f).size):0;},blind:f=>B.evadeOf(f).pct};
 function askEffect(q,f,d,done,who){
   clear();
@@ -345,7 +355,9 @@ function askLuck(q,f,d,done,who){const own=q.for==='own';put(who+(own?'That '+es
   [{id:'yes',label:own?'Roll it again':'Make them roll again',side:f.luck+'<small>left</small>',go:q.roll.grade===0||!own},{id:'no',label:'Let it stand'}],done);}
 function askMitigate(q,f,d,done,who){put(who+'That is a Major Wound to the '+q.loc+'. It ends the fight.',plural(f.luck,'Luck Point')+' left. Core p.81.','One Luck Point turns it into a Serious Wound. You will still have to get through an Endurance roll.',[{id:'yes',label:'Not like this',sub:'Spend a Luck Point.',go:1},{id:'no',label:'Go down swinging'}],done);}
 function askImpale(q,f,d,done,who){put(who+'Your '+esc(q.weapon.toLowerCase())+' is stuck in the '+q.loc+'.','Core p.97',f.side?'You have a '+esc(T.W[f.side].name.toLowerCase())+' on your belt.':'You have nothing else to fight with.',[{id:'keep',label:'Keep hold of it',sub:'You cannot attack or parry with it until it is out. Pulling it out does half its damage again.',go:1},{id:'leave',label:'Leave it in',sub:'Your hand is free. You will need another weapon.'}],done);}
-function askPin(q,f,d,done,who){put(who+'Pin what?','','',q.list.map((x,i)=>({id:x,label:'The '+(x==='shield'?B.sh(d).name.toLowerCase()+' shield':B.W(d).name.toLowerCase()),go:i===0})),done);}
+function askPin(q,f,d,done,who){put(who+'Pin what?','','',q.list.map((x,i)=>({id:x,label:'The '+(x==='shield'?B.sh(d).name.toLowerCase()+(d.off?'':' shield'):B.W(d).name.toLowerCase()),go:i===0})),done);}
+function askSmash(q,f,d,done,who){put(who+'Hit which one?','Shield Splitter: against the shield you roll damage twice and keep the better.','A split shield stops parrying and stops covering them.',[{id:'shield',label:'The '+esc(B.sh(d).name.toLowerCase())+' shield',sub:d.shieldGuard.ap+' armour, '+d.shieldGuard.hp+' Hit Points left.',go:1},{id:'weapon',label:'The '+esc(B.W(d).name.toLowerCase()),sub:d.guard.ap+' armour, '+d.guard.hp+' Hit Points left.'}],done);}
+function askRiposte(q,f,d,done,who){clear();put(who+'Strike back at once?','Flurry: you parried with the shield, so your '+esc(B.W(f).name.toLowerCase())+' can follow. You have '+plural(f.ap,'action')+' left.','',[{id:'yes',label:'Strike',side:B.styleOf(f,'weapon').pct+'%<small>1 action</small>',go:1},{id:'no',label:'Save the action'}],done);}
 function askWatch(q,f,d,done,who){put(who+'What will they try?','Name an effect. If they pick it against you, yours happens instead.','',q.list.map(x=>({id:x,label:esc(CR.specialEffect(x).name)})),done);}
 function askBack(q,f,d,done,who){put(who+'And what do they get instead?','It works without a roll.','',q.list.map((x,i)=>({id:x,label:esc(CR.specialEffect(x).name),go:i===0})),done);}
 
@@ -375,9 +387,9 @@ async function watch(){
   B=E.createBout({tables:T,...F,seed:g.seed,ask:async()=>{alive();const a=T_.asks[i++];for(let k=0;k<a.draws;k++)B.rnd();return JSON.parse(a.v);},emit:async e=>{
     alive();const n=seen.push(mark(e))-1;
     if(n===T_.from){if(skipping&&!shut){skipping=false;quiet(false);pace(EASY);}skipB.disabled=true;}
-    if(e.t==='declare'){said=N(e.id)+(e.tool==='shield'?' swings the shield.':e.vsWeapon?' swings at the weapon.':' attacks.');rolls={};fx=[];}
+    if(e.t==='declare'){said=N(e.id)+(e.tool==='shield'?(B.F[e.id].off?' strikes with the '+B.offName(B.F[e.id])+'.':' swings the shield.'):e.vsWeapon?' swings at the weapon.':' attacks.');rolls={};fx=[];}
     else if(e.t==='roll'){rolls[e.id]=N(e.id)+' '+e.roll+' of '+e.pct+'%, '+e.name.toLowerCase();}
-    else if(e.t==='defend'){said+=' '+N(e.id)+({parry:' goes to parry.',shield:' goes to block.',evade:' tries to dive clear.'}[e.how]||(e.noAp?' has no actions left to defend with.':' does not defend.'));}
+    else if(e.t==='defend'){said+=' '+N(e.id)+({parry:' goes to parry.',shield:B.F[e.id].off?' goes to parry.':' goes to block.',evade:' tries to dive clear.'}[e.how]||(e.noAp?' has no actions left to defend with.':' does not defend.'));}
     else if(e.t==='effect'&&e.name){fx.push(N(e.id)+': '+e.name);}
     else if(e.t==='move'||e.t==='state'&&e.say)cue(e.say,'Round '+B.S.round);
     else if(e.t==='withdraw')cue(N(e.atk)+' pulls the weapon out: '+e.lost+' more to the '+e.loc+'.','Round '+B.S.round);
@@ -435,7 +447,7 @@ function options(){
     +'<div class="toggle"><p><b>Pace</b>Teach waits for you at every important roll.</p>'+seg('pace',[['learn','Teach'],['flow','Flow'],['fast','Fast']])+'</div>'
     +'<div class="toggle"><p><b>Coach</b>A line of advice with each choice.</p>'+seg('coach',yn)+'</div>'
     +'<div class="toggle"><p><b>Sound</b></p>'+seg('sound',yn)+'</div><div class="toggle"><p><b>Your rank</b>For a GM showing one lesson.</p><label class="field"><span class="sr">Your rank</span><select id="setRank">'+P.RANKS.map((n,i)=>'<option value="'+i+'"'+(i===save.rank?' selected':'')+'>'+n+(i<10?' (next: '+P.LADDER[i].name+')':'')+'</option>').join('')+'</select></label></div>'
-    +'<h3>What the Pits leave out</h3><p>Ranged weapons, magic, mounts, unarmed fighting, Combat Style Traits, and bracing. If two fighters tie on Initiative they are played one after the other, and one dropped by the first still gets their turn.</p>');
+    +'<h3>What the Pits leave out</h3><p>Ranged weapons, magic, mounts, unarmed fighting, and bracing. Combat Style Traits count when they matter to two people on foot with melee weapons; your fighter’s page lists which. If two fighters tie on Initiative they are played one after the other, and one dropped by the first still gets their turn.</p>');
   $('#setRank').onchange=e=>{save.rank=+e.target.value;save.reign=0;keep();if(document.body.dataset.screen!=='fight'){sheet.close();menu();}};
   for(const b of sheet.querySelectorAll('[data-k]'))b.onclick=()=>{const v=b.dataset.v;save.set[b.dataset.k]=v==='true'?true:v==='false'?false:v;keep();Sound.set(save.set.sound);stage.st.pace=save.set.pace==='fast'?1.6:1;const y=sheet.scrollTop;options();sheet.scrollTop=y;};
 }

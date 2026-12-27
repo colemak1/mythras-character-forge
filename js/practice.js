@@ -45,7 +45,7 @@ APP.openCharToPractice=async function(id){
     if(!entry||entry.ownerId!==owner||owner!==(AUTH_USER?.id||(MOCK_AUTH?"local":null)))throw Error("That character is not available. Reload the page and try again.");
     const snapshot=practiceSnapshot(entry);
     sessionStorage.setItem("sitota-practice-character-v1",JSON.stringify(snapshot));
-    location.assign("experiments/practice-combat.html?forge=1");
+    location.assign(pitsPage()+"?forge=1");
   }catch(e){PITS_MSG=e.message||"Could not open The Pits.";render();}
   finally{practiceOpening=false;}
 };
@@ -68,9 +68,8 @@ function pitsRoster(chars,owner){
   return {version:1,pick,fighters};
 }
 let pitsLaunching=false;
-// The rebuilt Pits (owner, 2026-12-25) open with ?pits=new until the owner has played them (AGENTS.md, "Forwards, not
-// backwards", rule 5); the arena that has been there since November stays the default.
-const pitsPage=()=>/[?&]pits=new(&|$)/.test(typeof location!=='undefined'&&location.search||'')?"experiments/pit.html":"experiments/practice-combat.html";
+// The rebuilt Pits are The Pits (owner, 2026-12-26). The arena they replaced still opens with ?pits=old.
+const pitsPage=()=>/[?&]pits=old(&|$)/.test(typeof location!=='undefined'&&location.search||'')?"experiments/practice-combat.html":"experiments/pit.html";
 function pitsLaunch(chars){
   const owner=AUTH_USER?.id||(MOCK_AUTH?"local":null);
   const roster=pitsRoster(chars,owner);

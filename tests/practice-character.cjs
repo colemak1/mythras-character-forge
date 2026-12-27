@@ -59,7 +59,7 @@ function arena(payload,forge=true){
  run(`AUTH_USER={id:'user'};render=()=>{};openCharUnified=async()=>entry;`);
  await run(`APP.openCharToPractice('saved')`);
  check('Main-site Practice action passes a compact profile in this tab and leaves saves unchanged',()=>{
-  assert.equal(ctx.destination,'experiments/practice-combat.html?forge=1');
+  assert.equal(ctx.destination,'experiments/pit.html?forge=1');
   assert(!stored.get('sitota-practice-character-v1').includes('woundEvents'));
   assert.equal(run('JSON.stringify(actor)'),run('actorBefore'));
  });

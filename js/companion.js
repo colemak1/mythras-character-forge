@@ -282,7 +282,7 @@ function ccHeaderHTML(){
 function ccEmptyHTML(){
   return '<div class="cc-empty-state"><h1>Combat Companion</h1><p>Pick a character to bring to the table, or try a ready-made fighter in The Pits.</p>'
    +'<p><button type="button" class="cc-act atk" onclick="APP.ccSwitcher(true)">Pick a character</button></p>'
-   +'<p><a class="cc-link" href="experiments/practice-combat.html">Try a sample fighter</a></p></div>';
+   +'<p><a class="cc-link" href="'+(typeof pitsPage==="function"?pitsPage():"experiments/pit.html")+'">Try a sample fighter</a></p></div>';
 }
 function renderCompanionView(){
   document.body.classList.remove("pm-fit");
