@@ -511,7 +511,7 @@ const WIKI_EFFECT_NOTES={
 "Prepare Counter":"Secretly name an effect. If they try it on you, yours happens instead.",
 "Press Advantage":"They can't attack on their next turn.",
 "Rapid Reload":"Your next reload is one turn quicker.",
-"Remise":"Strike again on their next turn with a Small weapon, so they must defend instead of acting.",
+"Remise":"Strike again on their next turn with a Small weapon, so they must defend instead of acting. At this table it costs 1 Action Point; the book doesn't say.",
 "Scar Foe":"Leave them with a mark for life.",
 "Select Target":"The fumbled blow hits somebody next to you instead.",
 "Slip Free":"Escape an entangle, grip or pin.",
