@@ -1,18 +1,16 @@
 /* Rules page content: our own plain-English summaries of Mythras Core (2016,
    The Design Mechanism) and the Mythras Companion (2019), with the printed page
-   for each rule. This is not the books' text. Tables marked T.live come from
+   for each rule. The books' exact text is separate: see js/wiki-book.js. Tables marked T.live come from
    the app's own rules data, so the page can't disagree with the character
    builder.
 
-   Exact book text, once the publisher has confirmed it in writing: add
-   {t:"book",text:"...",source:"Mythras Core, p.94"} to a section's blocks. The
-   page shows it as a credited quotation. This repository and site are public,
-   so nothing private belongs here either (docs/decisions.md, 2026-12-27).
+   This repository and site are public, so nothing private belongs here
+   (docs/decisions.md, 2026-12-27).
 
    Chapter: {id,title,page,blurb,topics,blocks,sections}. The ids are links
    (#/wiki/<id>), so don't rename them. Section: S(title, page, ...blocks); a
    string is a paragraph, an array is a list. */
-const WIKI_ORC_NOTICE="Rules from the Mythras Core Rulebook (© 2016) and Mythras Companion (© 2019), The Design Mechanism. Summarised in our own words for this table; the books are the authority if the two ever differ.";
+const WIKI_ORC_NOTICE="Rules text from the Mythras Core Rulebook (© 2016) and Mythras Companion (© 2019), used with permission from The Design Mechanism. The quick versions are our own words; the exact wording is the authority if the two ever differ.";
 const WIKI_CORE_ONLY=(function(){
 const T=(caption,...rows)=>({t:"table",caption,rows});
 T.live=(key,caption)=>({t:"live",key,caption});

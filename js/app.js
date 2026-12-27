@@ -1856,7 +1856,7 @@ window.APP={
     the chapter's HTML has actually landed in the DOM. */
  toWiki(){APPVIEW="wiki";WIKI_CHAPTER=null;render();window.scrollTo(0,0);},
  wikiOpen(chapterId,sectionId){
-   WIKI_CHAPTER=chapterId;APPVIEW="wiki";render();
+   WIKI_CHAPTER=chapterId;if(sectionId)WIKI_VIEW="quick";APPVIEW="wiki";render();
    if(sectionId&&sectionId!==chapterId){
      window.scrollTo(0,0);
      setTimeout(()=>{const el=document.getElementById("wsec-"+sectionId);if(el)el.scrollIntoView({block:"start"});},30);

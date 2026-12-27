@@ -5,6 +5,18 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Rules page has the books' exact wording
+
+Owner, 2026-12-27: The Design Mechanism gave written permission to show rules text from Mythras Core and the Companion word for word.
+
+- **Exact wording** opens under every rule, below the quick version, with its page numbers.
+- **Full book text** is a second view of each chapter, with all its headings, tables, spells and creatures.
+- **Search** now looks through the book text too, below the quick answers.
+- The text loads only when it's opened or searched, so the rest of the site is no slower.
+- Artwork, page layout, picture captions and the in-character "Voice" pieces are left out.
+
+**Tests:** new `tests/rules-book.cjs`. The text was rebuilt from the owner's PDFs by script, and its words counted against every page.
+
 ## Rulings from the owner
 
 Owner, 2026-12-27, answering the audit's open questions:
