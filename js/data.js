@@ -76,8 +76,8 @@ const SPECIES=[
   blurb:"The core rulebook's default. Adaptable, fast-learning, found everywhere.",
   dice:{STR:"3d6",CON:"3d6",SIZ:"2d6+6",DEX:"3d6",INT:"2d6+6",POW:"3d6",CHA:"3d6"},
   traits:[]},
- // Core pp.239-241 (dice, Move, abilities). Lifespan: Classic Fantasy; Core gives none.
- {key:"dwarf",label:"Dwarf",playable:true,move:4,lifespan:"~450 years",
+ // Core pp.239-241 (dice, Move, abilities). Lifespan: the owner, 2026-12-28; Core gives none.
+ {key:"dwarf",label:"Dwarf",playable:true,move:4,lifespan:"~250 years",
   blurb:"Short, squat and heavily built people of the deep halls. Clan comes first, and outsiders are watched.",
   dice:{STR:"2d6+9",CON:"2d6+9",SIZ:"1d3+9",DEX:"3d6",INT:"2d6+6",POW:"3d6",CHA:"3d6"},
   traits:[
