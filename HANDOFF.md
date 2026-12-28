@@ -8,7 +8,7 @@ Read `AGENTS.md`, then this, at the start of every session; update it before end
 **Owner kickoff line for a new Gemini session:**
 > Read AGENTS.md, HANDOFF.md, docs/architecture/README.md and docs/ux/README.md. You are the project architect and UX owner: continue with the next Gemini item.
 
-_Last updated: 2026-12-27 by Claude (rules audit)_
+_Last updated: 2026-12-28 by Claude (creator tidy-up, playable species)_
 
 ## Where things stand
 
@@ -18,6 +18,7 @@ _Last updated: 2026-12-27 by Claude (rules audit)_
 - **Combat rules** live in `js/combat-rules.js` (`CombatRules`), shared by Play Mode and The Pits; tests in `tests/combat-rules.cjs`. The Pits is melee only (owner, 2026-11-07).
 
 ## Next
+- **Claude, done 2026-12-28 (owner's list, owner said to put it live):** creator tidy-up, #438 (top of `CHANGELOG.md`): shorter Concept, Culture and Background, skill descriptions on hover, new Money & Gear. Playable species added 2026-12-28: Dwarf (Core), Whisp, Fellkin, Fallen Elf.
 - **Claude, done 2026-12-27 (owner: study the books, update the Rules page, one last rules audit):** #433, #434 and #435 are merged. The owner answered the open questions (`docs/decisions.md`, 2026-12-27). #436 puts the books' exact text on the Rules page, with the publisher's written permission. **ChatGPT (Chat), one review:** `tests/pit-rules.cjs` and `tests/rules-audit-20261227.cjs`, one case per fix with its page.
 - **Claude, done 2026-12-26 (owner: "Yeah" to the new Pits replacing the old):** `experiments/pit.html` is the default, the old arena is at `?pits=old`, with off-hand weapons and 21 Combat Style Traits (top of `CHANGELOG.md`). **ChatGPT (Chat), one review:** the two arena rulings rows in `docs/decisions.md`. **Next for Claude (owner's order):** searchable rules (owner to say public or behind sign-in), then the GM tracker linked to player sheets.
 - **Claude, done 2026-12-26:** all 102 Combat Style Traits offered, with weapon-based suggestions (top of `CHANGELOG.md`).

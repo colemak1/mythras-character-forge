@@ -1,0 +1,97 @@
+/* Character creator screens rebuilt 2026-12-27: skill tips, Concept, Passions, Money & Gear.
+   Colours come from sitota-theme.css. */
+#skillTip{position:fixed;z-index:400;max-width:320px;padding:10px 13px;border-radius:4px;background:var(--bone);color:var(--ink-1);font:14px/1.45 var(--font-ui);box-shadow:var(--card-shadow);pointer-events:none}
+#skillTip[hidden]{display:none}
+#skillTip b{display:block;margin-bottom:2px}
+#skillTip i{display:block;margin-top:4px;font-size:12px;font-style:normal;opacity:.75}
+.sk-tip{border-bottom:1px dotted var(--bone-dim);cursor:help}
+.sk-tip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.concept-card{display:grid;grid-template-columns:132px 1fr;gap:24px;align-items:start}
+.portrait-empty{width:116px;height:116px;border:1px dashed var(--btn-line);background:var(--ink-2)}
+.portrait-pick{cursor:pointer}
+.portrait-field .portrait-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.portrait-field:focus-within .portrait-pick{outline:2px solid var(--accent);outline-offset:2px}
+
+.agepick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:4px 0 14px}
+.agepick button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:10px 12px;border:1px solid var(--btn-line);border-radius:3px;background:var(--ink-1);font:13px/1.35 var(--font-ui);color:var(--bone-dim);text-align:left}
+.agepick button b{font-size:15px;color:var(--bone)}
+.agepick button:hover{border-color:var(--accent)}
+.agepick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+.agepick button:focus-visible,.geartabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.agerow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.agerow input{width:84px}
+
+.passion{padding:12px 0;border-top:1px solid var(--line-soft)}
+.passion-main{display:grid;grid-template-columns:1fr 210px 64px auto;gap:10px;align-items:center}
+.passion-pct{font-size:18px;text-align:right}
+.passion-needs{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:8px}
+.passion-needs input,.passion-more input{width:110px}
+.passion-more{margin-top:6px}
+.passion-more>summary,.gearmore>summary{cursor:pointer;font-size:14px;color:var(--bone-dim)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* Without this, #main shrinks to its content (auto margins on a grid item), so the page changed width from tab to tab. */
+body[data-sitota-view="character"] #main{width:100%}
+/* Stick below the site header, not behind it. */
+body[data-sitota-view="character"] .pool{top:var(--head-h,77px)}
+.purse{position:sticky;top:var(--head-h,77px);z-index:6;display:grid;grid-template-columns:repeat(3,1fr);gap:4px 24px;padding:14px 18px;margin-bottom:16px;border:1px solid var(--line);border-radius:3px;background:var(--ink-1);box-shadow:var(--card-shadow)}
+.purse p{grid-column:1/-1;margin:6px 0 0}
+.purse-item>span{display:block;font-size:13px;color:var(--bone-dim)}
+.purse-item>b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.purse-item small{font-size:13px;font-weight:400;color:var(--bone-dim)}
+.purse-item>i{display:block;height:4px;margin-top:6px;border-radius:2px;background:var(--line-soft);overflow:hidden}
+.purse-item>i>i{display:block;height:100%;background:var(--bone)}
+.purse-item.bad>b{color:var(--accent)}
+.purse-item.bad>i>i{background:var(--accent)}
+
+.geartabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:16px}
+.geartabs button{flex:1;min-height:46px;padding:0 10px;border-bottom:3px solid transparent;font:600 15px var(--font-ui);color:var(--bone-dim)}
+.geartabs button:hover{color:var(--bone)}
+.geartabs button[aria-selected="true"]{color:var(--bone);border-bottom-color:var(--accent)}
+.geartabs button span{margin-left:4px;padding:1px 7px;border-radius:9px;background:var(--inner);font-size:12px}
+[role="tabpanel"][hidden]{display:none}
+.gearline{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line-soft)}
+h3+.gearline{border-top:0;padding-top:4px}
+.gearline>div:first-child{flex:1 1 200px}
+.gearline>div:first-child>b{display:block;font-size:16px}
+.gearline-do{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gearline-do select{width:auto;max-width:230px}
+.gearline-do input{width:100px}
+.silver{margin:0 8px;font-size:20px;font-variant-numeric:tabular-nums}
+.gearmore{margin-top:10px}
+.gearmore[open]>summary{margin-bottom:10px}
+.gearnext{text-align:right;margin:4px 0 16px}
+.gearadd{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}
+.gearadd select{flex:1 1 260px}
+.gearempty{padding:18px 0;color:var(--bone-dim)}
+body #main table:is(.owned,.items) tr,body #main table:is(.owned,.items) td{background:none}
+.items td:first-child{width:46%}
+.items input:not([type="checkbox"]){width:100%;min-width:56px}
+.armour{margin-top:8px}
+.armourrow{display:grid;grid-template-columns:96px minmax(0,300px) 1fr;gap:12px;align-items:center;padding:6px 0}
+.armourrow>span{text-align:right}
+.armourrow.suit{padding-bottom:12px;margin-bottom:6px;border-bottom:1px solid var(--line-soft)}
+
+@media (max-width:640px){
+  .concept-card{grid-template-columns:1fr}
+  .agepick{grid-template-columns:repeat(2,1fr)}
+  .passion-main{grid-template-columns:1fr auto auto}
+  .passion-main input{grid-column:1/-1}
+  .purse{gap:4px 12px;padding:10px 12px}
+  .purse-item>b{font-size:16px}
+  .geartabs button{padding:0 4px;font-size:13px}
+  .armourrow{grid-template-columns:70px 1fr}
+  .armourrow>span{display:none}
+  .purse-item:first-child small{display:none}
+  .owned :is(th,td):nth-child(3),.owned :is(th,td):nth-child(4){display:none}
+  body #main table.owned :is(th,td){padding-inline:4px;font-size:14px;letter-spacing:0;white-space:nowrap}
+  .owned del,.owned s{display:none}
+  .owned .chip{padding-inline:8px;min-width:0}
+  body #main table.items,table.items tbody{display:block}
+  table.items tr:first-child{display:none}
+  table.items tr{display:grid;grid-template-columns:repeat(3,1fr) auto auto;gap:8px;align-items:end;padding:12px 10px;border-top:1px solid var(--line-soft)}
+  body #main table.items td{display:block;width:auto;padding:0;border:0;text-align:left}
+  table.items td:first-child{grid-column:1/-1}
+  table.items td[data-h]::before{content:attr(data-h);display:block;margin-bottom:3px;font-size:12px;color:var(--bone-dim)}
+}

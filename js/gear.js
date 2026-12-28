@@ -63,20 +63,17 @@ function kitFreeValue(){
 }
 function kitCardHTML(){
   const cls=S.money.socialClass,row=Object.hasOwn(BACKGROUND_EQUIPMENT,cls)?BACKGROUND_EQUIPMENT[cls]:null;
-  let h='<div class="card"><h3>Starting equipment</h3>';
-  if(!row)return h+'<p class="note">Choose a social class above to see what your character already owns (Core p.35).</p></div>';
-  const k=kitNow(),free=kitFreeWeapons(),armour=kitFreeArmour();
-  h+='<p class="note">What a character of the '+esc(cls)+' class owns before spending any silver (Core pp.34–35). These are guidelines your GM can change.</p>'
-   +'<table class="rt kit"><tbody>'
-   +'<tr><th scope="row">Clothing</th><td>'+esc(row.clothing)+(k&&k.sets?'<b>'+k.sets+' set'+(k.sets===1?'':'s')+'</b>':'')+'</td></tr>'
-   +'<tr><th scope="row">Weapons</th><td>'+esc(row.weapons)+(k&&k.weapons?'<b>'+free.length+' of '+k.weapons+' chosen'+(free.length?': '+free.map(esc).join(", "):'. Pick them in the table below')+'</b>':'')+'</td></tr>'
-   +'<tr><th scope="row">Armour</th><td>'+esc(row.armour)+(k&&row.dice.ap[1]?'<b>'+(k.ap&&k.locs?'Up to AP '+k.ap+' on '+(k.locs===7?'every location':k.locs+' location'+(k.locs===1?'':'s'))+(armour.length?'. Covered now: '+armour.map(esc).join(", "):''):'No armour')+'</b>':'')
-     +(k&&k.ap&&k.locs?' <button type="button" class="chip" onclick="APP.kitWear()">Put it on</button>':'')+'</td></tr>'
-   +'<tr><th scope="row">Transport</th><td>'+(row.transport.length?(k?'<select aria-label="Transport" onchange="APP.kitTransport(this.value)"><option value="">Choose with your GM</option>'
-      +row.transport.map(t=>'<option'+(k.transport===t?' selected':'')+'>'+esc(t)+'</option>').join("")+'</select>':esc(row.transport.join(", "))):'None')+'</td></tr></tbody></table>'
-   +'<p><button type="button" class="chip actionchip" onclick="APP.kitRoll()">'+(k?'Reroll with your GM’s agreement':'Roll starting equipment')+'</button>'
-   +(k&&k.sets?' <button type="button" class="chip" onclick="APP.kitClothes()">Add clothes to inventory</button>':'')+'</p>'
-   +(k?'<p class="note">Weapons and armour from this list cost nothing. Already taken off your gear total: <b>'+Math.round(kitFreeValue())+' sp</b>.</p>':'');
+  let h='<div class="card"><h3>What you already own</h3>';
+  if(!row)return h+'<p class="note">Choose a social class first (Core p.35).</p></div>';
+  const k=kitNow(),free=kitFreeWeapons(),armour=kitFreeArmour(),line=(name,text,act)=>'<div class="gearline"><div><b>'+name+'</b><span class="note">'+text+'</span></div>'+(act?'<div class="gearline-do">'+act+'</div>':'')+'</div>';
+  const book='<details class="gearmore"><summary>What the book says</summary><p class="note"><b>Clothing:</b> '+esc(row.clothing)+'.<br><b>Weapons:</b> '+esc(row.weapons)+'.<br><b>Armour:</b> '+esc(row.armour)+'.<br><b>Transport:</b> '+(esc(row.transport.join(", "))||'None')+'. Core pp.34–35; your GM can change any of it.</p></details>';
+  if(!k)return h+line(esc(cls)+' belongings','Free clothes, weapons and armour to suit your class.','<button type="button" class="chip actionchip" onclick="APP.kitRoll()">Roll starting equipment</button>')+book+'</div>';
+  h+=line('Clothes',k.sets+' set'+(k.sets===1?'':'s'),k.sets&&!S.inventory.some(i=>i.name==="Clothes (worn)")?'<button type="button" class="chip" onclick="APP.kitClothes()">Add to my gear</button>':'')
+   +line('Weapons',k.weapons?free.length+' of '+k.weapons+' free '+(k.weapons===1?'weapon':'weapons')+' chosen'+(free.length?': '+free.map(esc).join(", "):''):'None',k.weapons>free.length?'<button type="button" class="chip" onclick="gearTab(\'weapons\')">Pick</button>':'')
+   +line('Armour',k.ap&&k.locs?'Up to AP '+k.ap+' on '+(k.locs===7?'every location':k.locs+' location'+(k.locs===1?'':'s'))+(armour.length?'. Free now: '+armour.map(esc).join(", "):''):'None',k.ap&&k.locs?'<button type="button" class="chip" onclick="APP.kitWear()">Put it on</button>':'')
+   +(row.transport.length?line('Transport','Agree it with your GM.','<select aria-label="Transport" onchange="APP.kitTransport(this.value)"><option value="">&mdash; choose &mdash;</option>'
+      +row.transport.map(t=>'<option'+(k.transport===t?' selected':'')+'>'+esc(t)+'</option>').join("")+'</select>'):'')
+   +'<p class="btnrow"><button type="button" class="chip" onclick="APP.kitRoll()">Roll again (ask your GM)</button></p>'+book;
   return h+'</div>';
 }
 
@@ -99,16 +96,16 @@ function shopHTML(){
      :'<p class="cs-empty">No weapons match. Clear the search or pick another type.</p>');
 }
 function gearWeaponsCardHTML(){
-  const k=kitNow(),free=kitFreeWeapons();
-  let h='<div class="card"><h3>Weapons</h3><p class="note">Tick what you own. “My styles” shows the weapons your Combat Styles cover. Core pp.63–65.</p>'
-   +'<div id="gearShop">'+shopHTML()+'</div>';
-  if(S.gearWeapons.length)h+='<h4>You own</h4><table class="alloc owned"><tr><th>Weapon</th><th>Damage</th><th>AP/HP</th><th class="num">ENC</th><th class="num">Cost</th>'+(k&&k.weapons?'<th>Starting equipment</th>':'')+'<th></th></tr>'
+  const k=kitNow(),free=kitFreeWeapons(),spare=k?k.weapons-free.length:0;
+  let h='';
+  if(S.gearWeapons.length)h+='<div class="card"><h3>Your weapons</h3><table class="alloc owned"><tr><th>Weapon</th><th>Damage</th><th>AP/HP</th><th class="num">ENC</th><th class="num">Cost</th>'+(k&&k.weapons?'<th>Free</th>':'')+'<th></th></tr>'
    +S.gearWeapons.map(n=>{const w=weaponByName(n);if(!w)return "";const on=free.includes(n);
      return '<tr><td>'+esc(w.name)+(w.group==="Ranged"?' <span class="note">Range '+esc(w.range||"—")+(Number(w.load)?', Load '+w.load:'')+(w.impaleSize&&w.impaleSize!=="—"?', Impale size '+esc(w.impaleSize):'')+'</span>':'')+'</td><td class="num">'+esc(csDamage(w))+'</td><td class="note">'+esc(w.apHp)+'</td><td class="num">'+w.enc+'</td>'
       +'<td class="num">'+(on?'<s>'+w.cost+'</s> 0':w.cost)+' sp</td>'
-      +(k&&k.weapons?'<td><label><input type="checkbox" '+(on?'checked ':'')+(!on&&free.length>=k.weapons?'disabled ':'')+'onchange="APP.kitWeapon(\''+jsq(n)+'\',this.checked)"> already mine</label></td>':'')
-      +'<td><button type="button" class="chip" aria-label="Remove '+esc(w.name)+'" onclick="APP.shopPick(\''+jsq(n)+'\')">×</button></td></tr>';}).join("")+'</table>';
-  return h+'</div>';
+      +(k&&k.weapons?'<td><input type="checkbox" aria-label="'+esc(w.name)+' is part of my starting equipment" '+(on?'checked ':'')+(!on&&free.length>=k.weapons?'disabled ':'')+'onchange="APP.kitWeapon(\''+jsq(n)+'\',this.checked)"></td>':'')
+      +'<td><button type="button" class="chip" aria-label="Remove '+esc(w.name)+'" onclick="APP.shopPick(\''+jsq(n)+'\')">×</button></td></tr>';}).join("")+'</table></div>';
+  h+='<div class="card"><h3>'+(S.gearWeapons.length?'Add another':'Pick your weapons')+'</h3>'+(spare>0?'<p class="note">You can still take <b>'+spare+' free</b> from your starting equipment.</p>':'')+'<div id="gearShop">'+shopHTML()+'</div></div>';
+  return h;
 }
 // Redraw only the table, keeping scroll, focus and the caret.
 function shopDraw(){

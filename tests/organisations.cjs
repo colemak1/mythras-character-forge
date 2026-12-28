@@ -119,14 +119,15 @@ test('OR-C03 an untouched same-day pick is a correction, not a departure',()=>{
 });
 // ---------- Route coverage (#284: the Cult step was not reachable) ----------
 // 2026-12-26: Community, Cult and Passions share the Background step.
-test('the Cult screen is reachable in both creation flows, on the Background step',()=>{
+test('Background: a new character sees no cult picker (owner, 2026-12-27); a cult member still gets the Cult screen, in both flows',()=>{
  for(const mode of ['full','quick']){
   run('allEntries=__allEntries;finalPct=__finalPct;S=freshState();S.creationMode="'+mode+'";normalizeState();');
   assert.equal(run('currentSteps().length'),run('stepFns().length'),mode+': names and screens line up');
   assert.equal(run('stepFns().every(f=>typeof f==="function")'),true,mode);
   const i=run('currentSteps().indexOf("Background")');assert.ok(i>0,mode);
   run('render=()=>{};viewOnlyBlock=()=>false;S.step='+(i-1)+';S.overrides[S.step]=true;APP.go('+i+')');assert.equal(run('S.step'),i,mode+': Next reaches it');
-  assert.match(run('stepFns()[S.step]()'),/APP\.pickCult\('sea'\)/,mode+': archetype picker shown');
+  assert.doesNotMatch(run('stepFns()[S.step]()'),/APP\.pickCult\(/,mode+': not offered to a new character');
+  run('S.cultMembership.archetype="sea"');assert.match(run('stepFns()[S.step]()'),/APP\.pickCult\('sea'\)/,mode+': a member can still change or leave');
   assert.equal(run('validate('+i+').ok'),true,mode+': optional step');
  }
 });

@@ -1839,8 +1839,8 @@ function creationReview(){
     if(!v.ok)add(name,S.overrides[i]?'override':'error',v.msg);
   });
   const events=S.age.coreEvents||[],count=coreBackgroundRollCount();
-  if(!S.age.coreEventsSkipped&&(events.length!==count||events.some(e=>!e||!Number.isInteger(e.roll)||e.roll<1||e.roll>100||!String(e.summary||'').trim())))
-    add('Concept','manual','Background events: these are optional (p.17). If using them, record the '+count+' age-based Core table result'+(count===1?'':'s')+' or agree the outcomes with your GM (pp.18–20,34). You can explicitly skip them on Concept. Mechanical effects are resolved with the GM.');
+  if(events.length&&!S.age.coreEventsSkipped&&(events.length!==count||events.some(e=>!e||!Number.isInteger(e.roll)||e.roll<1||e.roll>100||!String(e.summary||'').trim())))
+    add('Concept','manual','Background events: these are optional (p.17). If using them, record the '+count+' age-based Core table result'+(count===1?'':'s')+' or agree the outcomes with your GM (pp.18–20,34). They are kept under Age on Concept. Mechanical effects are resolved with the GM.');
   if(['senior','old'].includes(ageBand().key)||humanAgeingInfo()){
     if(S.age.ageingReview?.key!==ageingReviewKey()||!['resolved','override'].includes(S.age.ageingReview?.status))add('Concept','manual','Ageing: review the applicable bands with your GM and record the results or a GM review (pp.34,70–71).');
   }

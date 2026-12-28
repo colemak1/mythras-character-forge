@@ -39,7 +39,8 @@ const MAGIC=new Set(["Binding","Devotion","Exhort","Folk Magic","Invocation","Me
    License — the same Mythras engine, and the only *open* Mythras-family
    source for playable non-human characteristic dice. Its Human row is
    identical to core Mythras (STR/CON/DEX/POW/CHA 3d6, SIZ/INT 2d6+6), which
-   is the cross-check that the two agree.
+   is the cross-check that the two agree. Species marked playable are NOT from
+   there: the Dwarf is Core pp.239-241 and the rest are the owner's own.
 
    POINTS BUILD. Two different, individually faithful models meet here, and
    the seam is deliberate rather than smoothed over:
@@ -68,20 +69,40 @@ const MAGIC=new Set(["Binding","Devotion","Exhort","Folk Magic","Invocation","Me
    demi-human abilities. That is a Classic Fantasy rule, not core Mythras, and
    folding it in would silently inflate every plain human character this app
    has ever built — so it is omitted. */
+// To offer a species to players, give it `playable:true`: it joins Human in the Species list on Concept
+// (owner, 2026-12-27). Needs key, label, move, lifespan, blurb, dice for all seven, and traits as [name, text].
 const SPECIES=[
  {key:"human",label:"Human",move:6,pbPool:null,lifespan:"~100 years",
   blurb:"The core rulebook's default. Adaptable, fast-learning, found everywhere.",
   dice:{STR:"3d6",CON:"3d6",SIZ:"2d6+6",DEX:"3d6",INT:"2d6+6",POW:"3d6",CHA:"3d6"},
   traits:[]},
- {key:"dwarf",label:"Dwarf",move:4.5,lifespan:"~450 years",
-  blurb:"Mountain-hall crafters and miners: strong, tough, materialistic, deeply suspicious of magic.",
-  dice:{STR:"2d6+9",CON:"2d6+9",SIZ:"2d4+4",DEX:"3d6",INT:"2d6+6",POW:"3d6",CHA:"2d6+2"},
+ // Core pp.239-241 (dice, Move, abilities). Lifespan: the owner, 2026-12-28; Core gives none.
+ {key:"dwarf",label:"Dwarf",playable:true,move:4,lifespan:"~250 years",
+  blurb:"Short, squat and heavily built people of the deep halls. Clan comes first, and outsiders are watched.",
+  dice:{STR:"2d6+9",CON:"2d6+9",SIZ:"1d3+9",DEX:"3d6",INT:"2d6+6",POW:"3d6",CHA:"3d6"},
   traits:[
-   ["Darkvision","Sees 60 feet in dim light as though bright (Standard Perception rolls), and in darkness as though dim (Perception rolls are Hard), in shades of grey only. Does not work in magical darkness."],
-   ["Magic Resistance","Willpower rolls to resist Arcane magic are one Grade easier. No effect on Divine magic."],
-   ["Poison Resistance","Endurance rolls relating to poison are one Grade easier."],
-   ["Tunnel Sense","An Easy Perception roll detects stonework pits, deadfalls and traps, slopes and grades, approximate depth underground, new construction, and shifting walls, within 10 feet."],
-   ["Literate","Typically able to read and write any language they can speak."]]},
+   ["Earth Sense","In total darkness you fight and make Perception rolls with no penalty, as long as the target is within your INT in metres. Above ground the range is halved. Core p.215."],
+   ["Night Sight","You treat partial darkness as illuminated, and darkness as partial darkness. Core p.217."]]},
+ // The owner's own species (2026-12-28). Dice and lifespans are house rules, as is every trait marked so.
+ {key:"whisp",label:"Whisp",playable:true,move:4.5,lifespan:"~90 years",
+  blurb:"An offshoot of the gnomes from the high mountains, about three feet tall: light, quiet and quick-witted.",
+  dice:{STR:"2d6+3",CON:"2d6+4",SIZ:"1d3+1",DEX:"2d6+6",INT:"2d6+6",POW:"2d6+5",CHA:"3d6"},
+  traits:[
+   ["Night Sight","You treat partial darkness as illuminated, and darkness as partial darkness. Core p.217."],
+   ["Quiet-Footed","Stealth rolls are one grade easier while you are barefoot and in light armour or less. House rule."],
+   ["Rock-Born","Climbing rolls are one grade easier while you are barefoot. House rule."]]},
+ {key:"fellkin",label:"Fellkin",playable:true,move:6,lifespan:"~120 years",
+  blurb:"Tall, cold-born people descended from many bloodlines after the Fall, with horns, bone ridges and dark markings.",
+  dice:{STR:"2d6+7",CON:"2d6+7",SIZ:"2d6+12",DEX:"2d6+3",INT:"2d6+6",POW:"3d6",CHA:"2d6+2"},
+  traits:[
+   ["Coldborn","Cold counts as two steps warmer on the exposure table (Core p.84). Above 30\u00b0C you get no grace period before exposure starts. House rule."]]},
+ {key:"fallenelf",label:"Fallen Elf",playable:true,move:6,lifespan:"~200 years",
+  blurb:"Once immortal keepers of beauty and memory. When magic died, so did their immortality. Now they scavenge, endure and watch.",
+  dice:{STR:"2d6+3",CON:"2d6+3",SIZ:"2d6+7",DEX:"2d6+5",INT:"2d6+7",POW:"2d6+3",CHA:"3d6"},
+  traits:[
+   ["Night Sight","You treat partial darkness as illuminated, and darkness as partial darkness. Core p.217."],
+   ["Long Memory","Lore and Locale rolls about the old world or wild places are one grade easier. House rule."],
+   ["Shunned","Influence rolls are one grade harder with strangers who can see your ears, unless they need something from you. House rule."]]},
  {key:"elf",label:"Elf",move:6,lifespan:"~1,100 years",
   blurb:"Long-lived woodland folk — graceful, remote, keenly perceptive, and hard to charm.",
   dice:{STR:"2d6+4",CON:"3d6",SIZ:"2d6+4",DEX:"2d6+9",INT:"2d6+7",POW:"2d6+7",CHA:"3d6"},
@@ -158,7 +179,10 @@ const SPECIES=[
 const BUILD_FACTORS={"Lithe":1.06,"Medium":1.0,"Heavy":0.94};
 const HW_ANCHORS={
  human:   {heightAt:1.75,massPerSiz:5.8},
- dwarf:   {heightAt:1.45,massPerSiz:7.5},  // 4'9" — stocky, dense
+ dwarf:   {heightAt:1.45,massPerSiz:6.5},  // 4'9" — stocky, dense
+ whisp:   {heightAt:0.91,massPerSiz:5.5},  // the owner's sheet: 2'8" to 3'4", average 3'0"
+ fellkin: {heightAt:2.08,massPerSiz:5.2},  // about 6'10", long and lean
+ fallenelf:{heightAt:1.83,massPerSiz:5.0}, // tall, thin and stooped
  elf:     {heightAt:1.75,massPerSiz:5.2},  // human height, slender build
  gnome:   {heightAt:1.05,massPerSiz:5.5},  // 3'5"
  halfelf: {heightAt:1.75,massPerSiz:5.6},
@@ -182,10 +206,12 @@ const diceAvg=d=>Math.ceil(d.n*(d.sides+1)/2)+d.mod;
 function rollDice(d){let t=d.mod;for(let i=0;i<d.n;i++)t+=1+Math.floor(Math.random()*d.sides);return t;}
 // Precompute bounds / averages / points-build pool onto each species entry.
 SPECIES.forEach(sp=>{
-  sp.bounds={};sp.avg={};let sum=0;
+  sp.bounds={};sp.avg={};let sum=0,exact=0;
   CHARS.forEach(c=>{const d=parseDice(sp.dice[c]);
-    sp.bounds[c]=[diceMin(d),diceMax(d)];sp.avg[c]=diceAvg(d);sum+=sp.avg[c];});
+    sp.bounds[c]=[diceMin(d),diceMax(d)];sp.avg[c]=diceAvg(d);sum+=sp.avg[c];exact+=d.n*(d.sides+1)/2+d.mod;});
   sp.avgTotal=sum;
+  // Playable species follow Core p.218: the pool is the species' average total, rounded up (an Iqari has 108).
+  if(sp.playable&&sp.pbPool===undefined)sp.pbPool=Math.ceil(exact);
   // Human deliberately keeps the core rulebook's own flat pool (pbPool null
   // means "fall through to ARCHETYPES[tier].pbPoints"); demi-humans use the
   // CFI "racial averages + 6" model.
