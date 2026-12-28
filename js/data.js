@@ -68,6 +68,8 @@ const MAGIC=new Set(["Binding","Devotion","Exhort","Folk Magic","Invocation","Me
    demi-human abilities. That is a Classic Fantasy rule, not core Mythras, and
    folding it in would silently inflate every plain human character this app
    has ever built — so it is omitted. */
+// To offer a species to players, give it `playable:true`: it joins Human in the Species list on Concept
+// (owner, 2026-12-27). Needs key, label, move, lifespan, blurb, dice for all seven, and traits as [name, text].
 const SPECIES=[
  {key:"human",label:"Human",move:6,pbPool:null,lifespan:"~100 years",
   blurb:"The core rulebook's default. Adaptable, fast-learning, found everywhere.",

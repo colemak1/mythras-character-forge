@@ -2208,7 +2208,7 @@ function creatureTraitsHTML(c){
     rows.push('<b>As a character</b> '+'<label class="mnum"><input type="checkbox" '+(cs.pcPermitted?'checked':'')+' onchange="APP.gmCreatureState('+q+',\'pcPermitted\',this.checked)"> GM permits it as a player character</label> '+esc(e.reason)
      +(e.ok?(()=>{const pb=creaturePointsBuild(cr);return pb.ok?' Points Build: '+pb.pool+' points, all spent, each within '+Object.entries(pb.ranges).map(([k,r])=>k+' '+r.min+'–'+r.max).join(', ')+' (Core pp.8, 219).':' '+esc(pb.reason);})()
        +(()=>{const miss=creaturePcProblems(cr,true);return miss.length?' <span class="warn">Before a player can build it: '+esc(miss.join(' '))+'</span>':' <button class="chip sm" onclick="APP.gmCreatureCopyForPlayer('+q+')">Copy stat block for the player</button>'
-         +'<details><summary>Stat block for the player</summary><textarea readonly rows="6" aria-label="Stat block for the player">'+esc(creatureStatBlockText(cr))+'</textarea></details>';})():''));}
+         +'<details><summary>Stat block for the player</summary><textarea readonly rows="6" aria-label="Stat block for the player">'+esc(creatureStatBlockText(cr))+'</textarea></details> <small>The character creator no longer takes a pasted stat block.</small>';})():''));}
   // CRTR-B20: what the tracker has no controls for is shown as entered, for the GM.
   const gm=creatureGmResolved(cr);
   if(gm.traits.length||gm.abilities.length)rows.push('<b>GM-resolved</b> Applied by the GM as the entry describes; the app adds no effect of its own (Core pp.220–273).'

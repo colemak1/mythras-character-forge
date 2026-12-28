@@ -822,10 +822,11 @@ window.APP={
  // rolled or built is meaningless afterwards — same reasoning, and the same
  // confirmation, as switching character tier.
  pickSpecies(key){
-   if(key!=="human" && key!=="" && key!==null && S.species!==key){alert("That species can't be chosen for new characters.");return;}
+   if(key==="creature"&&S.species==="creature")return;
+   if(key!=="human" && key!=="" && key!==null && S.species!==key && !(Object.hasOwn(SPECIES_MAP,key)&&SPECIES_MAP[key].playable)){alert("That species can't be chosen for new characters.");return;}
    const nw=(key==="human"||!key)?(key||null):key;
    if(S.species===nw)return;
-   if(charsReady()&&!confirm("Switching species resets your characteristics — each species rolls its own characteristic dice. Continue?"))return;
+   if(charsReady()&&!confirm("Switching species resets your characteristics — each species rolls its own characteristic dice. Continue?")){render();return;}
    S.species=nw;S.creaturePc=null;
    CHARS.forEach(c=>S.chars[c]=null);S.poolA=[];S.poolB=[];S.assignA={};S.assignB={};
    render();},
@@ -1179,6 +1180,11 @@ window.APP={
  /* weapons & armour */
  toggleWeapon(name){const i=S.gearWeapons.indexOf(name);
    if(i>=0)S.gearWeapons.splice(i,1);else S.gearWeapons.push(name);render();},
+ // One armour for every place that can take it.
+ armorSuit(material){
+   S.armorSubstance??={};
+   for(const l of ARMOR_LOCATIONS)if(allArmorMaterialsFor(l).some(m=>m.name===material)){if(armorNameAt(l)!==material)delete S.armorSubstance[l];S.armor[l]=material;}
+   render();},
  setArmor(loc,material){
    const locations=loc==="Each Arm"||loc==="Each Leg"?["Right "+loc.slice(5),"Left "+loc.slice(5)]:[loc];
    S.armorSubstance??={};

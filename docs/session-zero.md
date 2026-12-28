@@ -20,7 +20,7 @@ The close count in `subsystem-plan.md` (now 8/8) stays, but it is no longer the 
 | # | What the GM and players need | Status | Left to do |
 |---|---|---|---|
 | 1 | Each player makes a human character on their own account, saves, and it reopens unchanged | **Ready** | Subsystem 1 closed |
-| 2 | A player can build a GM-approved creature character | **Ready** | Full build passed live 2026-11-10 (`session-zero-live-273-20261110.md`); the limb HP fix passed live (`creature-hp-live-275-20261110.md`) |
+| 2 | A player can build a GM-approved creature character | **Ready** | Full build passed live 2026-11-10 (`session-zero-live-273-20261110.md`); the limb HP fix passed live (`creature-hp-live-275-20261110.md`). Owner, 2026-12-27: pasting a creature is off the creator; his own species will be offered like Human (`playable:true` in `js/data.js`). Existing creature characters still work |
 | 3 | GM makes a campaign; players join with the code; New code, Remove and Make GM work | **Ready** | Passed live 2026-11-09 |
 | 4 | Starting gear and money, with costs and ENC added up | **Ready** | Subsystem 3 closed |
 | 5 | GM gives an item; the player sees it after reload | **Ready** | Passed live (one player at a time) |

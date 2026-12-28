@@ -149,8 +149,7 @@ function renderLedger(){
       +led("Magic Points",c.POW)
       +led("Healing Rate",healRate(c.CON))
       +led("Exp. Modifier",(xpMod(c.CHA)>=0?"+":"")+xpMod(c.CHA))
-      +led("Movement",moveText()+(moveRate().m!==moveBase()?' <span class="note">(base '+moveBase()+'m)</span>':""))
-      +led("Height / Weight",heightWeightText());
+      +led("Movement",moveText()+(moveRate().m!==moveBase()?' <span class="note">(base '+moveBase()+'m)</span>':""));
     h+='<h3>Hit Points</h3><table class="ledhp">'+(speciesDef()&&speciesDef().creature?playStateHPMax(S):hpLocsFinal(c.CON,c.SIZ)).map(([l,v])=>'<tr><td>'+l+'</td><td>'+v+'</td></tr>').join("")+'</table>';
   }
   const stepName=currentSteps()[S.step];
@@ -158,8 +157,7 @@ function renderLedger(){
     "Bonus Skills":["bonus",bonusPool(),"Bonus"],"Quick Skills":["quick",100,"Quick"]};
   const p=poolByName[stepName];
   if(p){const sp=aSum(p[0]);h+='<h3>'+p[2]+' points</h3>'+led("Spent",sp+" / "+p[1])+led("Remaining",p[1]-sp);}
-  if(S.money.dice.length){h+='<h3>Silver</h3>'+led("Starting",moneyTotal()+" sp")+led("Remaining",moneyRemaining()+" sp");}
-  if(stepName==="Money & Gear"){h+='<h3>Gear</h3>'+led("Total ENC",gearEncTotal())+led("Unencumbered limit",encLimit()??"—");}
+  if(S.money.dice.length&&stepName!=="Money & Gear"){h+='<h3>Silver</h3>'+led("Starting",moneyTotal()+" sp")+led("Remaining",moneyRemaining()+" sp");}
   $("#ledger").innerHTML=h;
 }
 const led=(k,v)=>'<div class="ledrow"><span>'+k+'</span><b>'+v+'</b></div>';
@@ -180,6 +178,7 @@ function renderFoot(){
   // hidden behind the fixed footer.
   requestAnimationFrame(()=>{
     document.documentElement.style.setProperty("--foot-h",foot.offsetHeight+"px");
+    const bar=document.querySelector(".sitota-header");if(bar&&bar.offsetHeight)document.documentElement.style.setProperty("--head-h",bar.offsetHeight+"px");
   });
 }
 
@@ -208,13 +207,28 @@ function innerParts(fn){HEAD_INNER=true;try{return fn();}finally{HEAD_INNER=fals
 function fld(label,inner){return '<div class="field"><label>'+label+'</label>'+inner+'</div>';}
 function tIn(obj,f,val,ph){return '<input type="text" value="'+esc(val)+'" placeholder="'+esc(ph||"")+'" onchange="APP.set(\''+obj+'\',\''+f+'\',this.value)">';}
 
+/* ---- skill tips: js/skill-tip.js shows the description on hover, focus or tap ---- */
+const STYLE_TIP="Your training with the weapons this style covers, used to attack and parry with them. Each Combat Style is its own skill.";
+function skillTipText(name){
+  if(/^Combat Style/.test(name))return {name:"Combat Style",text:STYLE_TIP,page:""};
+  return typeof skillInfo==="function"?skillInfo(name):null;
+}
+// The attribute alone, for a button or a list that is already a control.
+function skillAttr(name){return skillTipText(name)?' data-skill="'+esc(name)+'"':"";}
+// A skill's name as text that can be hovered, focused or tapped. `label` is what to show, if longer.
+function skillName(name,label){
+  return skillTipText(name)?'<span class="sk-tip" tabindex="0"'+skillAttr(name)+'>'+esc(label||name)+'</span>':esc(label||name);
+}
+const skillNames=list=>list.map(n=>skillName(n)).join(", ");
+
 function modeCard(){
+  const full=S.creationMode==="full";
   return '<div class="card"><h3>Creation method</h3><div class="modeseg">'
-   +'<button class="'+(S.creationMode==="full"?"on":"")+'" onclick="APP.setMode(\'full\')">Full Creation</button>'
-   +'<button class="'+(S.creationMode==="quick"?"on":"")+'" onclick="APP.setMode(\'quick\')">Quick Character</button>'
-   +'</div><p class="note">'+(S.creationMode==="full"
-     ?"Culture (100 pts) + Career (100 pts) + Bonus ("+bonusPool()+" pts, from your age) &mdash; full customisation."
-     :"A faster way: skip Culture and Career, pick three Professional Skills and an optional Combat Style, then spend a flat 100 points (5&ndash;15 per skill). Characteristics are generated the normal way either way.")
+   +'<button class="'+(full?"on":"")+'" onclick="APP.setMode(\'full\')">Full Creation</button>'
+   +'<button class="'+(full?"":"on")+'" onclick="APP.setMode(\'quick\')">Quick Character</button>'
+   +'</div><p class="note">'+(full
+     ?"Culture (100 pts) + Career (100 pts) + Bonus ("+bonusPool()+" pts, from your age)."
+     :"Skips Culture and Career: three Professional Skills, an optional Combat Style and 100 points.")
    +'</p></div>';
 }
 function archetypeCard(){
@@ -293,33 +307,23 @@ function creatureAnatomyTableHTML(locs){
 // mechanical effect at all; the band now sets the Bonus Skill Points pool and
 // the per-skill cap on the Bonus Skills step.
 function ageCard(){
-  const cur=ageBand();
-  const sp=speciesDef();
-  const tierExtra=ARCHETYPES[S.archetype].bonusExtra||0;
+  const cur=ageBand(),sp=speciesDef(),extra=ARCHETYPES[S.archetype].bonusExtra||0,late=["senior","old"].includes(cur.key);
   let h='<div class="card"><h3>Age</h3>'
-   +'<p class="note">Age sets how many Bonus Skill Points you get, and how many can go into one skill.</p>'
-   +'<table class="rt agetbl"><tr><th>Category</th><th>Age</th><th class="num">Bonus Skill Points</th><th class="num">Max per skill</th><th></th></tr>'
-   +AGE_CATEGORIES.map(a=>'<tr class="'+(cur.key===a.key?"agesel":"")+'">'
-     +'<td><b>'+esc(a.label)+'</b></td>'
-     +'<td class="num">'+esc(a.dice)+'</td><td class="num">'+a.bonus+(tierExtra?' <span class="note">+'+tierExtra+'</span>':"")+'</td>'
-     +'<td class="num">+'+a.cap+'</td>'
-     +'<td><button class="chip '+(cur.key===a.key?"on":"")+'" onclick="APP.pickAge(\''+a.key+'\')">'+(cur.key===a.key?"selected":"choose")+'</button></td></tr>').join("")
-   +'</table>';
-  h+='<div class="grid2" style="margin-top:10px">'
-   +fld("Exact age (years)",'<div style="display:flex;gap:6px"><input type="number" min="0" value="'+esc(S.age.years==null?"":S.age.years)+'" placeholder="'+esc(cur.dice)+'" onchange="APP.ageYears(this.value)">'
-     +'<button class="chip actionchip" onclick="APP.rollAge()">roll '+esc(cur.dice)+'</button></div>')
-   +fld("Resulting Bonus Skill Points",'<div class="agetotal">'+bonusPool()+' points &middot; max '+bonusCap()+' per skill</div>')
-   +'</div>';
+   +'<div class="agepick" role="group" aria-label="Age category">'+AGE_CATEGORIES.map(a=>{const on=cur.key===a.key;
+     return '<button type="button" class="'+(on?"on":"")+'" aria-pressed="'+on+'" onclick="APP.pickAge(\''+a.key+'\')"><b>'+esc(a.label)+'</b><span>'+esc(a.dice)+' years</span><span>'+(a.bonus+extra)+' points</span></button>';}).join("")+'</div>'
+   +'<div class="agerow"><label for="ageYears">Exact age</label><input id="ageYears" type="number" min="0" value="'+esc(S.age.years==null?"":S.age.years)+'" onchange="APP.ageYears(this.value)">'
+   +'<button type="button" class="chip actionchip" onclick="APP.rollAge()">roll '+esc(cur.dice)+'</button>'
+   +'<span class="note">'+bonusPool()+' Bonus Skill Points, up to '+bonusCap()+' in one skill</span></div>';
   const ageIssue=ageRangeIssue();
   if(ageIssue){
     h+='<p class="'+(ageRangeApproved()?'note':'warn')+'" role="status">'+esc(ageIssue)+(ageRangeApproved()?' GM exception recorded for this age and category.':'')+'</p>';
     if(Number.isInteger(S.age.years)&&S.age.years>=0&&!ageRangeApproved())h+='<button class="chip" onclick="APP.approveAgeRange()">Record GM exception for this age</button>';
   }
-  if(sp)h+='<p class="note">A '+esc(sp.label)+' lives '+esc(sp.lifespan)+', so these bands describe a very different span of life than they do for a human &mdash; the categories are about accumulated experience, not calendar years. Adjust the exact age to suit.</p>';
-  h+='<p class="note rulesrc">Age and Bonus Skill Points: Mythras Core p.34. Senior and Old starting characters are subject to ageing; the human ageing bands begin at 40 (Core pp.70–71).</p>';
+  if(sp&&sp.key!=="human"&&sp.lifespan)h+='<p class="note">A '+esc(sp.label)+' lives '+esc(sp.lifespan)+'. Pick the category for how experienced they are, then set the exact age to suit.</p>';
+  if(late)h+='<p class="note rulesrc">Senior and Old characters are subject to ageing, which starts at 40 for humans (Core pp.70–71).</p>';
   h+=ageingReviewBlock();
-  h+=coreBackgroundEventsBlock();
-  h+=lifeEventsBlock();
+  // Background and life events are no longer offered (owner, 2026-12-27). A character who already has some can still see and edit them.
+  if((S.age.coreEvents||[]).length||(S.age.events||[]).length)h+=fold("age-events","Recorded background events",coreBackgroundEventsBlock()+lifeEventsBlock(),false);
   return h+'</div>';
 }
 let AGE_RECORD_MSG="";
@@ -409,32 +413,6 @@ function lifeEventsBlock(){
 // here. Both figures are overridable — the point of the override boxes is
 // that anyone with the printed Height & Weight table can enter its exact
 // value and have it flow to the sheet and export like any other field.
-function heightWeightCard(){
-  const c=S.concept;
-  const hw=heightWeight();
-  let h='<div class="card"><h3>Height &amp; Weight</h3>';
-  if(!hw){
-    h+='<p class="note">Set characteristics first &mdash; height and weight are derived from SIZ, your species and your body frame. You can also type them in by hand once SIZ is known.</p>';
-    return h+'</div>';
-  }
-  const sp=speciesDef();
-  h+='<div class="hwreadout">'
-   +'<div class="hwbig"><span class="hwv">'+hw.m.toFixed(2)+'<small>m</small></span><span class="hwsub">'+hw.ft+'</span><span class="hwlbl">Height</span></div>'
-   +'<div class="hwbig"><span class="hwv">'+hw.kg+'<small>kg</small></span><span class="hwsub">'+hw.lb+' lb</span><span class="hwlbl">Weight</span></div>'
-   +'<div class="hwfrom">from SIZ <b>'+S.chars.SIZ+'</b> &middot; '+esc(sp?sp.label:"Human")+' &middot; '+esc(hw.build)+' frame'
-   +(hw.overriddenH||hw.overriddenW?'<br><span class="note">Hand-entered value in use (derived would be '+hw.derivedM.toFixed(2)+'m / '+hw.derivedKg+'kg).</span>':"")
-   +'</div></div>';
-  h+='<div class="grid2">'
-   +fld("Height override (metres)",'<input type="number" step="0.01" min="0" value="'+esc(c.heightM)+'" placeholder="'+hw.derivedM.toFixed(2)+'" onchange="APP.set(\'concept\',\'heightM\',this.value)">')
-   +fld("Weight override (kg)",'<input type="number" step="1" min="0" value="'+esc(c.weightKg)+'" placeholder="'+hw.derivedKg+'" onchange="APP.set(\'concept\',\'weightKg\',this.value)">')
-   +'</div>';
-  if(hw.ranges){
-    h+='<p class="note rulesrc">Core p. 9: height '+hw.ranges.height.join('&ndash;')+' cm; '+esc(hw.build)+' weight '+hw.ranges.weight.join('&ndash;')+' kg. The default is the midpoint, rounded for display. Enter a value above to choose your character&rsquo;s measurements.</p>';
-  }else{
-    h+='<p class="note">These nonhuman measurements are estimates. Enter your own values above to use the measurements appropriate to your species and setting.</p>';
-  }
-  return h+'</div>';
-}
 /* Homeland (AQ-11): the 20 Sit'ota nations of assets/atlas/atlas-data.json
    (tests/homeland.cjs keeps this list in step with it), or "Other" with a
    text box. The saved value stays the plain string S.concept.homeland, so
@@ -454,25 +432,39 @@ function homelandField(c){
    +'<option value="__other"'+(sel==="__other"?" selected":"")+'>Other&hellip;</option></select>'
    +(other?'<input type="text" id="homelandOther" class="homeland-other" aria-label="Other homeland" value="'+esc(c.homeland||"")+'" placeholder="e.g. a land beyond Sit\u2019ota" onchange="APP.setHomelandOther(this.value)">':"");
 }
+// Species a player can pick: Human, any in SPECIES (js/data.js) marked playable, and whatever this character already is.
+function speciesChoices(){return SPECIES.filter(sp=>sp.key==="human"||sp.playable||sp.key===S.species);}
+function speciesField(){
+  const cur=S.species||"human";
+  return fld("Species",'<select id="speciesSelect" onchange="APP.pickSpecies(this.value)">'
+   +speciesChoices().map(sp=>'<option value="'+sp.key+'" '+(cur===sp.key?"selected":"")+'>'+esc(sp.label)+'</option>').join("")
+   +(cur==="creature"&&speciesDef()?'<option value="creature" selected>'+esc(speciesDef().label)+'</option>':"")+'</select>');
+}
+// What the chosen species changes. Nothing for a human; the full card for a creature approved before 2026-12-27.
+function speciesNote(){
+  const sp=speciesDef();if(!sp||sp.key==="human")return "";
+  if(sp.creature)return fold("concept-species","About this species: "+esc(sp.label),speciesCard(),false);
+  return '<div class="card"><h3>'+esc(sp.label)+'</h3><p class="note">'+esc(sp.blurb||"")+'</p>'
+   +'<p class="note">'+CHARS.map(c=>'<b>'+c+'</b> '+esc(sp.dice[c])).join(" &middot; ")+' &middot; <b>Move</b> '+sp.move+'m</p>'
+   +sp.traits.map(([n,d])=>'<p class="note"><b>'+esc(n)+'</b> &mdash; '+esc(d)+'</p>').join("")+'</div>';
+}
 function stepConcept(){
   const c=S.concept;
-  return head("Concept","Who is this character? Keep it simple for now &mdash; the numbers come next.")
-  +'<div class="card"><div class="grid2">'
+  return head("Concept","Who is this character?")
+  +'<div class="card concept-card"><div class="portrait-field"><label for="characterPortrait">Portrait</label>'
+  +(c.portrait?'<img class="character-portrait" src="'+esc(c.portrait)+'" alt="Portrait of '+esc(c.name||'this character')+'">':'<div class="portrait-empty" aria-hidden="true"></div>')
+  +'<label class="chip portrait-pick" for="characterPortrait">'+(c.portrait?'Change':'Choose image')+'</label><input id="characterPortrait" class="portrait-file" type="file" accept="image/jpeg,image/png,image/webp" onchange="APP.setPortrait(this)">'
+  +(c.portrait?'<button type="button" class="chip" onclick="APP.clearPortrait()">Remove portrait</button>':'')+'</div>'
+  +'<div><div class="grid2">'
   +fld("Character name",tIn("concept","name",c.name,"e.g. Anathaym"))
   +fld("Player",tIn("concept","player",c.player,""))
-  +'<div class="portrait-field"><label for="characterPortrait">Character portrait (optional)</label>'
-  +(c.portrait?'<img class="character-portrait" src="'+esc(c.portrait)+'" alt="Portrait of '+esc(c.name||'this character')+'">':'')
-  +'<input id="characterPortrait" type="file" accept="image/jpeg,image/png,image/webp" onchange="APP.setPortrait(this)">'
-  +'<span class="note">Upload your own image. It is resized and saved with this character.</span>'
-  +(c.portrait?'<button type="button" class="chip" onclick="APP.clearPortrait()">Remove portrait</button>':'')+'</div>'
-  +fld("Gender",tIn("concept","gender",c.gender,""))
-  +fld("Age",'<div class="agemini">'+esc(S.age.years==null?"—":String(S.age.years))+' <span class="note">'+esc(ageBand().label)+' &mdash; set in the Age card below</span></div>')
+  +speciesField()
   +fld("Homeland",homelandField(c))
+  +fld("Gender",tIn("concept","gender",c.gender,""))
   +fld("Handedness",'<select onchange="APP.set(\'concept\',\'handed\',this.value)">'+["Right","Left","Ambidextrous"].map(o=>'<option '+(c.handed===o?"selected":"")+'>'+o+'</option>').join("")+'</select>')
-  +fld("Body frame",'<select onchange="APP.set(\'concept\',\'frame\',this.value)">'+["Lithe","Medium","Heavy"].map(o=>'<option '+(c.frame===o?"selected":"")+'>'+o+'</option>').join("")+'</select>')
-  +'</div>'+fld("Concept notes",'<textarea rows="3" onchange="APP.set(\'concept\',\'notes\',this.value)">'+esc(c.notes)+'</textarea>')
-  +'</div>'+modeCard()+ageCard()
-  +fold("concept-more","More options: heroic characters, species, height and weight",archetypeCard()+speciesCard()+heightWeightCard(),S.archetype!=="ordinary"||(S.species&&S.species!=="human"));
+  +'</div>'+fld("Notes",'<textarea rows="2" onchange="APP.set(\'concept\',\'notes\',this.value)">'+esc(c.notes)+'</textarea>')
+  +'</div></div>'+speciesNote()+ageCard()+modeCard()
+  +fold("concept-more","Heroic characters (Pulp and Paragon)",archetypeCard(),S.archetype!=="ordinary");
 }
 
 function stepChars(){
@@ -620,7 +612,7 @@ function allocTable(phase,rows,pool,min,max,quote,groupOrder){
      const bad=(v>max)||(min?((v>0||phase==="culture"&&r.required&&r.key!=="style:cult")&&v<min&&!styleException):(v<0));
      const groupHead=(groupOrder&&(i===0||rows[i-1].grp!==r.grp))
        ?'<tr class="allocgrp"><td colspan="4">'+esc(r.grp||"")+'</td></tr>':"";
-     return groupHead+'<tr class="'+(bad?"bad ":"")+(r.required?"req":"")+'"><td>'+esc(r.label)+'</td><td class="num">'+r.base+(r.plus40?" +40":"")+'</td>'
+     return groupHead+'<tr class="'+(bad?"bad ":"")+(r.required?"req":"")+'"><td>'+skillName(/^style:/.test(r.key)?"Combat Style":r.label,r.label)+'</td><td class="num">'+r.base+(r.plus40?" +40":"")+'</td>'
       +'<td><span class="stp"><button aria-label="decrease points" onclick="APP.aAdj(\''+phase+'\',\''+jsq(r.key)+'\',-1)">&minus;</button>'
       +'<input type="number" value="'+v+'" min="0" max="'+max+'" onchange="APP.aSet(\''+phase+'\',\''+jsq(r.key)+'\',this.value)">'
       +'<button aria-label="increase points" onclick="APP.aAdj(\''+phase+'\',\''+jsq(r.key)+'\',1)">+</button>'
@@ -653,8 +645,8 @@ function stepCulture(){
   h+='<div class="pickgrid">'+Object.keys(CULTURES).map(n=>'<button class="pick '+(S.culture===n?"on":"")+'" onclick="APP.pickCulture(\''+n+'\')"><span class="pn">'+n+'</span><div class="pd">'+CULTURES[n].blurb+'</div></button>').join("")+'</div>';
   if(!S.culture||!Object.hasOwn(CULTURES,S.culture))return h;
   const c=CULTURES[S.culture];
-  h+='<div class="card"><h3>Standard skills</h3><p class="note">'+c.std.join(", ")+(c.choice?"; <i>"+esc(c.choice.text)+"</i>":"")+'</p>';
-  if(c.choice){h+='<div class="choicechips">'+c.choice.from.map(sk=>'<button class="chip '+(S.cultChoice.includes(sk)?"on":"")+'" onclick="APP.cultChoice(\''+sk+'\')">'+sk+'</button>').join("")+'</div>';}
+  h+='<div class="card"><h3>Standard skills</h3><p class="note">'+skillNames(c.std)+(c.choice?"; <i>"+esc(c.choice.text)+"</i>":"")+'</p>';
+  if(c.choice){h+='<div class="choicechips">'+c.choice.from.map(sk=>'<button class="chip '+(S.cultChoice.includes(sk)?"on":"")+'"'+skillAttr(sk)+' onclick="APP.cultChoice(\''+sk+'\')">'+sk+'</button>').join("")+'</div>';}
   h+='<p class="note">Customs and Native Tongue gain <b>+40%</b> each, irrespective of the culture chosen (applied automatically).</p></div>';
   h+='<div class="card"><h3>Three professional skills</h3>'+profPickers("cult",c.prof,3)+'</div>';
   h+='<div class="card"><h3>Combat style <span class="note">(optional &mdash; &ldquo;If desired, select a single Combat Style&rdquo;)</span></h3>'
@@ -667,7 +659,6 @@ function stepCulture(){
   const rows=cultureReqKeys().map(k=>rowFor(k,true)).filter(Boolean);
   h+='<div class="card"><h3>Allocate 100 cultural points</h3>'
    +allocTable("culture",rows,100,5,15,"Mythras Core p.13: spend 100 points; developed skills receive 5–15 points, and a cultural Combat Style may receive zero. The optional Sit’ota house rule above also permits 1–4 style points.")+'</div>';
-  h+='<div class="card"><h3>Cultural passions</h3><p class="note">Suggested for '+S.culture+': '+c.passions.map(esc).join(" &middot; ")+' &mdash; set values on the Background step.</p></div>';
   return h;
 }
 // Ask explicitly instead of guessing which named language is native.
@@ -702,7 +693,7 @@ function profPickers(which,offers,slots){
     const hint=cur?hintFor(cur):null;
     h+='<div style="display:flex;gap:8px;align-items:center;margin:5px 0;flex-wrap:wrap">'
      +'<span class="note" style="width:18px">'+(i+1)+'.</span>'
-     +'<select onchange="APP.pickProf(\''+which+'\','+i+',this.value)"><option value="">&mdash; choose &mdash;</option>'
+     +'<select'+skillAttr(cur)+' aria-label="Professional Skill '+(i+1)+'" onchange="APP.pickProf(\''+which+'\','+i+',this.value)"><option value="">&mdash; choose &mdash;</option>'
      +(cur&&!parsed.some(o=>o.name===cur)?'<option value="'+esc(cur)+'" selected>'+esc(cur)+' (no longer offered)</option>':'')
      +options.filter(o=>o.name===cur||hintFor(o.name)||!picks.some((p,j)=>j!==i&&p===o.name)).map(o=>'<option value="'+esc(o.name)+'" '+(cur===o.name?"selected":"")+'>'+esc(o.name+(o.hint?" ("+o.hint+")":""))+'</option>').join("")+'</select>'
      +(hint?'<input type="text" value="'+esc(specs[i])+'" placeholder="speciality: '+esc(hint)+'" style="flex:1;min-width:160px" onchange="APP.profSpec(\''+which+'\','+i+',this.value)">':"")
@@ -730,7 +721,7 @@ function stepCareerCore(){
     h+='<div class="card"><h3>Build your custom career</h3>'
      +'<div class="field" style="margin-bottom:12px"><label>Career name</label><input type="text" value="'+esc(S.customCareer.name)+'" placeholder="e.g. Mercenary, Scholar, Scout" oninput="APP.customCareerName(this.value)" style="width:100%;"></div>'
      +'<div class="field" style="margin-bottom:12px"><label>Standard skills (up to seven including Combat Styles)</label><div class="choicechips">'
-     +STD.map(([sk,_])=>'<button class="chip '+(S.customCareer.std.includes(sk)?"on":"")+'" onclick="APP.customCareerStd(\''+sk+'\')">'+sk+'</button>').join("")
+     +STD.map(([sk,_])=>'<button class="chip '+(S.customCareer.std.includes(sk)?"on":"")+'"'+skillAttr(sk)+' onclick="APP.customCareerStd(\''+sk+'\')">'+sk+'</button>').join("")
      +'</div></div>'
      +'<div class="field" style="margin-bottom:12px"><label>Professional skill options (up to seven)</label>'
      +'<p class="note">List the skills offered by this career; you can choose up to three for your character afterwards. A specialised skill may be chosen more than once with different specialities, subject to GM agreement.</p>'
@@ -749,7 +740,7 @@ function stepCareerCore(){
   if(!S.career)return h;
   const k=S.customCareer.isCustom?{std:S.customCareer.std,styleSlots:Array(S.customCareer.styleSlots).fill(null)}:CAREERS[S.career];
   if(!k)return h;
-  h+='<div class="card"><h3>Standard skills</h3><p class="note">'+k.std.join(", ")+(k.styleSlots.length?"; Combat Style: "+k.styleSlots.map((s,i)=>s||("Combat Style "+(i+1))).join("; Combat Style: "):"")+'</p>'
+  h+='<div class="card"><h3>Standard skills</h3><p class="note">'+skillNames(k.std)+(k.styleSlots.length?"; Combat Style: "+k.styleSlots.map((s,i)=>s||("Combat Style "+(i+1))).join("; Combat Style: "):"")+'</p>'
    +(S.customCareer.isCustom?'<p style="margin-top:8px"><button class="chip" onclick="APP.editCustomCareer()">Edit custom career options</button></p>':"")+'</div>';
   if(k.styleSlots.length){
     h+='<div class="card"><h3>Career combat style'+(k.styleSlots.length>1?"s":"")+'</h3>';
@@ -788,7 +779,7 @@ function stepBonus(){
    +(tierExtra?', plus '+ARCHETYPES[S.archetype].label+'&rsquo;s +'+tierExtra+' (the more generous of the two caps applies, so '+cap+' here)':"")
    +'. Change it on the Concept step.</p>'
    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
-   +'<select onchange="APP.hobby(this.value)"><option value="">&mdash; no hobby skill &mdash;</option>'
+   +'<select'+skillAttr(S.hobby==="__combat_style__"?"Combat Style":S.hobby||"")+' onchange="APP.hobby(this.value)"><option value="">&mdash; no hobby skill &mdash;</option>'
    +'<option value="__combat_style__" '+(S.hobby==="__combat_style__"?"selected":"")+'>Combat Style</option>'
    +hobOff.map(n=>'<option '+(S.hobby===n?"selected":"")+'>'+n+'</option>').join("")+'</select>'
    +(S.hobby?'<input type="text" value="'+esc(S.hobbySpec)+'" placeholder="speciality / combat style name" onchange="APP.hobbySpec(this.value)">':"")
@@ -1172,38 +1163,39 @@ function cultHistoryCard(){
   return h+'</div>';
 }
 /* ---- step: Background (Passions, Core Community, Cult) ---- */
+// Passions only for now (owner, 2026-12-27). Family and cult notes a character already has stay editable, so nothing is stranded.
 function stepBackground(){
-  const c=S.community||{},hasC=["family","parents","siblings","reputation","resources","household","partyTie"].some(k=>String(c[k]||"").trim())||(c.connections||[]).length>0;
-  return head("Background","All optional. Passions matter most in play; the rest you can fill in now or leave for later.")
-   +innerParts(()=>fold("bg-passions","Passions",stepPassions(),true)
-     +fold("bg-community","Family, friends and enemies",stepCommunity(),hasC)
-     +fold("bg-cult","Cult, order or guild",stepCult(),!!S.cultMembership.archetype||(S.cultFormer||[]).length>0));
+  const c=S.community||{},kit=S.money.kit&&S.money.kit.transport;
+  const hasC=["family","parents","siblings","reputation","household","partyTie"].some(k=>String(c[k]||"").trim())||(c.connections||[]).length>0
+    ||(String(c.resources||"").trim()&&c.resources!==kit);
+  return stepPassions()
+   +innerParts(()=>(hasC?fold("bg-community","Family, friends and enemies",stepCommunity(),false):"")
+     +(S.cultMembership.archetype||(S.cultFormer||[]).length?fold("bg-cult","Cult, order or guild",stepCult(),false):""));
 }
 /* ---- passions ---- */
 function stepPassions(){
-  let h=head("Passions","Optional but recommended: a Loyalty, a Love and a Hate. Choose the target type for each Passion; starting values depend on what it is aimed at.");
-  h+='<div class="card">';
-  if(!S.passions.length)h+='<p class="note">No passions yet &mdash; add one below'+(S.culture?', or start from your culture&rsquo;s suggestions':"")+'.</p>';
+  let h=head("Background","What your character cares about most. Up to three Passions: a loyalty, a love and a hate work well.");
+  h+='<div class="card"><h3>Passions</h3>';
+  if(!S.passions.length)h+='<p class="note">None yet.</p>';
   if(S.passions.length>3)h+='<p class="note">A new character usually starts with up to three Passions (Core p.82). More can come in play, or if your GM agrees.</p>';
   S.passions.forEach((p,i)=>{
-    const t=PASSION_TYPES[p.type]||PASSION_TYPES.org;
-    h+='<div style="border:1px solid var(--line-soft);border-radius:6px;padding:10px;margin-bottom:8px">'
-     +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
-     +'<input type="text" value="'+esc(p.name)+'" placeholder="e.g. Loyalty to Clan Chieftain" style="flex:1;min-width:180px" onchange="APP.pas('+i+',\'name\',this.value)">'
-     +'<select onchange="APP.pas('+i+',\'type\',this.value)">'+Object.entries(PASSION_TYPES).map(([k,v])=>'<option value="'+k+'" '+(p.type===k?"selected":"")+'>'+v.label+'</option>').join("")+'</select>'
-     +'<button class="chip" onpointerdown="APP.delPas('+i+')" onclick="APP.delPas('+i+')">remove</button></div>'
-     +'<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:6px" class="note">'
-     +'Formula: '+t.calc
-     +(t.needs.includes("subjPOW")?' &nbsp;subject POW <input type="number" value="'+(p.subjPOW||"")+'" onchange="APP.pas('+i+',\'subjPOW\',this.value)">':"")
-     +(t.needs.includes("subjCHA")?' &nbsp;subject CHA <input type="number" value="'+(p.subjCHA||"")+'" onchange="APP.pas('+i+',\'subjCHA\',this.value)">':"")
-     +' &nbsp;&rarr; <b style="font-family:var(--mono);color:var(--bronze-hi)">'+passionVal(p)+'%</b>'
-      +(passionVal(p)==="?"?' <span class="note">Enter the subject characteristics to calculate this Passion.</span>':"")+'</div>'
-     +'<label class="note" style="display:block;margin-top:8px">GM-agreed starting percentage (optional; Core p.23) <input type="number" min="0" step="1" value="'+esc(p.startingOverride??'')+'" placeholder="Use formula" onchange="APP.pas('+i+',\'startingOverride\',this.value)"></label>'
-     +(p.startingOverride!=null?'<p class="note">Starting override replaces the formula; earned Passion changes still apply. Clear it to use the formula.</p>':'')+'</div>';
+    const t=PASSION_TYPES[p.type]||PASSION_TYPES.org,v=passionVal(p);
+    h+='<div class="passion"><div class="passion-main">'
+     +'<input type="text" aria-label="Passion" value="'+esc(p.name)+'" placeholder="e.g. Loyalty to my clan" onchange="APP.pas('+i+',\'name\',this.value)">'
+     +'<select aria-label="What it is aimed at" onchange="APP.pas('+i+',\'type\',this.value)">'+Object.entries(PASSION_TYPES).map(([k,v])=>'<option value="'+k+'" '+(p.type===k?"selected":"")+'>'+v.label+'</option>').join("")+'</select>'
+     +'<b class="passion-pct" title="'+esc(t.calc)+'">'+v+'%</b>'
+     +'<button type="button" class="chip" aria-label="Remove '+esc(p.name||"this Passion")+'" onpointerdown="APP.delPas('+i+')" onclick="APP.delPas('+i+')">&times;</button></div>';
+    if(t.needs.includes("subjPOW")||t.needs.includes("subjCHA"))h+='<div class="passion-needs note">'
+     +(t.needs.includes("subjPOW")?'<label>Their POW <input type="number" value="'+(p.subjPOW||"")+'" onchange="APP.pas('+i+',\'subjPOW\',this.value)"></label>':"")
+     +(t.needs.includes("subjCHA")?'<label>Their CHA <input type="number" value="'+(p.subjCHA||"")+'" onchange="APP.pas('+i+',\'subjCHA\',this.value)"></label>':"")
+     +(v==="?"?'<span>Enter the subject characteristics to calculate this Passion.</span>':"")+'</div>';
+    h+='<details class="passion-more"'+(p.startingOverride!=null?' open':'')+'><summary>How it&rsquo;s worked out</summary><p class="note">Formula: '+t.calc+'</p>'
+     +'<label class="note">GM-agreed starting percentage (Core p.23) <input type="number" min="0" step="1" value="'+esc(p.startingOverride??'')+'" placeholder="Use formula" onchange="APP.pas('+i+',\'startingOverride\',this.value)"></label>'
+     +(p.startingOverride!=null?'<p class="note">Starting override replaces the formula; earned Passion changes still apply. Clear it to use the formula.</p>':'')+'</details></div>';
   });
-  h+='<p><button class="chip" onpointerdown="APP.addPas()" onclick="APP.addPas()">+ add passion</button>'
-   +(S.culture?' <button class="chip" onclick="APP.pasFromCulture()">use '+S.culture+' suggestions</button>':"")
-   +(S.cultMembership.archetype?' <button class="chip" onclick="APP.pasFromCult()">use '+esc(S.cultMembership.name||cultArch().name)+' suggestion</button>':"")+'</p></div>';
+  h+='<p class="btnrow"><button type="button" class="chip actionchip" onpointerdown="APP.addPas()" onclick="APP.addPas()">+ add passion</button>'
+   +(S.culture?' <button type="button" class="chip" onclick="APP.pasFromCulture()">Add three ideas from '+S.culture+' culture</button>':"")
+   +(S.cultMembership.archetype?' <button type="button" class="chip" onclick="APP.pasFromCult()">use '+esc(S.cultMembership.name||cultArch().name)+' suggestion</button>':"")+'</p></div>';
   return h;
 }
 function passionVal(p){
@@ -1356,7 +1348,7 @@ function equipmentReference(){
     +rows.map(([name,...values])=>'<tr><th scope="row">'+name+'</th>'+values.map(value=>'<td>'+value+'</td>').join("")+'</tr>').join("")
     +'</tbody></table></div>';
   return '<details class="card"><summary>Equipment reference and GM procedures</summary>'
-    +'<h3>Ammunition and ordinary gear</h3><p>Core p.62 bundles: arrows 12 for 4 sp, quarrels 12 for 3 sp, sling bullets 20 for 1 sp, blowgun darts 6 for 2 sp, thrown darts 12 for 2 sp. Enter bundles as Inventory items using GM-approved ENC. For ordinary gear, services and upkeep, use the prices on pp.54–61 and apply local availability.</p>'
+    +'<h3>Ammunition and ordinary gear</h3><p>Core p.62 bundles: arrows 12 for 4 sp, quarrels 12 for 3 sp, sling bullets 20 for 1 sp, blowgun darts 6 for 2 sp, thrown darts 12 for 2 sp. Add bundles under Other gear with GM-approved ENC. Lockboxes vary (1–4 ENC, 75–250 sp), so add those by hand too (pp.60–61). For ordinary gear, services and upkeep, use the prices on pp.54–61 and apply local availability.</p>'
     +table("Siege weapons (Core p.64)",["Weapon","Damage","Range (m)","Load (rounds)","Crew min / max","Effects","AP / HP","Milieu","sp"],siege)
     +'<p>Siege projectiles are Beyond Enormous. Use effective and long ranges, and reduce loading by one Combat Round per crew member above the minimum, up to the listed maximum. Resolve shots and fortification damage with the GM (p.62).</p>'
     +table("Vehicles (Core p.64)",["Vehicle","Occupants","Cargo ENC","Draw","Milieu","sp"],vehicles)
@@ -1366,56 +1358,90 @@ function equipmentReference(){
     +'<p>Per Task Round, critical adds 50%, success adds 25%, failure adds 0%, and fumble subtracts 25%. At 100% the result is acceptable. Use the quality and enhancement rules on pp.66–67 for substandard work, enhancements earned within four rounds and optional refinement. Track the result with the GM.</p>'
     +'<p>Use Additional silver spent for off-character purchases if they come out of these funds. The reference does not add cargo or crew equipment to personal ENC.</p></details>';
 }
+/* ---- step: money & gear ----
+   Owner, 2026-12-27: the old page showed everything at once. Now a bar keeps
+   silver and load in view, and four tabs show one job at a time. Every tab is
+   in the page (the others are hidden), so nothing is lost by switching. */
+const GEAR_TABS=[["money","Money"],["weapons","Weapons"],["armour","Armour"],["items","Other gear"]];
+let GEAR_TAB="money",GEAR_SPLIT=false;
+function gearTab(t){GEAR_TAB=t;render();const b=document.getElementById("geartab-"+t);if(b&&b.focus)b.focus({preventScroll:true});}
+function gearSplit(on){GEAR_SPLIT=!!on;render();}
+const spText=n=>(Math.round(n*100)/100).toLocaleString("en-US")+" sp";
+function gearBar(label,value,share,bad){
+  return '<div class="purse-item'+(bad?' bad':'')+'"><span>'+label+'</span><b>'+value+'</b><i aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,share*100))+'%"></i></i></div>';
+}
+function purseHTML(){
+  const rolled=S.money.dice.length>0,total=moneyTotal(),left=moneyRemaining(),enc=gearEncTotal(),limit=encLimit(),st=encStatus();
+  const heavy=st&&st.level!=="ok";
+  return '<div class="purse" role="status">'
+   +(rolled?gearBar("Silver left",spText(left)+' <small>of '+spText(total)+'</small>',total>0?left/total:0,left<0)
+     :'<div class="purse-item"><span>Silver left</span><b>Not rolled yet</b><i aria-hidden="true"><i style="width:0"></i></i></div>')
+   +gearBar("Load",enc+(limit!==null?' <small>of '+limit+' ENC</small>':' <small>ENC</small>'),limit?enc/limit:0,heavy)
+   +'<div class="purse-item"><span>Armour penalty</span><b>&minus;'+armourPenaltyToInit()+' <small>Initiative</small></b></div>'
+   +(rolled&&left<0?'<p class="warn">Over budget by '+spText(-left)+'. Drop something to carry on.</p>':"")
+   +(heavy?'<p class="'+(st.level==="bad"?"warn":"note")+'">'+st.msg+'</p>'+encEffectPanel():"")+'</div>';
+}
+function moneyPanelHTML(){
+  const quick=S.creationMode==="quick",mult=quick?S.money.quickMult:(S.culture?CULTURES[S.culture].money:null),classes=SOCIAL_CLASSES[S.culture],m=S.money;
+  if(mult===null)return '<div class="card"><p class="warn">Pick a culture first. It decides how much silver you start with.</p></div>';
+  const own=m.socialClass&&!(classes||[]).some(([n])=>n===m.socialClass),rolled=m.classRoll&&m.classRoll.culture===S.culture&&m.classRoll.className===m.socialClass;
+  let h='<div class="card"><h3>Your money</h3>';
+  if(classes)h+='<div class="gearline"><div><b>Social class</b><span class="note">'+(rolled?'Rolled '+esc(String(m.classRoll.roll))+'.':'Roll, or agree one with your GM.')+'</span></div><div class="gearline-do">'
+    +'<button type="button" class="chip actionchip" onclick="APP.rollSocialClass()">Roll d100</button>'
+    +'<select aria-label="Social class" onchange="APP.pickSocialClass(this.value)"><option value="">&mdash; choose &mdash;</option>'+(own?'<option value="" selected>'+esc(m.socialClass)+'</option>':"")
+    +classes.map(([n,mod])=>'<option value="'+esc(n)+'" '+(m.socialClass===n?"selected":"")+'>'+esc(n)+' (&times;'+mod+')</option>').join("")+'</select></div></div>';
+  if(quick)h+='<div class="gearline"><div><b>Silver multiplier</b><span class="note">Pick one to suit the character. 50 is typical.</span></div><div class="gearline-do"><input type="number" aria-label="Silver multiplier" value="'+mult+'" onchange="APP.mon(\'quickMult\',this.value)"></div></div>';
+  h+='<div class="gearline"><div><b>Starting silver</b><span class="note">4d6 &times; '+mult+(m.mod!==1?' &times; '+m.mod:'')+'</span></div><div class="gearline-do">'
+   +(m.dice.length?m.dice.map(v=>'<span class="dicechip">'+v+'</span>').join("")+'<b class="silver">'+spText(moneyTotal())+'</b>':"")
+   +'<button type="button" class="chip actionchip" onclick="APP.rollMoney()">'+(m.dice.length?"Roll again":"Roll 4d6")+'</button></div></div>'
+   +(m.eventAdjustment?'<p class="note">Includes '+m.eventAdjustment+' sp from background events.</p>':"");
+  h+='<details class="gearmore"'+(own||m.spent?' open':'')+'><summary>Change by hand</summary><div class="grid3">'
+   +fld("Your own social class",'<input type="text" value="'+esc(m.socialClass)+'" placeholder="e.g. Freeman" onchange="APP.mon(\'socialClass\',this.value)">')
+   +fld("Money modifier",'<input type="number" step="any" value="'+m.mod+'" onchange="APP.mon(\'mod\',this.value)">')
+   +fld("Other silver spent",'<input type="number" step="any" value="'+m.spent+'" onchange="APP.mon(\'spent\',this.value)">')
+   +'</div></details></div>';
+  if(!quick&&typeof kitCardHTML==="function")h+=kitCardHTML();
+  return h;
+}
+function armourPanelHTML(){
+  const M='<option value="" selected disabled>Choose&hellip;</option>',opt=(m,on)=>'<option value="'+esc(m.name)+'" '+(on?"selected":"")+'>'+esc(m.name)+(m.ap?' (AP '+m.ap+')':'')+(m.custom?" ★":"")+'</option>';
+  const same=l=>armorNameAt("Right "+l)===armorNameAt("Left "+l),split=GEAR_SPLIT||!same("Arm")||!same("Leg");
+  const rows=split?ARMOR_LOCATIONS.map(l=>[l,l,l]):[["Head","Head","Head"],["Chest","Chest","Chest"],["Abdomen","Abdomen","Abdomen"],["Arms","Each Arm","Right Arm"],["Legs","Each Leg","Right Leg"]];
+  const changed=ARMOR_LOCATIONS.filter(loc=>armorNameAt(loc)!=="None"&&Object.hasOwn(ARMOR_MAP,armorNameAt(loc)));
+  return '<div class="card"><h3>Armour</h3><p class="note">Armour Points (AP) come off every blow to that place.</p><div class="armour">'
+   +'<div class="armourrow suit"><b>Whole suit</b><select aria-label="Same armour everywhere" onchange="APP.armorSuit(this.value)">'+M+allArmorMaterialsFor("Chest").map(m=>opt(m)).join("")+'</select><span></span></div>'
+   +rows.map(([label,key,read])=>{const pair=key.startsWith("Each "),cost=armorCostAt(read)*(pair?2:1);
+     return '<div class="armourrow"><label for="arm-'+key.replace(" ","-")+'">'+label+'</label><select id="arm-'+key.replace(" ","-")+'" onchange="APP.setArmor(\''+jsq(key)+'\',this.value)">'
+      +allArmorMaterialsFor(key).map(m=>opt(m,armorNameAt(read)===m.name)).join("")+'</select><span class="note">'+(armorApAt(read)?'<b>AP '+armorApAt(read)+'</b> &middot; '+armorEncAt(read)*(pair?2:1)+' ENC &middot; '+spText(cost):'&mdash;')+'</span></div>';}).join("")
+   +'<p class="note"><label><input type="checkbox" '+(split?'checked ':'')+(split&&!GEAR_SPLIT?'disabled ':'')+'onchange="gearSplit(this.checked)"> Different armour on each arm or leg</label></p></div>'
+   +(changed.length?'<details class="gearmore"'+(ARMOR_LOCATIONS.some(armorSubstanceAt)?' open':'')+'><summary>Change what it&rsquo;s made of (GM approved)</summary><div class="grid3">'
+     +changed.map(loc=>fld(loc+' material','<select onchange="APP.setArmorSubstance(\''+jsq(loc)+'\',this.value)"><option value="">Default</option>'
+       +Object.entries(MATERIAL_ENC_MULT).map(([name,mult])=>'<option value="'+esc(name)+'" '+(armorSubstanceAt(loc)===name?'selected':'')+'>'+esc(name)+' (&times;'+mult+')</option>').join("")+'</select>')).join("")+'</div></details>':"")+'</div>';
+}
+function itemsPanelHTML(){
+  const rows=S.inventory.map((it,i)=>'<tr><td><input type="text" aria-label="Item" value="'+esc(it.name)+'" placeholder="What is it?" onchange="APP.inv('+i+',\'name\',this.value)"></td>'
+    +'<td class="num" data-h="Qty"><input type="number" aria-label="How many" min="0" value="'+it.qty+'" onchange="APP.inv('+i+',\'qty\',this.value)"></td>'
+    +'<td class="num" data-h="ENC"><input type="number" aria-label="ENC each" min="0" step="0.5" value="'+it.enc+'" onchange="APP.inv('+i+',\'enc\',this.value)"></td>'
+    +'<td class="num" data-h="sp"><input type="number" aria-label="Price each" min="0" step="0.01" value="'+(it.cost||0)+'" onchange="APP.inv('+i+',\'cost\',this.value)"></td>'
+    +'<td class="num" data-h="Worn"><input type="checkbox" aria-label="Worn everyday clothing" '+(it.wornClothing===true?'checked':'')+' onchange="APP.inv('+i+',\'wornClothing\',this.checked)"></td>'
+    +'<td><button type="button" class="chip" aria-label="Remove '+esc(it.name||"this item")+'" onpointerdown="APP.invDel('+i+')" onclick="APP.invDel('+i+')">&times;</button></td></tr>').join("");
+  return '<div class="card"><h3>Other gear</h3><div class="gearadd"><select aria-label="Add an item from the book" onchange="APP.addCoreTool(this.value)"><option value="">Add from the book&hellip;</option>'
+   +CORE_TOOLS.map(([name,enc,cost],i)=>'<option value="'+i+'">'+esc(name)+' &middot; '+cost+' sp</option>').join("")
+   +'</select><button type="button" class="chip" onpointerdown="APP.invAdd()" onclick="APP.invAdd()">+ Something else</button></div>'
+   +(rows?'<table class="alloc items"><tr><th>Item</th><th class="num">Qty</th><th class="num">ENC</th><th class="num">sp</th><th class="num" title="Everyday clothes you are wearing weigh nothing">Worn</th><th></th></tr>'+rows+'</table>'
+     +'<p class="note">Tick Worn for everyday clothes you have on: they weigh nothing.'+(zeroEncItemCount()>=20?' Every 20 weightless items count as 1 ENC; you have '+zeroEncItemCount()+'.':'')+'</p>'
+     :'<p class="gearempty">Nothing here yet.</p>')
+   +(encSpeciesScale()!==1?'<p class="note">Listed ENC '+gearEncListed()+', scaled for '+esc(speciesDef().label||speciesDef().key)+' size (Core p.77).</p>':'')+'</div>'+equipmentReference();
+}
 function stepMoney(){
-  const mult=S.creationMode==="quick"?S.money.quickMult:(S.culture?CULTURES[S.culture].money:null);
-  let h=head("Money & Gear","Set your social class, see what you already own, then buy the rest. Costs and weight are added up for you.");
-  h+='<div class="card"><h3>Starting money</h3>'
-   +'<div class="rulequote">&ldquo;Barbarians: 4d6 &times;50 &middot; Civilised: 4d6 &times;75 &middot; Nomadic: 4d6 &times;25 &middot; Primitive: 4d6 &times;10 silver pieces. Multiply the character&rsquo;s starting money by the Money Modifier to determine the available cash&hellip;&rdquo;</div>'
-   +(S.creationMode==="quick"?fld("Money multiplier (no culture in Quick Character &mdash; pick one to match the concept, e.g. 50)",'<input type="number" value="'+mult+'" onchange="APP.mon(\'quickMult\',this.value)">'):"")
-   +(mult===null?'<p class="warn">Pick a culture first &mdash; the multiplier depends on it.</p>':
-   '<p><button class="chip" onclick="APP.rollMoney()">Roll 4d6</button> '
-    +(S.money.dice.length?S.money.dice.map(v=>'<span class="dicechip">'+v+'</span>').join("")+' &times; '+mult+' &times; modifier':"")+'</p>'
-   +(SOCIAL_CLASSES[S.culture]?fld("Social class (Culture &amp; Community, p.24)",'<select onchange="APP.pickSocialClass(this.value)"><option value="">&mdash; choose, or type your own below &mdash;</option>'
-     +SOCIAL_CLASSES[S.culture].map(([nm,mod])=>'<option value="'+esc(nm)+'" '+(S.money.socialClass===nm?"selected":"")+'>'+esc(nm)+' (&times;'+mod+')</option>').join("")+'</select>'):"")
-   +(SOCIAL_CLASSES[S.culture]?'<p><button class="chip" onclick="APP.rollSocialClass()">Roll social class (d100)</button> '+(S.money.classRoll&&S.money.classRoll.culture===S.culture&&S.money.classRoll.className===S.money.socialClass?'<span class="note">Rolled '+esc(String(S.money.classRoll.roll))+': '+esc(S.money.classRoll.className)+'.</span>':'')+'</p><p class="note">Core p.21: roll unless already determined; choosing or rerolling requires GM agreement. Background resources remain a GM decision.</p>':'')
-   +'<div class="grid3" style="margin-top:8px">'
-   +fld("Social class (or type your own)",'<input type="text" value="'+esc(S.money.socialClass)+'" placeholder="e.g. Freeman" onchange="APP.mon(\'socialClass\',this.value)">')
-   +fld("Money modifier",'<input type="number" step="any" value="'+S.money.mod+'" onchange="APP.mon(\'mod\',this.value)">')
-   +fld("Other silver spent",'<input type="number" step="any" value="'+S.money.spent+'" onchange="APP.mon(\'spent\',this.value)">')
-   +'</div>'
-   +(()=>{const gc=gearCostTotal(),ic=inventoryCostTotal(),extra=S.money.spent||0,spent=gc+ic+extra,total=moneyTotal(),remaining=total-spent,over=remaining<0;
-     return (S.money.dice.length?'<p style="margin-top:6px">Starting money: <b style="font-family:var(--mono);color:var(--bronze-hi)">'+total+' sp</b>'
-       +(S.money.eventAdjustment?' &nbsp;&middot;&nbsp;  includes '+S.money.eventAdjustment+' sp from background events':'')
-       +' &nbsp;&middot;&nbsp; weapons &amp; armour: <b style="font-family:var(--mono)">'+gc+' sp</b>'+' &nbsp;&middot;&nbsp; inventory: <b style="font-family:var(--mono)">'+ic+' sp</b>'
-       +(extra?' &nbsp;&middot;&nbsp; additional: <b style="font-family:var(--mono)">'+extra+' sp</b>':'')
-       +' &nbsp;&middot;&nbsp; remaining: <b class="'+(over?"warn":"")+'" style="font-family:var(--mono)">'+remaining+' sp</b></p>':'')
-     +(over?'<p class="warn" style="margin-top:4px">Over budget by '+(-remaining)+' sp &mdash; drop some gear or reduce additional spending before this step will pass.</p>':'');})()
-   +'<p class="note">The 4d6 roll sets your silver. Social class multiplies it, and comes from its own d100 roll or your GM (Core p.24).</p>')
-   +'</div>';
-  if(S.creationMode!=="quick"&&typeof kitCardHTML==="function")h+=kitCardHTML();
-  if(typeof gearWeaponsCardHTML==="function")h+=gearWeaponsCardHTML();
-  h+='<div class="card"><h3>Armour</h3><p class="note">Armour Table (Economics &amp; Equipment, p.58). Armour Points (AP) reduce damage to that location; worn armour counts as half its packed ENC, and total worn ENC also reduces Initiative (see below).</p>'
-   +'<div class="grid3">'+ARMOR_LOCATIONS.map(loc=>fld(loc,'<select onchange="APP.setArmor(\''+jsq(loc)+'\',this.value)">'
-     +allArmorMaterialsFor(loc).map(m=>'<option value="'+esc(m.name)+'" '+(armorNameAt(loc)===m.name?"selected":"")+'>'+(m.ap?'AP '+m.ap+' · ':'')+esc(m.name)+(m.custom?" ★":"")+'</option>').join("")+'</select>')).join("")+'</div>'
-   +'<p class="note">Set both limbs together:</p><div class="grid2">'+["Each Arm","Each Leg"].map(loc=>fld(loc,'<select onchange="APP.setArmor(\''+jsq(loc)+'\',this.value)"><option value="" selected disabled>Choose armour for both</option>'+allArmorMaterialsFor(loc).map(m=>'<option value="'+esc(m.name)+'">'+esc(m.name)+' (AP '+m.ap+')</option>').join("")+'</select>')).join("")+'</div>'
-   +'<details'+(ARMOR_LOCATIONS.some(armorSubstanceAt)?' open':'')+'><summary>Armour material overrides (GM approved)</summary><p class="note">Core p.58. Choose a material when your GM confirms it is suitable for the construction. Changes apply to ENC and Initiative. Default uses the listed construction ENC.</p><div class="grid3">'
-   +ARMOR_LOCATIONS.filter(loc=>armorNameAt(loc)!=="None"&&Object.hasOwn(ARMOR_MAP,armorNameAt(loc))).map(loc=>fld(loc+' material','<select onchange="APP.setArmorSubstance(\''+jsq(loc)+'\',this.value)"><option value="">Default</option>'
-     +Object.entries(MATERIAL_ENC_MULT).map(([name,mult])=>'<option value="'+esc(name)+'" '+(armorSubstanceAt(loc)===name?'selected':'')+'>'+esc(name)+' (&times;'+mult+')</option>').join("")+'</select>')).join("")+'</div></details>'
-   +'<p class="note" style="margin-top:6px">Armour ENC (worn, halved): <b style="font-family:var(--mono)">'+armorEncTotal()+'</b> &nbsp;&middot;&nbsp; Armour Penalty to Initiative: <b style="font-family:var(--mono)">-'+armourPenaltyToInit()+'</b></p></div>';
-  h+='<div class="card"><h3>Inventory</h3><form onsubmit="event.preventDefault();APP.addCoreTool(this.elements.tool.value)"><label>Core tool <select name="tool" required><option value="">Choose a tool</option>'
-   +CORE_TOOLS.map(([name,enc,cost],i)=>'<option value="'+i+'">'+esc(name)+' · '+enc+' ENC · '+cost+' sp</option>').join("")
-   +'</select></label> <button class="chip" type="submit">Add tool</button></form><p class="note">Core pp.60–61. Confirm availability with the GM. Enter variable-price gear manually, including lockboxes (1–4 ENC, 75–250 sp). Mark only worn everyday clothing. Split worn and spare clothing into separate rows.</p><table class="alloc"><tr><th>Item</th><th class="num">Qty</th><th class="num">ENC each</th><th>Worn clothing</th><th class="num">sp each</th><th></th></tr>'
-   +S.inventory.map((it,i)=>'<tr><td><input type="text" value="'+esc(it.name)+'" style="width:100%" onchange="APP.inv('+i+',\'name\',this.value)"></td>'
-    +'<td class="num"><input type="number" value="'+it.qty+'" onchange="APP.inv('+i+',\'qty\',this.value)"></td>'
-    +'<td class="num"><input type="number" min="0" step="0.5" value="'+it.enc+'" onchange="APP.inv('+i+',\'enc\',this.value)"></td>'
-    +'<td><input type="checkbox" aria-label="Worn everyday clothing" '+(it.wornClothing===true?'checked':'')+' onchange="APP.inv('+i+',\'wornClothing\',this.checked)"></td>'
-    +'<td class="num"><input type="number" min="0" step="0.01" value="'+(it.cost||0)+'" onchange="APP.inv('+i+',\'cost\',this.value)"></td>'
-    +'<td><button class="chip" aria-label="remove item" onpointerdown="APP.invDel('+i+')" onclick="APP.invDel('+i+')">&times;</button></td></tr>').join("")
-   +'</table><p style="margin-top:8px"><button class="chip" onpointerdown="APP.invAdd()" onclick="APP.invAdd()">+ add item</button> &nbsp;<span class="note">Inventory ENC: <b style="font-family:var(--mono)">'+inventoryEncTotal()+'</b> &nbsp;&middot;&nbsp; Total gear ENC (weapons + armour + inventory): <b style="font-family:var(--mono)">'+gearEncTotal()+'</b>'+(encSpeciesScale()!==1?' (listed ENC '+gearEncListed()+', scaled for '+esc(speciesDef().label||speciesDef().key)+' size, Core p.77)':'')
-   +(zeroEncItemCount()?' &nbsp;&middot;&nbsp; Zero-ENC items: '+zeroEncItemCount()+' ('+Math.floor(zeroEncItemCount()/20)+' ENC per complete group of 20)':'')
-   +(encLimit()!==null?' &nbsp;&middot;&nbsp; Unencumbered limit (STR&times;2): <b style="font-family:var(--mono)">'+encLimit()+'</b>':"")+'</span>'
-   +(encStatus()&&encStatus().level!=="ok"?'<p class="'+(encStatus().level==="bad"?"warn":"note")+'" style="margin-top:4px">'+encStatus().msg+'</p>'+encEffectPanel():"")+'</p></div>';
-  return h+equipmentReference();
+  const n={weapons:S.gearWeapons.length,armour:ARMOR_LOCATIONS.filter(l=>armorApAt(l)>0).length?1:0,items:S.inventory.length};
+  const panel={money:moneyPanelHTML,weapons:()=>typeof gearWeaponsCardHTML==="function"?gearWeaponsCardHTML():"",armour:armourPanelHTML,items:itemsPanelHTML};
+  const at=GEAR_TABS.findIndex(([k])=>k===GEAR_TAB),next=GEAR_TABS[at+1];
+  return head("Money & Gear","Roll your silver, then spend it.")+purseHTML()
+   +'<div class="geartabs" role="tablist" aria-label="Money and gear">'+GEAR_TABS.map(([k,l])=>'<button type="button" role="tab" id="geartab-'+k+'" aria-controls="gearpanel-'+k+'" aria-selected="'+(GEAR_TAB===k)+'" onclick="gearTab(\''+k+'\')">'+l
+     +(k==="armour"?(n.armour?' <span>✓</span>':''):n[k]?' <span>'+n[k]+'</span>':'')+'</button>').join("")+'</div>'
+   +GEAR_TABS.map(([k])=>'<div role="tabpanel" id="gearpanel-'+k+'" aria-labelledby="geartab-'+k+'"'+(GEAR_TAB===k?'':' hidden')+'>'+panel[k]()+'</div>').join("")
+   +(next?'<p class="gearnext"><button type="button" class="chip" onclick="gearTab(\''+next[0]+'\')">Next: '+next[1]+' &rarr;</button></p>':"");
 }
 /* ---- step: sheet & export ---- */
 // One key/value row for the dense sheet's small boxes (Player & Character,

@@ -1283,7 +1283,7 @@ function pmSkillsPanelHTML(){
     const pin='<button class="pmx-pin'+(pinned?" on":"")+'" aria-pressed="'+pinned+'" title="'+(pinned?"Unpin":"Pin to the top")+'" onclick="APP.playTogglePin(\''+jsq(e.key)+'\')">'+(pinned?"&#9733;":"&#9734;")+'</button>';
     return '<div class="pm-skillrow'+(cbt?" cbt":"")+'" data-search="'+esc((e.label+" "+(e.formula||"")).toLowerCase())+'">'
      +pin+(fluency?"":fumbleflag)
-     +'<span class="pmx-skn"><button type="button" class="nm pmx-sknm" onclick="APP.pmSkillInfo(\''+jsq(e.key)+'\')" title="What this skill covers">'+esc(e.label)+'</button>'
+     +'<span class="pmx-skn"><button type="button" class="nm pmx-sknm" onclick="APP.pmSkillInfo(\''+jsq(e.key)+'\')"'+(skillAttr(e.grp==="Combat Style"?"Combat Style":e.label)||' title="What this skill covers"')+'>'+esc(e.label)+'</button>'
      +(baseFmt?'<span class="base">'+esc(baseFmt)+'</span>':'')+'</span>'
      +'<span class="lead"></span>'
      +(fluency?'<span class="pctval" title="Spoken fluency">'+pctTxt+'</span>':'<span class="pctval" onclick="APP.toggleGradePop(\''+jsq(e.key)+'\',\''+jsq(e.label)+'\',event)" title="Click for Difficulty Grades">'+pctTxt+'</span>'
