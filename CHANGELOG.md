@@ -10,7 +10,7 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 Owner, 2026-12-27:
 
 - **Skills explain themselves.** Hover over a skill, tab to it or tap it to see what it's for: Culture, Career, Bonus Skills, Quick Skills and Play Mode.
-- **Concept** is one short page. Background and life events, pasting in a creature, body frame, and height and weight are gone. Species is a list; it holds Human until the owner's own species are added (`playable:true` in `js/data.js`).
+- **Concept** is one short page. Background and life events, pasting in a creature, body frame, and height and weight are gone. Species is a list: Human, Dwarf, Whisp, Fellkin and Fallen Elf (`playable:true` in `js/data.js`). The Dwarf now uses Core pp.239-241 instead of Classic Fantasy; the other three are the owner's own (house species). Their Points Build pool follows Core p.218.
 - **Culture** no longer lists cultural passions. **Background** is only Passions, with a button for the culture's ideas.
 - **Money & Gear** is rebuilt: a bar keeps silver, load and armour penalty in view, and Money, Weapons, Armour and Other gear are tabs. A whole suit of armour goes on in one choice. The long notes are gone or folded away.
 - Characters who already have events, family notes, a cult or an approved creature keep them, and can still edit them.

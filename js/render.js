@@ -445,7 +445,7 @@ function speciesNote(){
   const sp=speciesDef();if(!sp||sp.key==="human")return "";
   if(sp.creature)return fold("concept-species","About this species: "+esc(sp.label),speciesCard(),false);
   return '<div class="card"><h3>'+esc(sp.label)+'</h3><p class="note">'+esc(sp.blurb||"")+'</p>'
-   +'<p class="note">'+CHARS.map(c=>'<b>'+c+'</b> '+esc(sp.dice[c])).join(" &middot; ")+' &middot; <b>Move</b> '+sp.move+'m</p>'
+   +'<p class="note">'+CHARS.map(c=>'<b>'+c+'</b> '+esc(sp.dice[c])).join(" &middot; ")+' &middot; <b>Move</b> '+sp.move+'m &middot; <b>Lifespan</b> '+esc(sp.lifespan)+'</p>'
    +sp.traits.map(([n,d])=>'<p class="note"><b>'+esc(n)+'</b> &mdash; '+esc(d)+'</p>').join("")+'</div>';
 }
 function stepConcept(){

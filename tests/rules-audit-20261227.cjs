@@ -85,7 +85,7 @@ test('p.38: an unfamiliar weapon and Fatigue do not add up; the hardest one coun
 });
 test("p.77: a load is scaled by the species' average SIZ over 13",()=>{
  setup();run('S.gearWeapons=["Dagger"];S.inventory=[{name:"Rope",enc:13,qty:1}];S.species=null');const human=run('gearEncTotal()');assert.equal(human,run('gearEncListed()'));assert(human>=13);
- for(const [k,siz] of [['human',13],['halfling',8],['dwarf',9],['halforc',16]]){run('S.species="'+k+'"');assert.equal(run('gearEncTotal()'),Math.round(human*siz/13*10)/10,k);}
+ for(const [k,siz] of [['human',13],['halfling',8],['dwarf',11],['halforc',16]]){run('S.species="'+k+'"');assert.equal(run('gearEncTotal()'),Math.round(human*siz/13*10)/10,k);}
  run('S.species=null');
 });
 console.log(passed+' audit tests passed');

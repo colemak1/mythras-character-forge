@@ -29,9 +29,9 @@ test('recorded events, family notes and cults an older character has stay reacha
  setup('S.cultMembership.archetype="sea"');assert.match(step('Background'),/Cult, order/);
 });
 test('a species marked playable is picked like Human, and nothing else is offered',()=>{
- setup();assert.deepEqual(json('speciesChoices().map(s=>s.key)'),['human']);
+ const own=['human','dwarf','whisp','fellkin','fallenelf'];setup();assert.deepEqual(json('speciesChoices().map(s=>s.key)'),own);
  let said='';ctx.alert=m=>{said=m;};run('APP.pickSpecies("elf")');assert.equal(run('S.species'),null);assert.match(said,/can't be chosen/);
- run('SPECIES_MAP.elf.playable=true');assert.deepEqual(json('speciesChoices().map(s=>s.key)'),['human','elf']);
+ run('SPECIES_MAP.elf.playable=true');assert.deepEqual(json('speciesChoices().map(s=>s.key)'),[...own,'elf']);
  ctx.confirm=()=>false;run('APP.pickSpecies("elf")');assert.equal(run('S.species'),null,'saying no changes nothing');ctx.confirm=()=>true;
  run('APP.pickSpecies("elf")');assert.equal(run('S.species'),'elf');assert.equal(run('S.chars.STR'),null);assert.match(step('Concept'),/Sharp Vision/);assert.match(step('Concept'),/<option value="elf" selected>/);
  run('APP.pickSpecies("human");delete SPECIES_MAP.elf.playable');assert.equal(run('S.species'),'human');
@@ -55,5 +55,15 @@ test('a whole suit goes on in one go, and arms or legs can still differ',()=>{
  setup();const mail=run('ARMOR_MATERIALS.find(m=>m.ap===6).name');ctx.__m=mail;run('APP.armorSuit(__m)');assert(json('ARMOR_LOCATIONS.map(armorApAt)').every(a=>a===6));
  let h=run('armourPanelHTML()');assert.match(h,/id="arm-Each-Arm"/);assert.doesNotMatch(h,/id="arm-Right-Arm"/);
  run('APP.setArmor("Left Arm","None")');h=run('armourPanelHTML()');assert.match(h,/id="arm-Right-Arm"/);assert.match(h,/id="arm-Left-Arm"/,'different arms are never hidden behind one row');
+});
+test("the dwarf is Core's (pp.239-241), and the owner's species hold together",()=>{
+ const sp=json('SPECIES_MAP.dwarf');assert.deepEqual(sp.dice,{STR:'2d6+9',CON:'2d6+9',SIZ:'1d3+9',DEX:'3d6',INT:'2d6+6',POW:'3d6',CHA:'3d6'});assert.equal(sp.move,4);assert.deepEqual(sp.traits.map(t=>t[0]),['Earth Sense','Night Sight']);
+ for(const [k,pool,lo,hi] of [['dwarf',88,1.4,1.5],['whisp',73,.78,1.02],['fellkin',90,1.85,2.27],['fallenelf',81,1.55,2.05]]){
+  assert.equal(json('SPECIES_MAP.'+k+'.pbPool'),pool,k+': Core p.218 pool');
+  for(const end of [0,1]){setup();run('S.species="'+k+'";CHARS.forEach(c=>{S.chars[c]=SPECIES_MAP.'+k+'.bounds[c]['+end+'];})');const m=run('heightWeight().m');assert(m>=lo&&m<=hi,k+' '+m);assert(json('hpLocs(S.chars.CON,S.chars.SIZ)').length===7||Object.keys(json('hpLocs(S.chars.CON,S.chars.SIZ)')).length>=5,k);assert(!/NaN|undefined/.test(JSON.stringify(json('hpLocs(S.chars.CON,S.chars.SIZ)')))&&!/undefined|NaN/.test(String(run('dmCalc(S.chars.STR,S.chars.SIZ)'))),k);}
+  setup();run('APP.pickSpecies("'+k+'")');assert.equal(run('S.species'),k);assert.equal(run('moveBase()'),json('SPECIES_MAP.'+k+'.move'));
+  for(const t of json('SPECIES_MAP.'+k+'.traits'))assert(step('Concept').includes(t[0]),k+' shows '+t[0]);
+ }
+ assert.doesNotMatch(JSON.stringify(json('SPECIES_MAP.fellkin')),/claw|passion/i,'the owner cut both');
 });
 console.log(passed+' passed');
