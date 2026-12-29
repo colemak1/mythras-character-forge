@@ -273,9 +273,7 @@ body[data-sitota-view="wiki"] .wiki-search::placeholder{color:var(--bone-dim)}
 body[data-sitota-view="wiki"] .wiki-search:focus{outline:2px solid var(--sitota-gold);outline-offset:2px}
 body[data-sitota-view="wiki"] .wiki-results{margin:0 0 28px;max-width:780px}
 /* Long rules chapters and campaign details stay paper-toned for readability. */
-body:is([data-sitota-view="campaign"],[data-sitota-view="board"],[data-sitota-view="wiki"],[data-sitota-view="pits"]) .menuwrap .card,
-body[data-sitota-view="wiki"] .wiki-article,
-body[data-sitota-view="wiki"] .wiki-corestub{
+body:is([data-sitota-view="campaign"],[data-sitota-view="board"],[data-sitota-view="wiki"],[data-sitota-view="pits"]) .menuwrap .card{
   background:var(--sitota-paper);
   background-image:none;
   color:var(--sitota-ink);
@@ -284,8 +282,7 @@ body[data-sitota-view="wiki"] .wiki-corestub{
   box-shadow:none;
 }
 body:is([data-sitota-view="campaign"],[data-sitota-view="board"],[data-sitota-view="wiki"],[data-sitota-view="pits"]) .menuwrap .card::before{content:none}
-body:is([data-sitota-view="campaign"],[data-sitota-view="board"],[data-sitota-view="wiki"],[data-sitota-view="pits"]) .menuwrap :is(.card h3,.card h4),
-body[data-sitota-view="wiki"] .wiki-article :is(h1,h2,h3,h4,h5){
+body:is([data-sitota-view="campaign"],[data-sitota-view="board"],[data-sitota-view="wiki"],[data-sitota-view="pits"]) .menuwrap :is(.card h3,.card h4){
   color:var(--bone-dim);
   font-family:var(--sitota-display);
   text-transform:none;
@@ -295,12 +292,7 @@ body:is([data-sitota-view="campaign"],[data-sitota-view="board"]) .menuwrap .car
   font-size:27px;
   font-weight:500;
 }
-body[data-sitota-view="wiki"] .wiki-article h1{font-size:42px}
-body[data-sitota-view="wiki"] .wiki-article h3{font-size:29px}
-body[data-sitota-view="wiki"] .wiki-article{max-width:950px;padding:36px 48px 48px}
-body[data-sitota-view="wiki"] .wiki-corenote{border-left-color:var(--line);background:var(--ink-0)}
 body[data-sitota-view="wiki"] .rulesrc{color:var(--sitota-muted)}
-body[data-sitota-view="wiki"] .wiki-article .rulesrc{color:var(--bone-dim)}
 /* Campaign board lists retain their white-paper controls and status colours. */
 body[data-sitota-view="board"] .pb-card{
   border:1px solid var(--line);
@@ -627,7 +619,6 @@ body[data-sitota-view="world"] .st-copy{color:var(--bone)}
     width:calc(100% - 40px);
     padding:30px 0 70px;
   }
-  body[data-sitota-view="wiki"] .wiki-article{padding:25px}
 }
 @media(max-width:600px){
     body:is([data-sitota-view="account"],[data-sitota-view="library"]) .mmenu-topbar{padding-right:0;gap:12px;align-items:flex-start;min-height:58px}

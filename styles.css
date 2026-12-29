@@ -698,69 +698,18 @@ body.play-mode #rail,body.play-mode #ledger,body.play-mode .foot{display:none}
 .hb-diebtn{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:12px;color:var(--bone)}
 .hb-diebtn b{min-width:26px;text-align:center}
 .hb-checkrow{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--bone)}
-/* Rules Wiki (see wiki.js/wiki-data.js) -- lives in .menuwrap like the rest
-   of the parchment-themed screens; this adds the search box/results list,
-   the badge marking core-rulebook-only stub chapters, and prose typography
-   for .wiki-article since its headings/paragraphs/tables aren't wrapped in
-   a .card the way every other block of body text in this app is. */
-.wiki-search{width:100%;max-width:520px;display:block;margin:0 auto 18px;padding:10px 16px;font-size:14px}
+/* Rules page search. The chapters themselves are styled in sitota-rules.css. */
+.wiki-search{width:100%;max-width:520px;display:block;margin:0 0 18px;padding:10px 16px;font-size:14px}
 .wiki-results{max-width:640px;margin:0 auto 24px;display:flex;flex-direction:column;gap:6px}
 .wiki-resrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:color-mix(in srgb,var(--ink-1) 72%,transparent);border:1px solid var(--line);border-radius:3px;padding:8px 12px}
 .wiki-resrow:hover{border-color:var(--accent);background:color-mix(in srgb,var(--ink-1) 90%,transparent)}
 .wiki-restitle{font-family:"Fraunces",serif;font-size:13px;color:var(--bone);letter-spacing:.02em}
 .wiki-rescrumb{font-size:11px;color:color-mix(in srgb,var(--bone) 60%,transparent);font-family:"Fraunces",serif;font-style:italic}
-.wiki-corebadge{display:inline-block;font-size:9px;text-transform:uppercase;letter-spacing:.05em;font-family:"Fraunces",serif;font-weight:700;color:var(--accent);border:1px solid var(--line);border-radius:2px;padding:1px 5px;vertical-align:2px}
-.wiki-corenote{border-left:3px solid var(--line);background:color-mix(in srgb,var(--accent) 10%,transparent);padding:8px 12px;margin:10px 0;font-size:12.5px;color:color-mix(in srgb,var(--bone) 75%,transparent)}
-.wiki-article{max-width:760px;margin:0 auto;background:color-mix(in srgb,var(--ink-1) 72%,transparent);border:1.5px solid var(--line);border-radius:3px;box-shadow:0 6px 18px -10px rgba(42,20,6,.3);padding:22px 26px 30px}
-.wiki-article h1{font-family:"Fraunces",serif;font-size:24px;letter-spacing:.03em;color:var(--bone);margin-bottom:14px}
-.wiki-article h3,.wiki-article h4,.wiki-article h5,.wiki-article h6{font-family:"Fraunces",serif;letter-spacing:.02em;color:var(--bone);margin:18px 0 6px}
-.wiki-article h3{font-size:17px}
-.wiki-article h4{font-size:14.5px}
-.wiki-article h5,.wiki-article h6{font-size:12.5px;text-transform:uppercase}
-.wiki-article p{color:color-mix(in srgb,var(--bone) 85%,transparent);font-size:14px;line-height:1.55;margin:8px 0}
-.wiki-article ul{margin:6px 0 6px 22px;color:color-mix(in srgb,var(--bone) 85%,transparent);font-size:14px;line-height:1.5}
-.wiki-article li{margin:2px 0}
-.wiki-sec{margin-top:6px}
-.wiki-tcap{font-family:"Fraunces",serif;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-top:14px}
-.wiki-twrap{overflow-x:auto;margin:6px 0 12px}
-.wiki-table{border-collapse:collapse;width:100%;font-size:13px}
-.wiki-table th,.wiki-table td{border:1px solid var(--line);padding:5px 9px;text-align:left;white-space:nowrap}
-.wiki-table th{background:color-mix(in srgb,var(--accent) 14%,transparent);font-family:"Fraunces",serif;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--bone)}
-.wiki-toc{background:color-mix(in srgb,var(--accent) 8%,transparent);border:1px solid var(--line);border-radius:3px;padding:10px 16px;margin:14px 0}
-.wiki-toc b{font-family:"Fraunces",serif;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}
-.wiki-toc ul{margin:6px 0 0;padding:0;list-style:none;columns:3 220px;column-gap:24px}
-.wiki-article .wiki-toc li{margin:0;break-inside:avoid}
-.wiki-toc button{background:none;border:0;padding:4px 0;font:inherit;font-size:14px;color:var(--bone);text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
-.wiki-toc button:hover{text-decoration-color:currentColor}
-.wiki-toc button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.wiki-sec{scroll-margin-top:90px}
 .wiki-pg{font-family:inherit;font-size:13px;font-weight:400;letter-spacing:0;color:color-mix(in srgb,var(--bone) 70%,transparent);white-space:nowrap}
 .wiki-ressnip{font-size:13.5px;line-height:1.45;color:color-mix(in srgb,var(--bone) 85%,transparent)}
 .wiki-hits{margin-top:26px}
 .wiki-hits h2{font-family:"Fraunces",serif;font-size:20px;margin:0 0 10px;color:var(--bone)}
 .wiki-hits .wiki-resrow{margin-bottom:8px}
-.wiki-table{line-height:1.45}
-.wiki-table td{white-space:normal;vertical-align:top}
-.wiki-table td:first-child{white-space:nowrap;font-weight:600}
-.wiki-views{margin:0 0 6px}
-.wiki-exact{margin:10px 0 18px;border-left:3px solid var(--line);padding-left:16px}
-.wiki-exact>summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0;color:var(--bone)}
-.wiki-exact>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.wiki-src,.wiki-foot{font-size:13px!important}
-.wiki-src{text-align:right}
-.wiki-node{scroll-margin-top:90px}
-.wiki-article ol{margin:6px 0 6px 22px;color:color-mix(in srgb,var(--bone) 85%,transparent);font-size:14px;line-height:1.5}
-.wiki-article em{font-style:italic}
-.wiki-box{margin:14px 0;padding:8px 16px;border:1px solid var(--line);border-radius:3px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
-.wiki-article .wiki-box h6{margin:8px 0 4px;text-transform:none;font-size:14px}
-.wiki-wide{font-size:12px}
-.wiki-wide th,.wiki-wide td{padding:4px 6px}
-#wikiFull h3{margin-top:34px}
-#wikiFull h4,.wiki-exact h4{font-size:20px}
-#wikiFull h5,.wiki-exact h5{font-size:17px;text-transform:none}
-#wikiFull h6,.wiki-exact h6{font-size:15px;text-transform:none}
-#wikiFull .wiki-table td:first-child,.wiki-exact .wiki-table td:first-child{white-space:normal}
-#wikiFull .wiki-toc .wiki-l2{padding-left:14px}
 @media (max-width:880px){
   .mmenu-hero{grid-template-columns:1fr}
   .mmenu-hero-left h1{font-size:34px}

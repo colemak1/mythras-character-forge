@@ -5,6 +5,17 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Rules page is just the book
+
+Owner, 2026-12-28: each chapter is now the book's own text, open from the start, with no pulldowns and no second version. The site's short summaries are gone. The words are exact; the layout is ours.
+
+- **Easier to read:** larger text, clear headings, tinted side boxes, and tables with proper columns (numbers centred, ticks instead of X, small tables kept small). Creature numbers sit together on a card.
+- **Easier to get around:** the chapter starts at the top of the page, with previous, all chapters and next above and below it. The contents list stays beside the text and marks where you are. "See page 80" is now a link to that rule.
+- **Text repairs, checked against the printed pages:** the Dwarf, Elf and Halfling stat blocks were missing. Two Background Events, the Loss of Control table, the swimming-in-armour rule and a chase example were scrambled. Tables split across pages are joined, and tables filed under the wrong heading are back where they belong.
+- Search covers the whole text and opens the chapter at the right heading.
+
+**Tests:** `tests/rules-page.cjs` checks that laying the text out never changes a word, that page links open the right chapter, and that the book's Action Point, Damage Modifier and Hit Point tables match the rules code (it used to check our summary tables). `tests/rules-book.cjs` checks the creature stat blocks; its checks on links from summaries went with the summaries.
+
 ## A calmer character creator
 
 Owner, 2026-12-27:
