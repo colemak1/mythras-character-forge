@@ -1,6 +1,6 @@
 /* Rules chapters: the books' own text, laid out for a screen (js/wiki.js).
    Colours come from sitota-theme.css. */
-.wiki-article{color:var(--bone);font-family:var(--font-ui)}
+body[data-sitota-view="wiki"] .wiki-article{color:var(--bone);font-family:var(--font-ui)}
 .wiki-article :is(h1,h2,h3,h4){font-family:var(--font-display);color:var(--bone);font-weight:600;letter-spacing:0;line-height:1.2;text-transform:none}
 .wiki-article h1{font-size:44px;margin:8px 0 22px}
 #wikiFull{display:grid;grid-template-columns:240px minmax(0,760px);gap:0 56px;align-items:start}

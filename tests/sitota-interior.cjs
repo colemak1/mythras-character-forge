@@ -32,7 +32,7 @@ assert(!css.includes('body[data-sitota-view="play"]'),'Play Mode must not be res
 assert(css.includes(':not([data-sitota-view="play"])'),'shared styles must explicitly exclude Play Mode');
 assert(!css.includes('@media print'),'leave existing print and sheet styles untouched');
 assert(!/data-sitota-view="play"\] \.pm-/.test(css),'no Play Mode selectors');
-assert.match(css,/body\[data-sitota-view="wiki"\] \.wiki-article/);
+assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'..','sitota-rules.css'),'utf8'),/body\[data-sitota-view="wiki"\] \.wiki-article/);
 assert(!css.includes('@media print'),'preserve existing Play Mode and sheet print rules');
 assert(!css.includes('data-sitota-view="sheet"] .app'),'Printable sheet should not be themed as a dark app');
 assert(!css.includes('assets/sitota-hero'),'Interior must not duplicate the licensed painting');
