@@ -1,5 +1,5 @@
 // The books' exact wording on the Rules page (data/rules/*.json, js/wiki-book.js): the files are sound, every
-// rule points at a real passage, the version stamp matches the text, and tables agree with the app's own rules.
+// chapter shows its text, the version stamp matches the text, and tables agree with the app's own rules.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.join(__dirname,'..'),dir=path.join(root,'data/rules');
 const c=vm.createContext({console,window:{},document:{getElementById:()=>null}});
@@ -22,11 +22,7 @@ for(const [f,nodes] of Object.entries(book)){
   let p=0;for(const n of nodes){assert(n.p>=p-3,f+' pages run in order at '+n.h);p=Math.max(p,n.p);n.b.forEach(b=>check(b,f+' / '+n.h));}
 }
 assert(tables>400&&words>150000,tables+' tables, '+words+' words');
-// Every rule on the page has its wording, every passage exists, and every file is reachable.
-const sections=json('WIKI_CORE_ONLY').flatMap(ch=>ch.sections.map(s=>s.id)),map=json('WIKI_BOOK_PASSAGES');
-assert.deepEqual(Object.keys(map).sort(),sections.slice().sort());
-for(const [id,refs] of Object.entries(map)){assert(refs.length,id);for(const r of refs)assert(run('wikiPassage('+JSON.stringify(r)+').length'),id+' -> '+r);
-  const h=run('wikiExactHTML('+JSON.stringify(id)+')');assert.doesNotMatch(h,/undefined|\[object|NaN/,id);assert.match(h,/wiki-src/);}
+// Every file is reachable, and every chapter has its text.
 assert.deepEqual([...new Set(Object.values(json('WIKI_BOOK_FILES')).flat())].sort(),files.map(f=>f.slice(0,-5)));
 for(const ch of json('WIKI_CORE_ONLY')){const h=run('wikiFullHTML(wikiFindChapter('+JSON.stringify(ch.id)+'))');assert(h.length>5000,ch.id);assert.doesNotMatch(h,/undefined|\[object|NaN/,ch.id);}
 // The book's tables and the app's own data say the same thing.
@@ -38,8 +34,13 @@ assert(listed.length>=40);assert.deepEqual(listed.filter(n=>!appEffects.has(n)),
 for(const n of listed)assert(book['combat-core'].some(x=>norm(x.h).startsWith(n)&&x.l>1),'described: '+n);
 const spells=json('FOLK_MAGIC.map(s=>s.n)').map(norm),heads=new Set(book['folk-core'].map(n=>norm(n.h.replace(/\(.*/,''))));
 assert.deepEqual(spells.filter(s=>!heads.has(s)&&!heads.has(s.replace(/x$/,''))),[],'every Folk Magic spell is described');
+// Every creature has its numbers, and the playable species that come from the book match it (Core pp.239-250).
+const stats=Object.fromEntries(book['creatures-core'].flatMap(n=>n.b).filter(b=>b.tb&&b.tb[0][2]==='Attributes').map(b=>[b.tb[0][0],b.tb]));
+assert(Object.keys(stats).length>=57,'creature stat blocks: '+Object.keys(stats).length);
+const dice=n=>Object.fromEntries(stats[n].slice(1).filter(r=>r[0]).map(r=>[r[0].slice(0,3),r[0].slice(5).replace(/ .*/,'')]));
+assert.deepEqual(dice('Dwarf'),json('SPECIES_MAP.dwarf.dice'));for(const n of ['Elf','Halfling'])assert.equal(Object.keys(dice(n)).length,7,n);
 // Search finds the wording, best match first.
 run('wikiBuildBookIndex()');
 assert.equal(run('wikiBookSearch("bleed")[0].title'),'Bleed');assert.equal(run('wikiBookSearch("iqari")[0].title'),'Iqari');
 assert.equal(run('wikiBookSearch("zzzz").length'),0);
-console.log('PASS '+files.length+' chapters, '+words+' words, '+tables+' tables, '+sections.length+' rules linked');
+console.log('PASS '+files.length+' chapters, '+words+' words, '+tables+' tables');
