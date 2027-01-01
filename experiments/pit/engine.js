@@ -86,7 +86,8 @@ function hashSeed(text){let h=2166136261;for(const c of String(text)){h^=c.charC
 /* ---------- a fighter ---------- */
 // spec: name, skill (Combat Style), evade, brawn, endurance, willpower, athletics, acrobatics, str con siz dex int,
 // weapon, shield, off (a weapon in the off hand instead of a shield), side (another weapon to draw), armour {location: AP}, luck, kind 'ai'|'human', tactic; and, for a
-// character from the Forge, apMax, init, initPenalty and hp, which its own sheet has already worked out.
+// character from the Forge, apMax, init, initPenalty and hp, which its own sheet has already worked out. swing, guarded and
+// heavy are what a run's shop can add (run.js): points on attacks, points on parries, and damage on every blow.
 function makeFighter(id,s,T){
   const maxHp=s.hp?clone(s.hp):CR.hitPointsByLocation(s.con+s.siz);
   const w=T.W[s.weapon],shield=w.two?null:(s.shield&&s.shield!=='none'&&T.SH[s.shield]?s.shield:null),off=!shield&&s.off&&offHandFits(T,s.weapon,s.off)?s.off:null;
@@ -98,7 +99,7 @@ function makeFighter(id,s,T){
     ap:0,prone:false,skipAttack:0,pressed:0,overextended:0,disabled:(s.disabled||[]).slice(),stunned:{},blinded:0,blindFresh:false,
     bleeding:false,fatigue:s.fatigue||0,exertion:0,lodged:[],stuck:null,disarmed:false,dropped:0,recovering:false,shieldLost:false,
     pinned:null,entangled:null,counters:[],remiseFrom:null,ward:[],delaying:false,scars:0,
-    traits:(s.traits||[]).slice(),struck:false,shieldGuard:shield?{ap:T.SH[shield].ap,hp:T.SH[shield].hp}:off?{ap:T.W[off].ap,hp:T.W[off].hp}:null};
+    traits:(s.traits||[]).slice(),swing:s.swing||0,guarded:s.guarded||0,heavy:s.heavy||0,struck:false,shieldGuard:shield?{ap:T.SH[shield].ap,hp:T.SH[shield].hp}:off?{ap:T.W[off].ap,hp:T.W[off].hp}:null};
 }
 
 function createBout(o){
@@ -163,9 +164,9 @@ function createBout(o){
     return {pct,base,steps,why};
   }
   const laden=f=>[f.load,'carrying too much'];                     // Core p.77: Burdened or Overloaded, for skills that use STR or DEX
-  function styleOf(f,tool){
+  function styleOf(f,tool,attacking){
     const arms=tool==='shield'?[shieldArm]:W(f).two||tool==='cross'?ARMS:[weaponArm];
-    const r=graded(f,f.skill,[[f.prone?2:0,'on the ground'],[arms.some(a=>wound(f,a)==='serious')?1:0,'a badly hurt arm'],[f.blinded&&!has(f,...sighted)?3:0,'blinded'],[tool==='cross'?1:0,'both weapons at once'],laden(f)]);
+    const r=graded(f,Math.max(1,f.skill+(attacking?f.swing:f.guarded)),[[f.prone?2:0,'on the ground'],[arms.some(a=>wound(f,a)==='serious')?1:0,'a badly hurt arm'],[f.blinded&&!has(f,...sighted)?3:0,'blinded'],[tool==='cross'?1:0,'both weapons at once'],laden(f)]);
     if(r.steps===3)r.pct=Math.max(1,r.pct);return r;
   }
   function evadeOf(f,extra){
@@ -308,8 +309,8 @@ function createBout(o){
     const src=x.cramped?CR.CRAMPED_STRIKE:prof,copies=x.impale?2:1,sets=[];
     for(let c=0;c<copies;c++)sets.push(Array.from({length:src.dice[0]},(_,i)=>i<(x.max||0)?src.dice[1]:die(src.dice[1])));
     const sum=s=>s.reduce((p,q)=>p+q,0),best=sets.length>1&&sum(sets[1])>sum(sets[0])?1:0;
-    const mod=CR.damageModifier(f.str+f.siz),md=mod.dice.map(d=>die(d)),mv=CR.damageModifierValue(mod,md),weapon=sum(sets[best])+src.bonus;
-    return {sets,best,weapon,mod:mod.label,mods:mod.dice.map((d,i)=>({sides:d,value:md[i]})),mv,total:CR.totalDamage(weapon,mv),sides:src.dice[1],bonus:src.bonus};
+    const mod=CR.damageModifier(f.str+f.siz),md=mod.dice.map(d=>die(d)),mv=CR.damageModifierValue(mod,md),bonus=src.bonus+f.heavy,weapon=sum(sets[best])+bonus;
+    return {sets,best,weapon,mod:mod.label,mods:mod.dice.map((d,i)=>({sides:d,value:md[i]})),mv,total:CR.totalDamage(weapon,mv),sides:src.dice[1],bonus};
   }
 
   // the same dice as a plain list, for the page to throw
@@ -467,7 +468,7 @@ function createBout(o){
     const p={atk:f.id,def:d.id,tool,remise:!!x.remise,reaction:'none',parryTool:null,chosen:[],maximize:0,left:0,cramped:tool==='weapon'&&cramped(f),
       vsWeapon:tool==='weapon'&&!reachesBody(f)};
     await emit({t:'declare',id:f.id,tool,vsWeapon:p.vsWeapon,cramped:p.cramped,remise:p.remise,...(x.again?{again:x.again}:{})});
-    p.ar=await skill(f,'Attack',styleOf(f,tool),'attack');
+    p.ar=await skill(f,'Attack',styleOf(f,tool,true),'attack');
     let choice='none';
     for(;;){
       const opts=defences(d);
@@ -614,8 +615,8 @@ function createBout(o){
     if(S.apart){
       if(!f.prone)add('engage',S.metres>3?'Close the distance':'Step back in',S.metres>3?1:0);
     }else{
-      if(canAttack(f))add('attack','Attack',1,{...styleOf(f,'weapon'),vsWeapon:!reachesBody(f),cramped:cramped(f)});
-      if(canShieldStrike(f))add('shield',f.off?'Strike with your '+offName(f):'Shield strike',1,styleOf(f,'shield'));
+      if(canAttack(f))add('attack','Attack',1,{...styleOf(f,'weapon',true),vsWeapon:!reachesBody(f),cramped:cramped(f)});
+      if(canShieldStrike(f))add('shield',f.off?'Strike with your '+offName(f):'Shield strike',1,styleOf(f,'shield',true));
       if(r.active&&!legsStuck(f)&&!f.stuck&&!d.stuck){
         if(r.longer!==f.id&&S.range!=='short')add('close','Get inside',1,evadeOf(f));
         if(r.longer===f.id&&S.range==='short')add('open','Get some distance',1,getOut(f,'long'));
@@ -643,7 +644,7 @@ function createBout(o){
     const sure=to==='apart'&&has(f,'Cautious Fighter');
     if(sure)await emit({t:'say',id:f.id,say:'Cautious Fighter: '+f.name+' is away before anyone can stop it.',rule:'Core p.89'});
     const opts=[{id:'permit'}];
-    if(!sure&&d.ap>0&&!cannotAct(d)){opts.push({id:'oppose',...evadeOf(d)});if(canUseWeapon(d)&&!winded(d)&&!barred(d))opts.push({id:'intercept',...styleOf(d,'weapon')});}
+    if(!sure&&d.ap>0&&!cannotAct(d)){opts.push({id:'oppose',...evadeOf(d)});if(canUseWeapon(d)&&!winded(d)&&!barred(d))opts.push({id:'intercept',...styleOf(d,'weapon',true)});}
     let c=opts.length>1?await ask(d.id,{k:'range',opts,foe:f.id,to}):'permit';if(!opts.some(q=>q.id===c))c='permit';
     const shift=()=>{if(to==='apart'){S.apart=true;S.metres=Math.max(1,S.metres);freePins();}else S.range=to;};
     if(c==='permit'){shift();if(!sure)await emit({t:'say',id:d.id,say:d.name+' lets them.'});return emit({t:'state',moved:f.id});}
@@ -657,7 +658,7 @@ function createBout(o){
     const p={atk:d.id,def:f.id,tool:'weapon',reaction:'evade',parryTool:null,chosen:[],maximize:0,left:0,cramped:cramped(d),vsWeapon:to==='apart'&&!reachesBody(d),intercept:true};
     d.struck=true;
     await emit({t:'declare',id:d.id,tool:'weapon',intercept:true});
-    p.ar=await skill(d,'Attack',styleOf(d,'weapon'),'attack');
+    p.ar=await skill(d,'Attack',styleOf(d,'weapon',true),'attack');
     await emit({t:'defend',id:f.id,how:'evade',intercept:true});
     p.dr=await skill(f,'Evade',getOut(f,to),'evade');over100(p);
     p.evaded=CR.opposedWins(p.dr,p.ar);

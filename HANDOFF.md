@@ -18,6 +18,7 @@ _Last updated: 2026-12-28 by Claude (creator tidy-up, playable species)_
 - **Combat rules** live in `js/combat-rules.js` (`CombatRules`), shared by Play Mode and The Pits; tests in `tests/combat-rules.cjs`. The Pits is melee only (owner, 2026-11-07).
 
 ## Next
+- **Claude, built 2026-12-31 (owner: ranks, shop, freedom fight, celebration):** the Pits as a run, in a PR. **Owner:** play it, then say merge. Merging it puts it live.
 - **Claude, done 2026-12-31 (owner):** Special Effects and skills on the Rules page show the book's text on hover (`WIKI_TERMS` in `js/wiki-book.js`, top of `CHANGELOG.md`).
 - **Claude, done 2026-12-28 (owner):** the Rules page is only the book's exact text, laid out for reading (top of `CHANGELOG.md`).
 - **Claude, done 2026-12-28 (owner's list, owner said to put it live):** creator tidy-up, #438 (top of `CHANGELOG.md`): shorter Concept, Culture and Background, skill descriptions on hover, new Money & Gear. Playable species added 2026-12-28: Dwarf (Core), Whisp, Fellkin, Fallen Elf.

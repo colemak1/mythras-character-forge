@@ -32,7 +32,9 @@ const SKY={
   dawn:{top:'#4f7fd0',low:'#ffc3b0',sun:'#fff1d8',wall:'#b8695f',crowd:'#74384a',sand:'#f3d9b6',shade:'#d6ad86',sx:.24,sy:.5,sr:64},
   noon:{top:'#1f6fc4',low:'#a9def0',sun:'#ffffff',wall:'#cf8a5b',crowd:'#87493a',sand:'#f8e0b0',shade:'#dcb57c',sx:.72,sy:.2,sr:46},
   dusk:{top:'#3a37a0',low:'#ff8d83',sun:'#ffe0b8',wall:'#7d2f55',crowd:'#451c43',sand:'#f0b98c',shade:'#c98668',sx:.5,sy:.5,sr:96},
-  night:{top:'#131a4e',low:'#6d5fc0',sun:'#f6f2ff',wall:'#3a3280',crowd:'#1e1b4c',sand:'#a99cdc',shade:'#8073b8',sx:.78,sy:.22,sr:40}
+  night:{top:'#131a4e',low:'#6d5fc0',sun:'#f6f2ff',wall:'#3a3280',crowd:'#1e1b4c',sand:'#a99cdc',shade:'#8073b8',sx:.78,sy:.22,sr:40},
+  // kept for the freedom fight: a low sun behind a full house
+  finale:{top:'#8c1f2f',low:'#ffc35e',sun:'#fff6d6',wall:'#5c1a2c',crowd:'#2c0d1c',sand:'#f6cf8a',shade:'#cf9a55',sx:.5,sy:.58,sr:150}
 };
 const INK='#17100f',STEEL='#fff6df',WOOD='#6b3a1d',RED='#a30f1d';
 
