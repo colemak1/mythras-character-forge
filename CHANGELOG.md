@@ -5,6 +5,13 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Pits: no more grip dead ends, and better trait suggestions
+
+- If your arm is wounded useless, your weapon is broken or you are disarmed while it is stuck in them, it now stays in the wound. Before, you could be left both holding it and having dropped it.
+- You can no longer pull a weapon out with an arm that does not work.
+- If you lose your backup weapon, you can go back for the one you left in them.
+- Combat Style suggestions no longer let a spare knife or hatchet decide the top picks, and the two-weapon traits lead only for styles built as a pair.
+
 ## The Pits: take back a weapon you left in
 
 - If you leave an impaling weapon in the wound, you can now grab it again and pull it out while you are close and that hand is still empty (Core p.97). It costs an action and a Brawn contest; if it fails you are holding it and can try again.
