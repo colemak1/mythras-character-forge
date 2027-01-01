@@ -10,6 +10,8 @@
 // The helpers (skillName, skillAttr, skillTipText) are in js/render.js.
 if(typeof document!=="undefined"&&document.addEventListener&&document.createElement)(()=>{
   let tip=null,on=null,wait=0,asked=0,touched=null,finger=false;
+  // The page keeps a strip free for the scrollbar, which only the body's width leaves out.
+  const room=()=>Math.min(document.documentElement.clientWidth,document.body.offsetWidth||Infinity);
   const hide=()=>{clearTimeout(wait);asked++;if(on&&on.removeAttribute)on.removeAttribute("aria-describedby");on=null;if(tip)tip.hidden=true;};
   const show=el=>{
     const term=el.getAttribute("data-term");
@@ -21,8 +23,8 @@ if(typeof document!=="undefined"&&document.addEventListener&&document.createElem
     if(!tip){tip=document.createElement("div");tip.id="skillTip";tip.setAttribute("role","tooltip");document.body.appendChild(tip);}
     if(on&&on!==el)on.removeAttribute("aria-describedby");
     on=el;tip.innerHTML='<b>'+esc(t.name)+'</b> '+esc(t.text)+(t.page?' <i>'+(/^\d/.test(t.page)?'Core p.':'')+esc(t.page)+'</i>':"");tip.className=t.text.length>360?"long":"";tip.hidden=false;el.setAttribute("aria-describedby","skillTip");
-    tip.style.left="0";tip.style.width="";tip.style.width=Math.min(tip.offsetWidth,document.documentElement.clientWidth-16)+"px"; // measured from the left edge, so it is never squeezed
-    const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,vw=document.documentElement.clientWidth;
+    tip.style.left="0";tip.style.width="";tip.style.width=Math.min(tip.offsetWidth,room()-16)+"px"; // measured from the left edge, so it is never squeezed
+    const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,vw=room();
     tip.style.left=Math.max(8,Math.min(r.left,vw-w-8))+"px";
     tip.style.top=(r.top-h-8>=8?r.top-h-8:r.bottom+8)+"px";
   };
