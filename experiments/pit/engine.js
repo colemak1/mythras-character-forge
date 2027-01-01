@@ -590,6 +590,13 @@ function createBout(o){
   /* ---------- the other things a turn can be ---------- */
   // getting up with an enemy on you: Brawn or Athletics against theirs (Core p.92)
   const standOf=f=>{const b=brawnOf(f),a=plain(f,'athletics');return a.pct>b.pct?{...a,skill:'Athletics'}:{...b,skill:'Brawn'};};
+  // A weapon left in the wound can be taken hold of again while that hand is still empty (Core p.97)
+  function leftIn(f){
+    if(f.stuck)return null;
+    return other(f).lodged.find(w=>w.by===f.id&&(w.tool==='shield'
+      ?f.off&&f.shieldLost&&!useless(f,shieldArm)
+      :f.lost&&f.disarmed&&w.key===W(f).key&&f.guard.hp>0&&!useless(f,weaponArm)&&!(W(f).two&&useless(f,shieldArm))))||null;
+  }
   function turnOptions(f){
     const d=other(f),r=reach(),list=[],add=(id,label,cost,x)=>list.push({id,label,cost,...x});
     if(cannotAct(f))return [{id:'wait',label:'Lose the turn',cost:1}];
@@ -605,6 +612,7 @@ function createBout(o){
     }
     if(canStand(f))add('stand','Get up',1,S.apart?{}:standOf(f));
     if(f.stuck&&!S.apart)add('pull','Pull the weapon out',1,brawnOf(f));
+    else if(leftIn(f)&&!S.apart)add('pull','Grab your weapon and pull it out',1,brawnOf(f));
     if(f.pinned)add('unpin','Wrench your '+(f.pinned==='shield'?offName(f):f.pinned)+' free',1,breakFree(f));
     if(caught(f))add('untangle','Break free',1,breakFree(f));
     if(caught(d)&&d.entangled.by===f.id&&!d.prone&&!f.disarmed)add('yank','Yank them off their feet',1);
@@ -646,9 +654,16 @@ function createBout(o){
     await effects(p);await land(p);
   }
   async function pullFree(f){
+    const w=leftIn(f);
+    if(w){f.stuck={tool:w.tool,loc:w.loc};if(w.tool==='shield')f.shieldLost=false;else{f.lost=false;f.disarmed=false;}
+      await emit({t:'say',id:f.id,say:f.name+' takes hold of the weapon again.',rule:'Core p.97'});await emit({t:'state'});}
     const d=other(f),s=f.stuck,prof=s.tool==='shield'?slot(f):W(f);f.ap--;
     await emit({t:'move',id:f.id,to:'pull',say:f.name+' heaves on the '+prof.name+'.',rule:'Core p.97'});
-    const r=await contest(f,'Brawn',brawnOf(f),d,'Brawn',brawnOf(d),'Core pp.39, 97');
+    // Core p.97: unopposed unless they resist, and someone who cannot act (insensible, or too tired) cannot
+    let r;
+    if(cannotAct(d)){const s=brawnOf(f),x=read(die(100),s.pct);r={x,wins:x.grade>=2};
+      await emit({t:'check',id:f.id,label:'Brawn',...x,base:s.base,steps:s.steps,whyHard:s.why,rule:'Core p.97'});}
+    else r=await contest(f,'Brawn',brawnOf(f),d,'Brawn',brawnOf(d),'Core pp.39, 97');
     if(!r.wins)return emit({t:'state'});
     f.stuck=null;const mineIn=d.lodged.findIndex(w=>w.by===f.id&&w.loc===s.loc&&w.tool===s.tool);if(mineIn>=0)d.lodged.splice(mineIn,1);
     const out=Array.from({length:prof.dice[0]},()=>die(prof.dice[1])),raw=out.reduce((x,y)=>x+y,0)+prof.bonus,lost=CR.withdrawalDamage(raw,prof.barbed);
@@ -816,7 +831,7 @@ function computer(bout,id,q,rnd){
       if(has('unpin')&&f.pinned==='weapon')return 'unpin';
       if(has('untangle')&&(!bout.canUseWeapon(f)||chance(.5)))return 'untangle';
       if(has('yank')&&chance(.7))return 'yank';
-      if(has('pull'))return 'pull';
+      if(has('pull')&&(f.stuck||!has('draw')))return 'pull';
       if(has('draw'))return 'draw';
       if(has('pickup'))return 'pickup';
       const c=has('close')?'close':has('open')?'open':null;
