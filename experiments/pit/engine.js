@@ -659,7 +659,11 @@ function createBout(o){
       await emit({t:'say',id:f.id,say:f.name+' takes hold of the weapon again.',rule:'Core p.97'});await emit({t:'state'});}
     const d=other(f),s=f.stuck,prof=s.tool==='shield'?slot(f):W(f);f.ap--;
     await emit({t:'move',id:f.id,to:'pull',say:f.name+' heaves on the '+prof.name+'.',rule:'Core p.97'});
-    const r=await contest(f,'Brawn',brawnOf(f),d,'Brawn',brawnOf(d),'Core pp.39, 97');
+    // Core p.97: unopposed unless they resist, and someone who cannot act (insensible, or too tired) cannot
+    let r;
+    if(cannotAct(d)){const s=brawnOf(f),x=read(die(100),s.pct);r={x,wins:x.grade>=2};
+      await emit({t:'check',id:f.id,label:'Brawn',...x,base:s.base,steps:s.steps,whyHard:s.why,rule:'Core p.97'});}
+    else r=await contest(f,'Brawn',brawnOf(f),d,'Brawn',brawnOf(d),'Core pp.39, 97');
     if(!r.wins)return emit({t:'state'});
     f.stuck=null;const mineIn=d.lodged.findIndex(w=>w.by===f.id&&w.loc===s.loc&&w.tool===s.tool);if(mineIn>=0)d.lodged.splice(mineIn,1);
     const out=Array.from({length:prof.dice[0]},()=>die(prof.dice[1])),raw=out.reduce((x,y)=>x+y,0)+prof.bonus,lost=CR.withdrawalDamage(raw,prof.barbed);

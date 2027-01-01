@@ -18,6 +18,21 @@ const T=E.tables(ctx.out);
     }});
     await bout.run();
   }
+  // someone who cannot act does not resist: the pull is an unopposed Brawn roll
+  let checked=false;
+  for(let seed=0;seed<600&&!checked;seed++){
+    let bout,pulling=false;
+    bout=E.createBout({tables:T,a:{...P.HOUSE[seed%4],kind:'human'},b:P.LADDER[seed%10],seed,emit:async e=>{
+      if(pulling&&e.t==='contest')assert.fail('an insensible opponent resisted the pull');
+      if(pulling&&e.t==='check'&&e.id==='a'){checked=true;pulling=false;}
+    },ask:async(id,q)=>{
+      if(id==='a'&&q.k==='impale')return 'keep';
+      if(id==='a'&&q.k==='turn'&&q.opts.some(o=>o.id==='pull')){bout.F.b.stunned.Head=3;pulling=true;return 'pull';}
+      return E.computer(bout,id,q);
+    }});
+    await bout.run();
+  }
+  assert(checked,'never rolled an unopposed pull');
   assert(offered>0,'never offered the grab');assert(pulled>0,'never pulled a left weapon out');
   console.log('PASS a left weapon can be grabbed and pulled out ('+offered+' tries, '+pulled+' pulled)');
 })().catch(e=>{console.error(e);process.exit(1);});
