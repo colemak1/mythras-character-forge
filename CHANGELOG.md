@@ -17,6 +17,11 @@ Owner, 2026-12-31. The Pits are now played as a run, after the way up in *Chain-
 - Ranks from before this do not carry over.
 
 **Tests:** new `tests/pit-run.cjs`; `tests/visual/pit-page.cjs` plays a whole run. Its checks that an edited sheet reaches the next fight and that an old save keeps its rank are replaced, because both rules changed.
+## Rules that explain themselves
+
+Owner, 2026-12-31: on the Rules page, point at a Special Effect or a skill and see what the book says about it, in the book's words. Click to go to the full rule. On a phone, the first tap shows it and the second goes there. It works in weapon tables and creature stats too. Names that only look like one (a Healing Rate, a spell called Entangle) are left alone.
+
+**Tests:** new `tests/rules-terms.cjs`.
 
 ## The Rules page is just the book
 

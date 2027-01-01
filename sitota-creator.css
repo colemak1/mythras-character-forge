@@ -1,6 +1,7 @@
 /* Character creator screens rebuilt 2026-12-27: skill tips, Concept, Passions, Money & Gear.
    Colours come from sitota-theme.css. */
 #skillTip{position:fixed;z-index:400;max-width:320px;padding:10px 13px;border-radius:4px;background:var(--bone);color:var(--ink-1);font:14px/1.45 var(--font-ui);box-shadow:var(--card-shadow);pointer-events:none}
+#skillTip.long{max-width:420px}
 #skillTip[hidden]{display:none}
 #skillTip b{display:block;margin-bottom:2px}
 #skillTip i{display:block;margin-top:4px;font-size:12px;font-style:normal;opacity:.75}
