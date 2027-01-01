@@ -5,6 +5,19 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Pits: one life, from Initiate to Freed
+
+Owner, 2026-12-31. The Pits are now played as a run, after the way up in *Chain-Gang All-Stars*.
+
+- **The rank is yours, not your opponent's.** Initiate, Combatant, High Combatant, Warden, High Warden, Freed. One win leaves Initiate, two each leave Combatant and High Combatant. A Warden wins twice, then takes on the reigning High Warden; the High Warden defends twice, then fights for freedom. Opponents can be a lower rank.
+- **Lose once and the run is over.** Going down together counts, and so does walking out. A fight cut off by a crash or a reload starts again with the same dice. Your highest rank, times freed and best celebration are kept.
+- **Blood points and a shop.** A win pays 10; using the opponent's lesson, finishing with a critical or a surrender, and winning with a Serious Wound pay 3 each, 6 at most. After each win the shop sells stats, real Combat Style Traits, gambles and, from Warden, one extra Action Point. It closes for good before the freedom fight, and says so.
+- **Freed, then the celebration.** Weaker opponents, one after another, and nothing heals in between. Or walk away.
+- **The sheet on its own:** a run keeps a copy of the sheet it started with; a spar uses the sheet exactly, with nothing bought. Options has any one lesson as a spar.
+- Ranks from before this do not carry over.
+
+**Tests:** new `tests/pit-run.cjs`; `tests/visual/pit-page.cjs` plays a whole run. Its checks that an edited sheet reaches the next fight and that an old save keeps its rank are replaced, because both rules changed.
+
 ## The Rules page is just the book
 
 Owner, 2026-12-28: each chapter is now the book's own text, open from the start, with no pulldowns and no second version. The site's short summaries are gone. The words are exact; the layout is ours.

@@ -1,20 +1,21 @@
 // The Pits, rebuilt: everything you touch. It owns the screens, the choices, the coaching and the saved progress; the
-// fight is engine.js, the picture is stage.js, the people are foes.js.
+// fight is engine.js, the picture is stage.js, the people are foes.js, the run and its shop are run.js.
 {
 'use strict';
-const E=window.PitEngine,P=window.PitFoes,CR=CombatRules,T=E.pageTables(),$=s=>document.querySelector(s);
+const E=window.PitEngine,P=window.PitFoes,R=window.PitRun,CR=CombatRules,T=E.pageTables(),$=s=>document.querySelector(s);
 const deck=$('#deck'),rails=$('#rails'),plates=$('#plates'),hurry=$('#hurry'),sheet=$('#sheet');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cap=s=>s[0].toUpperCase()+s.slice(1),plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const stage=window.PitStage.mount($('#stage')),Sound=stage.Sound,dice=stage.st.dice=window.PitDice.mount(Sound);
 
 /* ---------- what is remembered on this device ---------- */
-const KEY='sitota-pit-v2';
-const read=k=>{try{return JSON.parse(localStorage.getItem(k))||null;}catch(e){return null;}},was=read(KEY)||(o=>o?{rank:o.rank,set:o.set,loadout:o.loadout}:{})(read('sitota-pit-v1'));
-// rank: how far you have got. reign: challengers beaten in a row since. tally: how each character has fought so far
-const save=Object.assign({rank:0,reign:0,best:0,seed:'',tally:{},who:'',loadout:{},set:{}},was);
-save.rank=Math.max(0,Math.min(10,Math.floor(+save.rank)||0));
-const reseed=()=>{save.seed=Math.random().toString(36).slice(2);};if(!save.seed)reseed();
+const KEY='sitota-pit-v3';
+// Ranks won before runs existed do not carry over (owner, 2026-12-31); the weapons picked and the options do
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))||null;}catch(e){return null;}},was=read(KEY)||(o=>o?{set:o.set,loadout:o.loadout,tally:o.tally,who:o.who}:{})(read('sitota-pit-v2')||read('sitota-pit-v1'));
+// run: the one going on now, or null. rec: all that outlives a run. tally: how each character has fought so far
+const save=Object.assign({run:null,tally:{},who:'',loadout:{},set:{}},Object.fromEntries(Object.entries(was).filter(x=>x[1]!=null)));
+save.rec=Object.assign({rank:0,freed:0,best:0,runs:0},save.rec);
+if(save.run&&!(save.run.v===1&&save.run.h&&save.run.at>=0&&save.run.at<=R.LAST&&(save.run.bought||[]).every(R.good)))save.run=null;
 save.set=Object.assign({pace:'learn',coach:true,sound:true},save.set);
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}};
 Sound.set(save.set.sound);
@@ -38,7 +39,7 @@ const broken=()=>(roster?roster.fighters:[]).filter(f=>!forged().some(g=>g.id===
 const everyone=()=>[...forged(),...P.HOUSE];
 const me=()=>everyone().find(f=>f.id===save.who)||everyone()[0];
 const editLink=f=>'../index.html#/character/'+encodeURIComponent(f.cid);
-const kit=s=>T.W[s.weapon].name+(s.shield?' and '+T.SH[s.shield].name.toLowerCase():s.off?' and '+(s.off===s.weapon?'another':T.W[s.off].name.toLowerCase()):'');
+const kit=s=>T.W[s.weapon].name+(s.shield?' and '+T.SH[s.shield].name.toLowerCase()+(/buckler|shield/i.test(T.SH[s.shield].name)?'':' shield'):s.off?' and '+(s.off===s.weapon?'another':T.W[s.off].name.toLowerCase()):'');
 
 /* ---------- small drawings ---------- */
 const ZONES=[['Head','<circle cx="30" cy="11" r="9.5"'],['Chest','<rect x="19" y="22" width="22" height="20" rx="6"'],['Abdomen','<rect x="20" y="42" width="20" height="14" rx="4"'],
@@ -47,22 +48,24 @@ const bodySvg=(f,pick)=>'<svg viewBox="4 0 52 96" '+(pick?'role="group"':'aria-h
 
 /* ---------- screens ---------- */
 let token=0,B=null,G=null;                          // G: the game around the bout
-function screen(name,where){delete document.body.dataset.ended;delete document.body.dataset.film;document.body.dataset.screen=name;$('#where').textContent=where||'The Pits';deck.scrollTop=0;stage[name==='list'?'stop':'start']();}
+function screen(name,where){delete document.body.dataset.big;delete document.body.dataset.shop;delete document.body.dataset.ended;delete document.body.dataset.film;document.body.dataset.screen=name;$('#where').textContent=where||'The Pits';deck.scrollTop=0;stage[name==='list'?'stop':'start']();}
 function leave(){token++;film=null;dice.reset();stage.leave();B=null;rails.innerHTML='';hurry.hidden=true;pend=null;stage.st.topPad=0;}
 const buttons=(list,on)=>{const box=document.createElement('div');box.className='opts';list.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='opt'+(o.go?' go':'');b.disabled=!!o.off;
   b.innerHTML='<b>'+(i<9&&list.length>1?'<kbd>'+(i+1)+'</kbd>':'')+o.label+'</b>'+(o.sub?'<small>'+o.sub+'</small>':'')+(o.side?'<span>'+o.side+'</span>':'');b.onclick=()=>on(o.id);box.appendChild(b);});return box;};
 
 function menu(){
-  leave();G=null;screen('menu');const champ=save.rank>=10;
+  leave();G=null;screen('menu');const run=save.run,rec=save.rec;
   deck.innerHTML='<div class="modes"></div>';const m=deck.firstChild;
   const add=(label,sub,go,fn)=>{const b=document.createElement('button');b.type='button';b.className='opt'+(go?' go':'');b.innerHTML='<b>'+label+'</b><small>'+sub+'</small>';b.onclick=()=>{Sound.play('pick');fn();};m.appendChild(b);};
-  const mine=forged(),hero=mine.find(f=>f.id===save.who)||mine.find(f=>roster&&f.cid===roster.pick)||mine[0]||P.HOUSE.find(f=>f.id===save.who),next=champ?'You are Champion'+(save.reign?', '+plural(save.reign,'challenger')+' beaten.':'.'):P.RANKS[save.rank]+'. Next: '+P.LADDER[save.rank].name+'.';
-  if(hero&&save.tally[hero.id])add('Carry on with '+esc(hero.name),next,true,()=>enter(hero));
+  const mine=forged(),hero=mine.find(f=>f.id===save.who)||mine.find(f=>roster&&f.cid===roster.pick)||mine[0]||P.HOUSE.find(f=>f.id===save.who),none=!run;
+  if(run)add('Carry on with '+esc(run.h.name),whereNow(run),true,resume);
   else if(hero&&hero.mine)add('Try out '+esc(hero.name),'Your character, '+esc(kit(hero).toLowerCase())+'. See how they fight before the campaign does.',true,()=>loadout(hero.id,enter,'The Pits',menu));
-  add(hero?'Pick another fighter':'Pick a fighter',mine.length>1?'Your other characters, or a borrowed fighter.':'Your characters from the Forge, or a borrowed fighter.',!hero,()=>choose('Who goes in?',enter,'The Pits'));
+  else if(hero&&save.tally[hero.id])add('Go in as the '+esc(hero.name.toLowerCase()),'A new run, from Initiate.',true,()=>enter(hero));
+  add(hero||run?'Pick another fighter':'Pick a fighter',mine.length>1?'Your other characters, or a borrowed fighter.':'Your characters from the Forge, or a borrowed fighter.',none&&!hero,()=>choose('Who goes in?',enter,'The Pits'));
+  if(rec.runs||rec.rank)m.insertAdjacentHTML('beforeend','<p class="rec">Highest rank: '+R.RANKS[rec.rank]+'.'+(rec.freed?' Freed '+(rec.freed===1?'once':rec.freed+' times')+'. Best celebration: '+rec.best+' beaten.':'')+'</p>');
   const q=document.createElement('div');q.className='links';m.appendChild(q);const link=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='quiet';b.textContent=t;b.onclick=fn;q.appendChild(b);};
   link('Two players, one screen',()=>choose('Who is on the left?',a=>choose('And on the right?',b=>versus(a,b),'Two players'),'Two players'));
-  if(save.rank)link('Start again from the bottom',e=>{const b=e.currentTarget;if(b.dataset.sure){save.rank=save.reign=0;keep();menu();}else{b.dataset.sure=1;b.textContent='Lose your rank? Click again';}});
+  if(run)link('Give up this run',e=>{const b=e.currentTarget;if(b.dataset.sure){endRun();menu();}else{b.dataset.sure=1;b.textContent='Lose the whole run? Click again';}});
   attract();
 }
 // behind the menu: two strangers, fighting
@@ -95,22 +98,31 @@ function loadout(id,done,where,back){
   for(const k of ['style','weapon','shield']){const e=$('#lo-'+k);if(e)e.onchange=()=>{save.loadout[id]={...(save.loadout[id]||{}),[k]:e.value};if(k==='style')delete save.loadout[id].weapon;if(k!=='shield'&&/^off:/.test(save.loadout[id].shield||''))delete save.loadout[id].shield;keep();loadout(id,done,where,back);};}
   const w=T.W[f.weapon],ap=f.apMax,pit=where==='The Pits',now=()=>everyone().find(x=>x.id===id),b=document.createElement('div');
   b.innerHTML='<p style="margin-top:14px">'+plural(ap,'action')+' a round, '+w.dmg+' '+CR.damageModifier(f.str+f.siz).label+' damage, Size '+CR.SIZE_NAMES[w.size]+', Reach '+CR.REACH_NAMES[w.reach]+', Evade '+f.evade+'%, Endurance '+f.endurance+'%.</p>'+traitList(f);deck.firstChild.appendChild(b);
-  deck.firstChild.appendChild(buttons(pit?[{id:1,label:'Enter the pit',sub:save.rank<10?'Next: '+P.LADDER[save.rank].name+'.':'The next challenger is waiting.',go:1},{id:2,label:'Spar first',sub:'One fight with somebody about as good. Your rank stays as it is.'},{id:3,label:'Edit '+esc(f.name)+' in the Forge',sub:'Change the sheet, come back, fight again.'}]:[{id:1,label:'Ready',go:1}],
-    n=>n===1?done(now()):n===2?spar(now()):location.assign(editLink(f))));
+  const mid=save.run&&save.run.who===id;
+  deck.firstChild.appendChild(buttons(pit?[mid?{id:4,label:'Carry on with the run',sub:'It keeps the sheet and weapon it started with. Changes here count for a spar, or your next run.',go:1}:{id:1,label:'Enter the pit',sub:'A new run, from Initiate to free. Lose once and it is over.',go:1},{id:2,label:'Spar',sub:'One fight with somebody about as good, exactly as the sheet says. Nothing at stake.'},{id:3,label:'Edit '+esc(f.name)+' in the Forge',sub:'Change the sheet, come back, fight again.'}]:[{id:1,label:'Ready',go:1}],
+    n=>n===1?done(now()):n===2?spar(now()):n===4?resume():location.assign(editLink(f))));
 }
 function tale(a,b){const row=(x,n,y)=>'<span>'+x+'</span><span>'+n+'</span><span>'+y+'</span>',ap=s=>s.apMax||CR.actionPoints(s.int+s.dex),dm=s=>CR.damageModifier(s.str+s.siz).label,W=s=>T.W[s.weapon];
   return '<div class="tale">'+row(esc(a.name),'','<b>'+esc(b.name)+'</b>')+row(a.skill+'%','Combat Style',b.skill+'%')+row(ap(a),'Actions a round',ap(b))+row(W(a).dmg+' '+dm(a),'Damage',W(b).dmg+' '+dm(b))
     +row(CR.SIZE_NAMES[W(a).size],'Weapon Size',CR.SIZE_NAMES[W(b).size])+row(CR.REACH_NAMES[W(a).reach],'Reach',CR.REACH_NAMES[W(b).reach])+'</div>';}
 function versus(a,b){fight({kind:'versus',a,b:{...b,name:a.name===b.name?b.name+' II':b.name},sky:['dusk','noon','dawn','night'][Math.floor(Math.random()*4)],seed:(Math.random()*2**31)|0,where:'Two at the table'});}
 
-/* ---------- the climb: ten ranks, then for ever ---------- */
-// A fighter goes in exactly as their sheet says, whole, every time. All that is kept is how far you have got.
+/* ---------- a run: Initiate to Freed, then the celebration ---------- */
+// The sheet is copied when a run starts, and whatever the shop sells is added to the copy. A spar uses the sheet alone.
 const base=f=>{const h=JSON.parse(JSON.stringify(f));delete h.choices;h.luckMax=h.luck;h.maxHp=h.hp||CR.hitPointsByLocation(h.con+h.siz);h.nowHp=null;h.disabled=[];return h;};
-function enter(f){save.who=f.id;keep();road(f);}
+function enter(f){
+  const go=()=>{save.who=f.id;save.run=R.start(base(f),f.id,Math.random().toString(36).slice(2));save.rec.runs++;keep();road();};
+  if(!save.run)return go();
+  open('<div class="top"><h2>'+esc(save.run.h.name)+' is still in there</h2></div><p>'+whereNow(save.run)+' There is only ever one run at a time. Starting this one ends that one.</p>');
+  $('#sheetBody').appendChild(buttons([{id:1,label:'Carry on with '+esc(save.run.h.name),go:1},{id:2,label:'End it, and start with '+esc(f.name)}],i=>{sheet.close();if(i===1)resume();else{endRun();go();}}));
+}
+function endRun(){save.run=null;keep();}
+const whereNow=r=>r.stage==='freed'?'Freed.':r.stage==='endless'?'Freed. '+plural(r.beaten,'opponent')+' beaten at the celebration.':R.RANKS[R.rankOf(r)]+'. '+(r.shop?'The shop is open.':'Next: '+R.foeAt(r.at).name+'.');
+function resume(){const r=save.run;if(!r)return menu();r.stage==='freed'?freed():r.stage==='endless'||!r.shop?road():shop();}
 // one bout against somebody about as good, for nothing: do you like how this character fights?
-function spar(f){
-  const r=E.rngFrom((Math.random()*2**31)|0),x=P.stranger(5,r),near=n=>Math.round(n-6+r()*10);x.skill=Math.max(25,near(f.skill));x.evade=Math.max(20,near((f.evade+x.evade)/2));x.brawn=near((f.brawn+x.brawn)/2);x.endurance=near((f.endurance+x.endurance)/2);
-  save.who=f.id;keep();Sound.play('gong');fight({kind:'spar',me:f,h:base(f),a:base(f),b:x,foe:x,sky:x.sky,seed:(r()*2**31)|0,where:'Sparring with '+x.name});
+function spar(f,foe){
+  const r=E.rngFrom((Math.random()*2**31)|0),x=foe?JSON.parse(JSON.stringify(foe)):P.stranger(5,r),near=n=>Math.round(n-6+r()*10);if(!foe){x.skill=Math.max(25,near(f.skill));x.evade=Math.max(20,near((f.evade+x.evade)/2));x.brawn=near((f.brawn+x.brawn)/2);x.endurance=near((f.endurance+x.endurance)/2);}
+  save.who=f.id;keep();Sound.play('gong');fight({kind:'spar',lesson:foe||null,me:f,h:base(f),a:base(f),b:x,foe:x,sky:x.sky,seed:(r()*2**31)|0,where:'Sparring with '+x.name});
 }
 /* how this character fights, counted from the bouts themselves */
 const noTally=()=>({swings:0,landed:0,asked:0,stopped:0,dealt:0,eaten:0,took:0,saved:0,caught:0,fx:{},bouts:0});
@@ -123,36 +135,79 @@ function report(t,h){
   if(t.took>10&&t.saved<t.took/3)tips.push('Armour stopped '+(t.saved?'only '+t.saved:'none')+' of the damage that reached you. There is room for more of it.');
   return '<div class="report"><h3>How '+esc(h.name)+' fights'+(t.bouts>1?', over '+t.bouts+' bouts':'')+'</h3><dl>'+rows.map(r=>'<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>').join('')+'</dl>'+(top.length?'<p>Went for: '+top.map(([x,n])=>esc(CR.specialEffect(x).name)+(n>1?' ×'+n:'')).join(', ')+'.</p>':'')+tips.slice(0,2).map(x=>'<p class="tip">'+esc(x)+'</p>').join('')+'</div>';
 }
-const foeNow=()=>save.rank<10?P.LADDER[save.rank]:P.stranger(4+save.reign,E.rngFrom(E.hashSeed(save.seed+':'+save.reign)));
-const ladder=rank=>'<ol class="ranks" aria-label="Rank '+rank+' of 10">'+P.RANKS.slice(1).map((n,i)=>'<li class="'+(i<rank?'done':i===rank?'next':'')+'">'+(i===rank||i===rank-1||i===9?'<span>'+n+'</span>':'')+'</li>').join('')+'</ol>';
-const reigned=n=>'<p class="reign"><b>'+n+'</b> '+(n===1?'challenger':'challengers')+' beaten in a row</p>';
-function road(me_){
-  const me=everyone().find(x=>x.id===me_.id)||me_,h=base(me),f=foeNow(),lesson=save.rank<10,said=save.tally[h.id];
-  leave();screen('road',lesson?P.RANKS[save.rank]:'Champion');G={back:menu};
-  deck.innerHTML='<div class="wrap road"><div class="full">'+(lesson?ladder(save.rank):reigned(save.reign))+'</div>'
-    +'<div><h2>'+esc(f.name)+'</h2><p>'+esc(cap(kit(f).toLowerCase()))+(f.twist?'. '+esc(f.twist):'')+'.</p>'+(lesson?'<h3>'+f.teach+'</h3><p>'+f.lesson+'</p>':'')+'</div><div>'+tale(h,f)+'</div></div>';
+const foeNow=r=>r.stage==='endless'?R.guest(r):R.foeAt(r.at);
+const ladder=rank=>'<ol class="ranks" aria-label="Your rank: '+R.RANKS[rank]+'">'+R.RANKS.map((n,i)=>'<li class="'+(i<rank?'done':i===rank?'next':'')+'"><span>'+n+'</span></li>').join('')+'</ol>';
+const reigned=n=>'<p class="reign"><b>'+n+'</b> '+(n===1?'opponent':'opponents')+' beaten at the celebration</p>';
+// what the run has bought, as one list
+const build=r=>{const n={};for(const id of r.bought)n[id]=(n[id]||0)+1;return Object.entries(n).map(([id,k])=>'<li>'+esc(R.good(id).name)+(k>1?' <b>×'+k+'</b>':'')+'</li>').join('');};
+const buildBox=r=>r.bought.length?'<div class="build"><h3>Your build</h3><ul>'+build(r)+'</ul></div>':'';
+function standing(c){
+  const n=R.toGo(save.run.at),hold=R.CHAIN.filter(x=>x.kind==='hold');
+  return c.kind==='title'?'They hold the rank you want. Win this and you are High Warden.':c.kind==='hold'?'Defending your place as High Warden: '+(hold.indexOf(c)+1)+' of '+hold.length+'. Then you fight for your freedom.'
+    :c.kind==='freedom'?'':R.RANKS[c.rank+1]&&c.rank<3?n===1?'Win this and you are a '+R.RANKS[c.rank+1]+'.':n+' more wins to '+R.RANKS[c.rank+1]+'.':n-1+(n===2?' more win':' more wins')+' before you can challenge the High Warden.';
+}
+function road(){
+  const run=save.run,free=run.stage==='endless',h=R.goesIn(run),f=foeNow(run),c=free?null:R.CHAIN[run.at],big=c&&c.kind==='freedom',said=save.tally[run.who],goal=c?R.goalFor(c.foe,h,T):null;
+  const theirs=!c?'':c.theirs==null?'Brought in from outside to keep you here':c.kind==='title'?'The reigning High Warden':R.RANKS[c.theirs]+(c.theirs<c.rank?', below you':c.theirs>c.rank?', above you':', same as you');
+  leave();screen('road',big?'The freedom fight':free?'The celebration':R.RANKS[c.rank]);G={back:menu};if(big)document.body.dataset.big=1;
+  deck.innerHTML='<div class="wrap road"><div class="full">'+(free?reigned(run.beaten):ladder(c.rank))+'</div>'
+    +'<div>'+(big?'<h2>Your freedom fight</h2><p class="lead">Win, and you walk out of here. Lose, and you never do.</p><h3>'+esc(f.name)+'</h3>':'<h2>'+esc(f.name)+'</h2>')+(theirs?'<p class="theirs">'+theirs+'</p>':'')+'<p>'+esc(cap(kit(f).toLowerCase()))+(f.twist?'. '+esc(f.twist):'')+'.'+(c&&standing(c)?' '+standing(c):'')+'</p>'
+    +(c&&f.teach&&!big?'<h3>'+f.teach+'</h3><p>'+f.lesson+'</p>':'')+(goal?'<p class="goal"><b>+'+R.PAY.bonus+' blood points:</b> '+goal.say+'.</p>':'')+(free?hurts(run):'')+'</div><div>'+tale(h,f)+'</div></div>';
   const side=deck.firstChild.lastChild,quiet=(t,fn)=>{const l=document.createElement('button');l.type='button';l.className='quiet';l.textContent=t;l.onclick=fn;side.appendChild(l);};
-  side.appendChild(buttons([{id:1,label:'Fight',go:1}],()=>{Sound.play('gong');fight({kind:'climb',me,h,foe:f,a:{...h},b:f,sky:f.sky,seed:(Math.random()*2**31)|0,where:h.name+' against '+f.name});}));
-  if(h.mine)quiet('Change '+h.name+'’s weapon, or edit the sheet',()=>loadout(h.id,enter,'The Pits',()=>road(me)));
+  side.appendChild(buttons([{id:1,label:big?'Fight for your freedom':'Fight',go:1}],climb));
+  if(run.live)side.insertAdjacentHTML('beforeend','<p class="tip">This fight was cut off. It starts again with the same dice.</p>');
   if(said)quiet('How '+h.name+' fights',()=>open('<div class="top"><h2>'+esc(h.name)+'</h2></div>'+report(said,h)));
+  side.insertAdjacentHTML('beforeend',buildBox(run));
   // the two of them, waiting
   stage.st.pace=1;stage.setup(E.createBout({tables:T,a:h,b:f,seed:1,ask:async()=>null}),f.sky);
+}
+// into the fight the run is on. Its dice belong to the run, so coming back after a crash is the same fight
+function climb(){
+  const run=save.run,h=R.goesIn(run),f=foeNow(run),c=run.stage==='endless'?null:R.CHAIN[run.at],me=everyone().find(x=>x.id===run.who)||run.h;
+  run.live=true;keep();Sound.play('gong');fight({kind:'climb',me,h,foe:f,a:h,b:f,sky:f.sky,seed:R.fightSeed(run),big:!!c&&c.kind==='freedom',where:c&&c.kind==='freedom'?'The freedom fight':c?h.name+', '+R.RANKS[c.rank]:'The celebration: '+run.beaten+' beaten'});
+}
+// what an endless fighter is still carrying from the last one
+function hurts(run){
+  const k=run.carry,h=R.built(run);if(!k)return '';
+  return '<div class="hurts">'+bodySvg({hp:k.nowHp,maxHp:h.maxHp,armour:k.armour})+'<p>'+(E.LOCS.some(l=>k.nowHp[l]<h.maxHp[l])?E.LOCS.filter(l=>k.nowHp[l]<h.maxHp[l]).map(l=>l+' '+k.nowHp[l]+'/'+h.maxHp[l]+(k.disabled.includes(l)?', useless':'')).join('. ')+'.':'Not a scratch.')+(k.fatigue?' '+T.fatigue[k.fatigue].name+'.':'')+' '+plural(k.luck,'Luck Point')+' left.</p></div>';
+}
+/* between fights: spend what the last one paid */
+function shop(){
+  const run=save.run,s=run.shop,c=R.CHAIN[run.at],last=run.at===R.LAST,left=s.items.filter((id,i)=>!s.sold.includes(i)&&R.price(id)<=run.bp).length;
+  leave();screen('list','The shop');document.body.dataset.shop=1;G={back:menu};
+  const KIND={stat:'Stat',trait:'Combat Style Trait',gamble:'Gamble',action:'Once a run'};
+  deck.innerHTML='<div class="wrap shop">'+ladder(c.rank)+'<div class="purse"><h2><b>'+run.bp+'</b> blood points</h2></div>'+(last?'<p class="last"><b>This is your last chance to buy anything.</b> Your freedom fight is next. The shop never opens again after it, and what you have then is what you fight with until the end.</p>':'')+'<div class="stock"></div>'+buildBox(run)+'</div>';
+  const box=deck.querySelector('.stock'),list=buttons(s.items.map((id,i)=>{const g=R.good(id),sold=s.sold.includes(i);return {id:i,label:esc(g.name),sub:'<i>'+KIND[g.kind]+'</i>'+esc(g.say),side:sold?'<small>bought</small>':R.price(id)+'<small>points</small>',off:sold||R.price(id)>run.bp};}),i=>{if(R.buy(run,i)){Sound.play('good');keep();shop();}});
+  list.querySelectorAll('.opt').forEach((b,i)=>{if(s.sold.includes(i))b.classList.add('sold');});box.appendChild(list);
+  box.appendChild(buttons([{id:1,label:'Show me something else',sub:'New stock.',side:R.COST.reroll+'<small>points</small>',off:run.bp<R.COST.reroll},{id:2,label:last?'To the freedom fight':'Next: '+esc(R.foeAt(run.at).name),sub:last&&left?'You can still afford something, and it is worth nothing after this.':run.bp?'What you don’t spend, you keep.':'',go:1}],i=>{if(i===1){if(R.reroll(run)){keep();shop();}return;}if(last&&left&&!shop.sure){shop.sure=true;return shopWarn();}closeShop();}));
+  box.querySelectorAll('kbd').forEach(k=>k.remove());
+}
+const closeShop=()=>{shop.sure=false;save.run.shop=null;keep();road();};
+function shopWarn(){open('<div class="top"><h2>You still have '+save.run.bp+' blood points</h2></div><p>They are worth nothing once you leave. The shop does not open again.</p>');$('#sheetBody').appendChild(buttons([{id:1,label:'Keep shopping',go:1},{id:2,label:'Go to the freedom fight'}],i=>{sheet.close();shop.sure=false;if(i===2)closeShop();}));}
+/* out, and straight back in */
+function freed(){
+  const run=save.run;leave();screen('road','Freed');document.body.dataset.big=1;G={back:menu};
+  deck.innerHTML='<div class="wrap road"><div class="full">'+ladder(5)+'</div><div><h2>You are free</h2><p class="lead">Congratulations. Nobody here has any claim on you now.</p><p>As a final thank you, the pits are holding a celebration in your honour. One more day on the sand, in front of everyone, against some easy opponents.</p>'
+    +'<p class="goal"><b>Before you say yes:</b> they come in one after another, and nothing heals in between. No shop, either. You fight with the build you have until somebody finally drops you.</p></div><div></div></div>';
+  const side=deck.firstChild.lastChild;side.innerHTML=buildBox(run);side.appendChild(buttons([{id:1,label:'Accept the honour',sub:'See how many you can take down.',go:1},{id:2,label:'Walk away free',sub:'The run ends here, and you won.'}],i=>{if(i===1){run.stage='endless';keep();road();}else{endRun();menu();}}));
+  const f=P.stranger(1,E.rngFrom(1));stage.st.pace=1;stage.setup(E.createBout({tables:T,a:R.goesIn(run),b:f,seed:1,ask:async()=>null}),'finale');stage.cheer(1);
 }
 
 /* ---------- a bout ---------- */
 let pend=null,log=[],stat=null,last=null,tape=null,film=null;
 const paceOf=()=>save.set.pace;
 async function fight(g){
-  leave();G=g;const t=token,human2=g.kind==='versus';screen('fight',g.where);log=[];
+  leave();G=g;g.watch=g.kind==='climb'?R.watcher(()=>B):null;const t=token,human2=g.kind==='versus';screen('fight',g.where);log=[];
   stat={...noTally(),fx:{},bouts:1};last=null;
   const alive=()=>{if(t!==token)throw new Error('left');};
   // what the replay needs: who went in, the seed, every choice made, and which blow was the last
   const sides={a:{...g.a,kind:'human'},b:{...g.b,kind:human2?'human':'ai'}};tape={g,sides:JSON.stringify(sides),asks:[],events:[],swing:-1,from:-1,last:-1};
   B=E.createBout({tables:T,...sides,seed:g.seed,
     ask:async(id,q)=>{alive();draws=0;const r=B.F[id].kind==='human'?await askHuman(id,q):await computerThinks(id,q);alive();tape.asks.push({v:JSON.stringify(r===undefined?null:r),draws});return r;},
-    emit:async e=>{alive();note(e);taped(e);await show(e);alive();}});
+    emit:async e=>{alive();note(e);taped(e);if(g.watch)g.watch.see(e);if(g.big&&/^(round|blow)$/.test(e.t))stage.cheer(1);await show(e);alive();}});
   stage.st.pace=paceOf()==='fast'?1.6:1;stage.st.topPad=0;stage.setup(B,g.sky,g.seed);hud();plates.className='';
-  deck.innerHTML='<p class="say">'+esc(g.b.name)+' is waiting.</p>';
+  if(g.big)stage.cheer(1);
+  deck.innerHTML='<p class="say">'+(g.big?'Everyone has come to see this one.':esc(g.b.name)+' is waiting.')+'</p>';
   try{const over=await B.run();alive();await hold(1500);alive();result(over);}
   catch(e){if(t===token){console.error(e);deck.innerHTML='<p class="say bad">Something broke in that bout. It is not your fault.</p>';deck.appendChild(buttons([{id:1,label:'Back to the gate',go:1}],menu));}}
 }
@@ -217,7 +272,7 @@ const room=()=>{const r=rails.getBoundingClientRect(),c=$('#scene').getBoundingC
 function verdict(html){const v=document.createElement('p');v.className='verdict';v.innerHTML=html;rails.appendChild(v);room();}
 async function show(e){
   switch(e.t){
-    case 'start':say('Both roll a d10 for Initiative.');await Promise.all(['a','b'].map(id=>toss([{sides:10,value:e.rolls[id],tint:id}],sideOf(id))));say((e.first?N(e.first)+' goes first.':'A tie: they move together.')+' Initiative '+e.init.a+' against '+e.init.b+'.','Core p.90: d10 plus the average of INT and DEX, less armour');await hold(1700,G.kind==='climb'&&save.rank===0);break;
+    case 'start':say('Both roll a d10 for Initiative.');await Promise.all(['a','b'].map(id=>toss([{sides:10,value:e.rolls[id],tint:id}],sideOf(id))));say((e.first?N(e.first)+' goes first.':'A tie: they move together.')+' Initiative '+e.init.a+' against '+e.init.b+'.','Core p.90: d10 plus the average of INT and DEX, less armour');await hold(1700,G.kind==='climb'&&!!save.run&&save.run.at===0);break;
     case 'round':hud();if(e.n>1){say('Round '+e.n+'. Everyone gets their Action Points back.');await hold(900);}break;
     case 'turn':clear();for(const p of plates.children)p.classList.toggle('now',p.dataset.id===e.id);if(B.F[e.id].kind==='ai'){say(N(e.id)+' is choosing.');await stage.wait(260);}break;
     case 'declare':clear();hud();say(N(e.id)+(e.again?' strikes again at once!':e.remise?' strikes again before they can move!':e.intercept?' swings as they move!':e.tool==='shield'?(B.F[e.id].off?' strikes with the '+B.offName(B.F[e.id])+'.':' swings the shield.'):e.vsWeapon?' can only reach the weapon, and swings at it.':' attacks.'));await stage.event(e);break;
@@ -357,7 +412,7 @@ function askMitigate(q,f,d,done,who){put(who+'That is a Major Wound to the '+q.l
 function askImpale(q,f,d,done,who){put(who+'Your '+esc(q.weapon.toLowerCase())+' is stuck in the '+q.loc+'.','Core p.97',f.side?'You have a '+esc(T.W[f.side].name.toLowerCase())+' on your belt.':'You have nothing else to fight with.',[{id:'keep',label:'Keep hold of it',sub:'You cannot attack or parry with it until it is out. Pulling it out does half its damage again.',go:1},{id:'leave',label:'Leave it in',sub:'Your hand is free. You will need another weapon.'}],done);}
 function askPin(q,f,d,done,who){put(who+'Pin what?','','',q.list.map((x,i)=>({id:x,label:'The '+(x==='shield'?B.sh(d).name.toLowerCase()+(d.off?'':' shield'):B.W(d).name.toLowerCase()),go:i===0})),done);}
 function askSmash(q,f,d,done,who){put(who+'Hit which one?','Shield Splitter: against the shield you roll damage twice and keep the better.','A split shield stops parrying and stops covering them.',[{id:'shield',label:'The '+esc(B.sh(d).name.toLowerCase())+' shield',sub:d.shieldGuard.ap+' armour, '+d.shieldGuard.hp+' Hit Points left.',go:1},{id:'weapon',label:'The '+esc(B.W(d).name.toLowerCase()),sub:d.guard.ap+' armour, '+d.guard.hp+' Hit Points left.'}],done);}
-function askRiposte(q,f,d,done,who){clear();put(who+'Strike back at once?','Flurry: you parried with the shield, so your '+esc(B.W(f).name.toLowerCase())+' can follow. You have '+plural(f.ap,'action')+' left.','',[{id:'yes',label:'Strike',side:B.styleOf(f,'weapon').pct+'%<small>1 action</small>',go:1},{id:'no',label:'Save the action'}],done);}
+function askRiposte(q,f,d,done,who){clear();put(who+'Strike back at once?','Flurry: you parried with the shield, so your '+esc(B.W(f).name.toLowerCase())+' can follow. You have '+plural(f.ap,'action')+' left.','',[{id:'yes',label:'Strike',side:B.styleOf(f,'weapon',true).pct+'%<small>1 action</small>',go:1},{id:'no',label:'Save the action'}],done);}
 function askWatch(q,f,d,done,who){put(who+'What will they try?','Name an effect. If they pick it against you, yours happens instead.','',q.list.map(x=>({id:x,label:esc(CR.specialEffect(x).name)})),done);}
 function askBack(q,f,d,done,who){put(who+'And what do they get instead?','It works without a roll.','',q.list.map((x,i)=>({id:x,label:esc(CR.specialEffect(x).name),go:i===0})),done);}
 
@@ -416,15 +471,26 @@ function result(over){
   const box=(h,body,kick)=>{$('#outcome').innerHTML=(kick?'<p class="kick">'+kick+'</p>':'')+'<h2>'+h+'</h2><p>'+esc(over.reason)+'</p><p>'+(last&&over.how==='injury'&&last.by===over.winner&&over.reason.includes(last.loc)?'The last blow: '+last.lost+' to the '+last.loc+'. ':'')+'Round '+B.S.round+'.</p>';
     deck.innerHTML='<div class="end">'+body+'</div>';deck.scrollTop=0;};
   if(g.kind==='versus'){box(over.winner?esc(N(over.winner))+' wins':'Nobody wins','');deck.appendChild(buttons([{id:1,label:'Again',go:1},WATCH,{id:2,label:'Back to the gate'}],i=>i===6?watch():i===1?versus(g.a,g.b):menu()));return;}
-  const me=everyone().find(x=>x.id===g.me.id)||g.me,name=esc(me.name),t=save.tally[me.id]=add(save.tally[me.id]||noTally(),stat),climb=g.kind==='climb',was=save.rank;
-  if(climb&&won){if(was<10)save.rank++;else save.best=Math.max(save.best,++save.reign);}
-  const over_=climb&&!won&&was>=10,ran=save.reign;if(over_){save.reign=0;reseed();}keep();
-  const head=!over.winner?'Nobody wins':!won?'You lose':climb&&was===9?'Champion':'You win';
-  box(head,(won?'':'<p>'+esc(autopsy())+'</p>')+(!climb?'':was<10?(won?ladder(save.rank)+(was===9?'<p>That was the last rank. From here the challengers keep coming, each better than the last.</p>':''):'')
-    :won?reigned(save.reign):'<p>You beat '+plural(ran,'challenger')+' in a row. Your best is '+save.best+'.</p>')+report(t,g.a),climb&&won&&was<9?P.RANKS[save.rank]+' reached':'');
-  const edit=me.mine?[{id:3,label:'Edit '+name+' in the Forge',sub:'Change the sheet, come back, fight again.'},{id:4,label:'Change weapon'}]:[{id:5,label:'Pick another fighter'}];
-  deck.appendChild(buttons([climb?{id:1,label:won?'Next fight':'Try again',sub:won?esc(foeNow().name)+'.':over_?'A new line of challengers.':'Same opponent. You go in whole.',go:1}:{id:2,label:'Spar again',sub:'Somebody else, about as good.',go:1},WATCH,...(climb?[]:[{id:1,label:'Enter the pit',sub:'Climb the ranks as '+name+'.'}]),...edit],
-    i=>i===6?watch():i===1?enter(me):i===2?spar(me):i===3?location.assign(editLink(me)):i===4?loadout(me.id,enter,'The Pits',menu):choose('Who goes in?',enter,'The Pits')));
+  const me=everyone().find(x=>x.id===g.me.id)||g.me,name=esc(me.name),t=save.tally[me.id]=add(save.tally[me.id]||noTally(),stat),edit=me.mine?[{id:3,label:'Edit '+name+' in the Forge',sub:'Change the sheet, come back, fight again.'},{id:4,label:'Change weapon'}]:[{id:5,label:'Pick another fighter'}];
+  const go=i=>i===6?watch():i===1?enter(me):i===2?spar(me,g.lesson):i===3?location.assign(editLink(me)):i===4?loadout(me.id,enter,'The Pits',menu):i===7?shop():i===8?freed():i===9?climb():i===10?resume():choose('Who goes in?',enter,'The Pits');
+  if(g.kind==='spar'){keep();box(!over.winner?'Nobody wins':won?'You win':'You lose',(won?'':'<p>'+esc(autopsy())+'</p>')+report(t,g.a));
+    deck.appendChild(buttons([{id:2,label:'Spar again',sub:g.lesson?'The same lesson.':'Somebody else, about as good.',go:1},WATCH,save.run?{id:10,label:'Back to the run',sub:whereNow(save.run)}:{id:1,label:'Enter the pit',sub:'Start a run as '+name+'.'},...edit],go));return;}
+  const run=save.run,rec=save.rec,free=run.stage==='endless';run.live=false;
+  if(!won){                                          // once is enough, and so is going down together
+    const far=R.rankOf(run),n=run.beaten,got=buildBox(run);endRun();
+    box(free?'You’re down':over.winner?'You lose':'Nobody wins','<p>'+esc(autopsy())+'</p>'+(free?reigned(n)+'<p>'+(n&&n>=rec.best?'That is your best.':'Your best is '+rec.best+'.')+'</p>':ladder(far)+(over.winner?'':'<p>Going down together still ends the run.</p>'))+got+(free?'':report(t,g.a)),free?'The celebration is over':'The run is over');
+    deck.appendChild(buttons([{id:1,label:'Run it back',sub:'From Initiate, with nothing.',go:1},WATCH,...edit],go));return;
+  }
+  if(free){
+    run.beaten++;run.carry=R.carryFrom(B.F.a);rec.best=Math.max(rec.best,run.beaten);keep();const next=foeNow(run);
+    box(run.beaten+' down',hurts(run),'The celebration');
+    deck.appendChild(buttons([{id:9,label:'Next: '+esc(next.name),sub:(next.twist?esc(next.twist)+'. ':'')+'Already on the sand.',go:1},WATCH],go));return;
+  }
+  const c=R.CHAIN[run.at],pay=R.purse(R.goalFor(c.foe,g.h,T),g.watch,B),up=R.win(run,pay.total),rank=up.now;
+  rec.rank=Math.max(rec.rank,rank);if(rank===5)rec.freed++;keep();if(up.now>up.was)stage.cheer(1);
+  if(rank===5){box('Freed','<p>You have beaten everything they had.</p>'+ladder(5)+report(t,g.a),'The freedom fight');deck.appendChild(buttons([{id:8,label:'Walk out',go:1},WATCH],go));return;}
+  box(up.now>up.was?R.RANKS[rank]:'You win','<ul class="pay">'+pay.list.map(x=>'<li><b>+'+x[1]+'</b> '+esc(x[0])+'</li>').join('')+'<li class="all"><b>'+run.bp+'</b> blood points to spend</li></ul>'+ladder(rank)+report(t,g.a),up.now>up.was?c.kind==='title'?'You took the place':'You have moved up':'');
+  deck.appendChild(buttons([{id:7,label:'To the shop',sub:plural(run.bp,'blood point')+'.',go:1},WATCH],go));
 }
 // one honest sentence about why that went wrong
 function autopsy(){
@@ -446,26 +512,28 @@ function options(){
   open('<div class="top"><h2>Options</h2></div>'
     +'<div class="toggle"><p><b>Pace</b>Teach waits for you at every important roll.</p>'+seg('pace',[['learn','Teach'],['flow','Flow'],['fast','Fast']])+'</div>'
     +'<div class="toggle"><p><b>Coach</b>A line of advice with each choice.</p>'+seg('coach',yn)+'</div>'
-    +'<div class="toggle"><p><b>Sound</b></p>'+seg('sound',yn)+'</div><div class="toggle"><p><b>Your rank</b>For a GM showing one lesson.</p><label class="field"><span class="sr">Your rank</span><select id="setRank">'+P.RANKS.map((n,i)=>'<option value="'+i+'"'+(i===save.rank?' selected':'')+'>'+n+(i<10?' (next: '+P.LADDER[i].name+')':'')+'</option>').join('')+'</select></label></div>'
+    +'<div class="toggle"><p><b>Sound</b></p>'+seg('sound',yn)+'</div><div class="toggle"><p><b>Practise one lesson</b>A spar against any opponent from the climb. Nothing at stake.</p><label class="field"><span class="sr">Opponent</span><select id="setFoe"><option value="">Choose…</option>'+R.CHAIN.map(c=>'<option value="'+c.foe+'">'+P.FOES[c.foe].name+': '+esc(P.FOES[c.foe].teach.toLowerCase())+'</option>').join('')+'</select></label></div>'
     +'<h3>What the Pits leave out</h3><p>Ranged weapons, magic, mounts, unarmed fighting, and bracing. Combat Style Traits count when they matter to two people on foot with melee weapons; your fighter’s page lists which. If two fighters tie on Initiative they are played one after the other, and one dropped by the first still gets their turn.</p>'
-    +'<h3>Where your table may differ</h3><p>Fighting at a longer or shorter Reach is an optional rule (Core p.106); it is always on here. Luck Points can reroll your own failed rolls or an enemy’s critical, but not damage, Initiative or a contest. Nobody can use First Aid on a bleeding wound mid-fight, guard with a weapon the way a shield can, crouch behind a shield, or roll Initiative again after breaking away. A pin or a tangle is escaped with Brawn, not Unarmed. Remise costs 1 Action Point, like Flurry; the book doesn’t say. Setting a ward is free, but only on your own turn.</p>');
-  $('#setRank').onchange=e=>{save.rank=+e.target.value;save.reign=0;keep();if(document.body.dataset.screen!=='fight'){sheet.close();menu();}};
+    +'<h3>Where your table may differ</h3><p>Fighting at a longer or shorter Reach is an optional rule (Core p.106); it is always on here. Luck Points can reroll your own failed rolls or an enemy’s critical, but not damage, Initiative or a contest. Nobody can use First Aid on a bleeding wound mid-fight, guard with a weapon the way a shield can, crouch behind a shield, or roll Initiative again after breaking away. A pin or a tangle is escaped with Brawn, not Unarmed. Remise costs 1 Action Point, like Flurry; the book doesn’t say. Setting a ward is free, but only on your own turn.</p>'
+    +'<h3>What is ours, not the book’s</h3><p>Blood points, the shop and the ranks. Combat Style Traits in the shop are real ones; the other things it sells are not. In the celebration, wounds, useless limbs, Fatigue, damaged armour and spent Luck Points stay with you; bleeding is tied off and your weapons are handed back between opponents. Spar to fight with your sheet alone.</p>');
+  $('#setFoe').onchange=e=>{const f=P.FOES[e.target.value];if(!f)return;if(document.body.dataset.screen==='fight'&&B&&!B.S.over){e.target.value='';return;}sheet.close();spar(me(),f);};
   for(const b of sheet.querySelectorAll('[data-k]'))b.onclick=()=>{const v=b.dataset.v;save.set[b.dataset.k]=v==='true'?true:v==='false'?false:v;keep();Sound.set(save.set.sound);stage.st.pace=save.set.pace==='fast'?1.6:1;const y=sheet.scrollTop;options();sheet.scrollTop=y;};
 }
 // a tap anywhere that is not a button hurries a beat along, or goes on
 $('#tell').addEventListener('click',e=>{if(!hurry.hidden&&!e.target.closest('button'))hurry.click();});
 $('#openBook').onclick=book;$('#openLog').onclick=logs;$('#openSet').onclick=options;
-$('#back').onclick=()=>{if(film){film.quit();return;}if(document.body.dataset.screen==='fight'){if(!B||B.S.over){menu();return;}open('<div class="top"><h2>Leave the bout?</h2></div><p>'+'It will not count.'+'</p>');$('#sheetBody').appendChild(buttons([{id:1,label:'Leave',go:1}],()=>{sheet.close();menu();}));}
+$('#back').onclick=()=>{if(film){film.quit();return;}if(document.body.dataset.screen==='fight'){if(!B||B.S.over){menu();return;}open('<div class="top"><h2>Leave the bout?</h2></div><p>'+(G.kind==='climb'?'Walking out counts as a loss. The run ends here.':'It will not count.')+'</p>');const climbing=G.kind==='climb';$('#sheetBody').appendChild(buttons(climbing?[{id:2,label:'Stay and fight',go:1},{id:1,label:'Leave, and lose the run'}]:[{id:1,label:'Leave',go:1}],i=>{sheet.close();if(i===1){if(climbing)endRun();menu();}}));}
   else if(G&&G.back)G.back();else menu();};
 document.addEventListener('keydown',e=>{if(sheet.open||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
   if(film){if(e.key===' '||e.key==='Escape'){e.preventDefault();e.key===' '?film.pause():film.quit();}return;}
   if((e.key==='w'||e.key==='W')&&document.body.dataset.ended)return void watch();
   if((e.key===' '||e.key==='Enter')&&!hurry.hidden&&(document.activeElement===document.body||document.activeElement===deck)){e.preventDefault();hurry.click();}
+  if(document.body.dataset.shop&&/^([1-9]|Enter)$/.test(e.key))return;
   const n=+e.key;if(n>0){const b=deck.querySelectorAll('.opt:not([disabled]),.card')[n-1];if(b)b.click();}
   else if(e.key==='Enter'&&hurry.hidden&&document.activeElement.tagName!=='BUTTON'&&document.body.dataset.screen!=='fight')deck.querySelector('.opt.go')?.click();
   else if(e.key==='f'||e.key==='F')full();else if(e.key==='e'||e.key==='E')book();else if(e.key==='l'||e.key==='L')logs();});
 const full=()=>{try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{});}catch(e){}};
 $('#full').onclick=full;
-window.PIT={stage,watch,get tape(){return tape;},dice,save,fight,menu,enter,road,get bout(){return B;},get stat(){return stat;}};
+window.PIT={stage,watch,get tape(){return tape;},dice,save,fight,menu,enter,road,shop,resume,climb,spar,get bout(){return B;},get stat(){return stat;}};
 menu();
 }

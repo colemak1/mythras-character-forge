@@ -41,14 +41,16 @@ const LADDER=[
     teach:'Bleeding is a clock',lesson:'A Bleed costs you a level of Fatigue every round. First your skills get harder, then your actions go, then you do. Finish fast, or never get cut.'},
   {id:'chain',name:'Chain fighter',sky:'night',weapon:'ball-chain',side:'knife',skill:70,evade:52,brawn:74,endurance:64,willpower:56,str:16,con:14,siz:15,dex:13,int:12,tactic:'wrestler',armour:{Head:2,Chest:3,Abdomen:3,'Right Arm':1,'Left Arm':1},
     teach:'Being stuck is worse than being hurt',lesson:'Entangled, pinned, prone: every one of these is a problem you can spend an action to fix. Fix it. And you have Luck Points: reroll, find one more action, or turn a Major Wound into a Serious one.'},
-  {id:'champion',name:'Champion',sky:'night',weapon:'longsword',shield:'viking',side:'shortsword',skill:88,evade:70,brawn:66,endurance:72,willpower:80,str:15,con:15,siz:13,dex:16,int:15,tactic:'master',armour:{Head:4,Chest:4,Abdomen:4,'Right Arm':3,'Left Arm':3,'Right Leg':3,'Left Leg':3},
-    teach:'Everything at once',lesson:'Skilled, armoured, and uses every rule you have met so far. Win this and you are Champion; after that, challengers keep coming.'}
+  {id:'master',name:'Longsword master',sky:'finale',weapon:'longsword',shield:'viking',side:'shortsword',skill:88,evade:70,brawn:66,endurance:72,willpower:80,str:15,con:15,siz:13,dex:16,int:15,tactic:'master',armour:{Head:4,Chest:4,Abdomen:4,'Right Arm':3,'Left Arm':3,'Right Leg':3,'Left Leg':3},
+    teach:'Everything at once',lesson:'Skilled, armoured, and uses every rule you have met so far. The pits would rather keep you, so this is the best fighter they could find.'}
 ];
 
-// the rank you hold after beating that many of them
-const RANKS=['Unranked',...Array.from({length:9},(_,i)=>'Rank '+(i+1)),'Champion'];
+// a High Warden has to take on anyone, and this one is from near the bottom
+const LOW={id:'twin',name:'Two-weapon fighter',sky:'dusk',weapon:'shortsword',off:'dagger',skill:60,evade:56,brawn:46,endurance:50,willpower:60,str:11,con:12,siz:11,dex:16,int:13,tactic:'dancer',traits:['Do or Die'],armour:{Chest:1,Abdomen:1},
+  teach:'A lower rank can still kill you',lesson:'Every roll is a d100, whoever is rolling it. Two weapons mean a second swing can follow the first at once, for another action. Keep an action back for it.'};
+const FOES=Object.fromEntries([...LADDER,LOW].map(f=>[f.id,f]));
 
-/* ---------- after the tenth: challengers, better each time, for ever ---------- */
+/* ---------- the celebration: weak to begin with, better each time, for ever ---------- */
 const TWISTS=[
   {id:'giant',say:'Huge',apply:s=>{s.siz+=6;s.str+=4;s.dex-=2;s.evade-=10;}},
   {id:'quick',say:'Quick',apply:s=>{s.dex+=4;s.int+=3;s.evade+=14;s.siz-=2;}},
@@ -113,8 +115,8 @@ const BOOK=[
   ['standFast','You will not be knocked back by this.','Hammers and shields.','p.99'],
   ['scar','A mark they carry for life. Nothing else.','Style.','p.99']
 ];
-for(const s of [...HOUSE,...LADDER])s.initPenalty=armourPenalty(s.armour);
-const api={armourPenalty,HOUSE,LADDER,RANKS,stranger,BOOK,KITS,all};
+for(const s of [...HOUSE,...LADDER,LOW])s.initPenalty=armourPenalty(s.armour);
+const api={armourPenalty,HOUSE,LADDER,FOES,stranger,BOOK,KITS,all};
 root.PitFoes=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
