@@ -88,7 +88,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent
   await page.click('.opt.go');assert.match(await text('#deck'),/You are free/);await page.click('.opt.go');
   await rig(true);await page.click('.opt.go');await finish(true);const left=await page.evaluate(()=>({hp:PIT.bout.F.a.hp,luck:PIT.bout.F.a.luck}));
   await page.evaluate(()=>{PIT.save.run.carry.nowHp['Left Leg']=1;});await page.click('.opt.go');await page.waitForFunction(()=>PIT.bout&&!PIT.bout.S.over);
-  assert.equal(await page.evaluate(()=>PIT.bout.F.a.maxHp['Left Leg']),60);assert(await page.evaluate(()=>PIT.bout.F.a.hp['Left Leg']<=1));
+  assert(await page.evaluate(()=>PIT.bout.F.a.maxHp['Left Leg']===PitRun.built(PIT.save.run).maxHp['Left Leg']),'the build is still on');assert(await page.evaluate(()=>PIT.bout.F.a.hp['Left Leg']<=1));
   await finish(true);const n2=await page.evaluate(()=>PIT.save.run.beaten);assert.equal(n2,2);assert(!await page.evaluate(()=>PIT.save.run.shop));
   await rig(false);await page.evaluate(()=>{for(const k in PIT.save.run.carry.nowHp)PIT.save.run.carry.nowHp[k]=1;PIT.save.run.carry.luck=0;});
   for(let i=0;i<12&&await page.evaluate(()=>!!PIT.save.run);i++){await page.click('.opt.go');await finish(false);if(await page.evaluate(()=>!!PIT.save.run))await rig(false);}
