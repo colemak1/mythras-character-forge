@@ -17,6 +17,18 @@ Owner, 2026-12-31. The Pits are now played as a run, after the way up in *Chain-
 - Ranks from before this do not carry over.
 
 **Tests:** new `tests/pit-run.cjs`; `tests/visual/pit-page.cjs` plays a whole run. Its checks that an edited sheet reaches the next fight and that an old save keeps its rank are replaced, because both rules changed.
+## The Pits: no more grip dead ends, and better trait suggestions
+
+- If your arm is wounded useless, your weapon is broken or you are disarmed while it is stuck in them, it now stays in the wound. Before, you could be left both holding it and having dropped it.
+- You can no longer pull a weapon out with an arm that does not work.
+- If you lose your backup weapon, you can go back for the one you left in them.
+- Combat Style suggestions no longer let a spare knife or hatchet decide the top picks, and the two-weapon traits lead only for styles built as a pair.
+
+## The Pits: take back a weapon you left in
+
+- If you leave an impaling weapon in the wound, you can now grab it again and pull it out while you are close and that hand is still empty (Core p.97). It costs an action and a Brawn contest; if it fails you are holding it and can try again.
+- An opponent who cannot act no longer resists a weapon being pulled out: it is an unopposed Brawn roll (Core p.97).
+
 ## Rules that explain themselves
 
 Owner, 2026-12-31: on the Rules page, point at a Special Effect or a skill and see what the book says about it, in the book's words. Click to go to the full rule. On a phone, the first tap shows it and the second goes there. It works in weapon tables and creature stats too. Names that only look like one (a Healing Rate, a spell called Entangle) are left alone.

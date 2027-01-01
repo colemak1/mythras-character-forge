@@ -77,29 +77,39 @@ const csShielded=ws=>ws.some(w=>w.group==="Shield");
 const csBoth=(ws,a,b)=>{const x=ws.filter(a),y=ws.filter(b);return x.length&&y.length?[...new Set([...x,...y])]:[];};
 const csOf=test=>ws=>ws.filter(test);
 const csAny=names=>names.length>2?names[0]+" and "+(names.length-1)+" others":names.join(" and ");
+// A spare knife or hatchet should not decide the trait. The weapons a trait picked are a backup when they are the
+// smaller part of the style, or all Small beside something bigger or ranged. A Large or Huge one never is.
+const csBackup=(m,ws)=>{
+  if(m.some(w=>csMelee(w)&&/^[LH]$/.test(w.size)))return false;
+  const arms=ws.filter(w=>w.group!=="Shield");
+  return m.length*2<arms.length||m.every(w=>w.size==="S")&&arms.some(w=>!m.includes(w)&&(w.group==="Ranged"||/^[MLH]$/.test(w.size)));
+};
+const csLead=(score,m,ws)=>csBackup(m,ws)?score-4:score;
+// A style built to fight with a weapon in each hand: just the pair, or one with a parrying dagger.
+const csTwin=ws=>!ws.some(w=>w.group!=="One-Handed")&&(ws.length===2||ws.some(w=>/^main gauche$/i.test(w.name)));
 const CS_TRAIT_FIT={
  // Two weapons
- "Do or Die":{pick:csPair,need:"two one-handed weapons of different Sizes, or both Small",family:"flurry",score:(m,ws)=>csShielded(ws)?4:9,why:n=>"alternate "+n+" with Flurry"},
- "Create Opening":{pick:csPair,need:"two one-handed weapons of different Sizes, or both Small",family:"flurry",score:(m,ws)=>csShielded(ws)?3:8,why:n=>"follow up with the other weapon using Flurry: "+n},
- "Cross Parry":{pick:ws=>csPair(ws.filter(w=>/^[SM]$/.test(w.size)&&weaponCanParry(w))),need:"two one-handed weapons of different Sizes, none over Medium",score:(m,ws)=>csShielded(ws)?2:7,why:n=>"cross "+n+" to stop bigger weapons"},
+ "Do or Die":{pick:csPair,need:"two one-handed weapons of different Sizes, or both Small",family:"flurry",score:(m,ws)=>csTwin(ws)?9:4,why:n=>"alternate "+n+" with Flurry"},
+ "Create Opening":{pick:csPair,need:"two one-handed weapons of different Sizes, or both Small",family:"flurry",score:(m,ws)=>csTwin(ws)?8:3,why:n=>"follow up with the other weapon using Flurry: "+n},
+ "Cross Parry":{pick:ws=>csPair(ws.filter(w=>/^[SM]$/.test(w.size)&&weaponCanParry(w))),need:"two one-handed weapons of different Sizes, none over Medium",score:(m,ws)=>csTwin(ws)?7:2,why:n=>"cross "+n+" to stop bigger weapons"},
  // Blades
  "Lunge":{pick:csOf(csNamed(/^rapier$/i)),need:"a rapier",family:"flurry",score:()=>10,why:()=>"your rapier can use Flurry"},
  "Claymore":{pick:csOf(csNamed(/^longsword$/i)),need:"a longsword",score:()=>7,why:()=>"swing your longsword two-handed for +1 damage"},
- "Dagger Prowess":{pick:csOf(csKnife),need:"a dagger or knife",score:()=>7,why:n=>"parry as Medium, not Small, with "+n},
+ "Dagger Prowess":{pick:csOf(csKnife),need:"a dagger or knife",score:(m,ws)=>csLead(7,m,ws),why:n=>"parry as Medium, not Small, with "+n},
  "Flurry":{pick:ws=>csBoth(ws,w=>w.group==="Shield",csSword),need:"a shield and a one-handed sword",family:"flurry",score:()=>8,why:()=>"parry with the shield, then pay 1 AP to strike with the sword"},
  "Swashbuckling":{pick:csOf(csNamed(/^(rapier|sabre|main gauche|buckler)$/i)),score:()=>4.5,why:n=>n+" suits a fighter who leaps into combat"},
  // Small and quiet
- "Assassination":{pick:csOf(w=>csArm(w)&&w.size==="S"&&!csHas(w,"Entrapping")),need:"a Small weapon",score:m=>m.some(w=>csHas(w,"Stealth"))?10:m.some(csKnife)?7.5:4,why:n=>"Kill Silently works with "+n},
+ "Assassination":{pick:csOf(w=>csArm(w)&&w.size==="S"&&!csHas(w,"Entrapping")),need:"a Small weapon",score:(m,ws)=>ws.some(w=>csHas(w,"Stealth")||/^blowgun$/i.test(w.name))?m.some(w=>csHas(w,"Stealth"))?10:7.5:csLead(m.some(csKnife)?7.5:4,m,ws),why:n=>"Kill Silently works with "+n},
  "Poisoner":{pick:csOf(w=>/^(blowgun|dart)$/i.test(w.name)||csKnife(w)),score:m=>m.some(w=>w.group==="Ranged")?9:4.5,why:n=>n+" can carry poison past armour"},
- "Sucker Punch":{pick:csOf(w=>csArm(w)&&w.size==="S"),score:()=>4.5,why:n=>"criticals with "+n+" count as a surprise attack"},
+ "Sucker Punch":{pick:csOf(w=>csArm(w)&&w.size==="S"),score:(m,ws)=>csLead(4.5,m,ws),why:n=>"criticals with "+n+" count as a surprise attack"},
  "Street Fighter":{pick:ws=>{const a=ws.filter(csArm);return a.length&&a.every(w=>/^[TS]$/.test(w.reach))?a:[];},score:()=>6,why:()=>"all your weapons are short, so keeping foes close matters"},
  "Impromptu Weapons":{pick:csOf(csNamed(/^club$/i)),score:()=>4,why:()=>"anything to hand counts as your club"},
  // Heavy weapons
- "Shield Splitter":{pick:csOf(w=>csMelee(w)&&weaponIsClubOrAxe(w)),need:"a club or an axe",family:"split",score:()=>8,why:n=>"break shields with "+n},
+ "Shield Splitter":{pick:csOf(w=>csMelee(w)&&weaponIsClubOrAxe(w)),need:"a club or an axe",family:"split",score:(m,ws)=>csLead(8,m,ws),why:n=>"break shields with "+n},
  "Batter Aside":{pick:csOf(w=>csArm(w)&&w.group==="Two-Handed"&&/^[LH]$/.test(w.size)),family:"batter",score:()=>csStrong()?8:4.5,why:n=>csStrong()?"your Damage Modifier helps "+n+" smash through parries":n+" smashes through parries if you out-muscle them"},
  "Batter Down":{pick:csOf(w=>csArm(w)&&w.size==="H"&&!csLance(w)),family:"batter",score:()=>csStrong()?6.5:4,why:n=>"knock people flying with "+n},
  "Berserker":{pick:ws=>csShielded(ws)?[]:ws.filter(w=>csArm(w)&&(w.size==="H"||/axe/i.test(w.name))),score:()=>5.5,why:n=>"more damage with "+n+", and you have no shield to neglect"},
- "Knockout Blow":{pick:csOf(csStun),need:"a weapon with Stun Location",score:m=>m.some(w=>/^club$/i.test(w.name))?7:5.5,why:n=>"ambush with "+n+" and the stun lasts minutes"},
+ "Knockout Blow":{pick:csOf(csStun),need:"a weapon with Stun Location",score:(m,ws)=>csLead(m.some(w=>/^club$/i.test(w.name))?7:5.5,m,ws),why:n=>"ambush with "+n+" and the stun lasts minutes"},
  "Hooker":{pick:csOf(csNamed(/halberd|trident/i)),score:()=>7,why:n=>n+" can pin a weapon without a critical"},
  // Entangling
  "Mancatcher":{pick:csOf(w=>/Entangle/.test(w.effects||"")),score:()=>9,why:n=>"harder to break free from "+n},

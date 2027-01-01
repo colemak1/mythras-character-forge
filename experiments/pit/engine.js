@@ -264,6 +264,12 @@ function createBout(o){
 
   // something that lasts "the next N turns" and happens on their own turn: this turn is not one of them
   const mine=f=>S.turn===f.id?1:0;
+  // A grip lost on a weapon that is still in the foe: it stays in the wound (Core p.97), never both held and dropped
+  function loosen(f){
+    const tool=f.stuck.tool;f.stuck=null;
+    if(tool==='shield')f.shieldLost=true;else{f.disarmed=true;f.recovering=false;f.dropped=0;f.lost=true;}
+  }
+  const armsFor=(f,tool)=>tool==='shield'?[shieldArm]:W(f).two?ARMS:[weaponArm];
   /* ---------- wounds (Core pp.109-110) ---------- */
   async function injure(f,loc,amount,origin,by){
     f.hp[loc]-=amount;
@@ -289,8 +295,10 @@ function createBout(o){
       if(!f.disabled.includes(loc))f.disabled.push(loc);
       out.limb=loc;
       if(w.prone)f.prone=true;
-      if(loc===weaponArm&&!W(f).two&&!f.disarmed&&f.weapon){f.disarmed=true;f.recovering=false;f.dropped=0;out.drops=true;}
-      await emit({t:'say',id:f.id,tone:'bad',say:f.name+"'s "+loc+' is useless'+(w.prone?', and they fall.':out.drops?', and the weapon falls.':'.'),rule:'Core p.110'});
+      const let_go=f.stuck&&armsFor(f,f.stuck.tool).includes(loc);
+      if(let_go)loosen(f);
+      if(!let_go&&loc===weaponArm&&!W(f).two&&!f.disarmed&&f.weapon){f.disarmed=true;f.recovering=false;f.dropped=0;out.drops=true;}
+      await emit({t:'say',id:f.id,tone:'bad',say:f.name+"'s "+loc+' is useless'+(let_go?', and they lose their grip: the weapon stays in the wound.':w.prone?', and they fall.':out.drops?', and the weapon falls.':'.'),rule:'Core p.110'});
     }
     return out;
   }
@@ -404,7 +412,9 @@ function createBout(o){
         await tell(me.name+' goes for the weapon.');
         const g=disarmOf(p);
         const kept=await resist(foe,'Combat Style',g,origin,force(),'Core p.97');
-        if(!kept)p.disarm={by:me.id,metres:fling(me,foe)};break;}
+        if(!kept&&foe.stuck&&foe.stuck.tool==='weapon'){loosen(foe);
+          await emit({t:'say',id:foe.id,tone:'bad',say:foe.name+' is torn from their grip. The weapon stays in the wound.',rule:'Core p.97'});}
+        else if(!kept)p.disarm={by:me.id,metres:fling(me,foe)};break;}
       case 'blind':{
         await tell(me.name+' goes for the eyes.');
         const e=evadeOf(foe),s=real(foe)&&canBlock(foe)?styleOf(foe,'shield'):null,use=s&&s.pct>e.pct?s:e;
@@ -420,6 +430,7 @@ function createBout(o){
         const at=split?'shield':canSplit(me,prof)?'weapon':targetOf(p),d=damageDice(me,prof,split?{...x,impale:true}:x);
         const g=at==='shield'?foe.shieldGuard:foe.guard,name=at==='shield'?foe.off?offName(foe):sh(foe).name+' shield':W(foe).name,k=CR.strikeWeapon(d.total,g.ap,g.hp);
         g.hp=k.hp;
+        if(k.broken&&foe.stuck&&foe.stuck.tool===(at==='shield'?'shield':'weapon'))loosen(foe);
         if(k.broken&&at==='shield'){foe.shieldLost=true;foe.ward=[];if(foe.pinned==='shield')foe.pinned=null;}
         else if(k.broken){foe.disarmed=true;p.broke=foe.id;}
         if(off)p.weaponTargeted=true;
@@ -522,7 +533,7 @@ function createBout(o){
       const d=damageDice(A,prof),M=p.reaction==='parry'&&p.dr.grade>=2&&!p.slip?meet(p,p.cross?'cross':p.parryTool):null;
       const stopped=!M?0:p.enhance?d.total:CR.parryReduction(d.total,M.size,M.guard).blocked;       // Core p.94, step 6
       const k=CR.strikeWeapon(d.total-stopped,D.guard.ap,D.guard.hp);D.guard.hp=k.hp;
-      if(k.broken){D.disarmed=true;p.broke=D.id;}
+      if(k.broken){if(D.stuck&&D.stuck.tool==='weapon')loosen(D);D.disarmed=true;p.broke=D.id;}
       e.struck={name:W(D).name,...k};e.dice=thrown(d);
       await emit({t:'say',id:A.id,say:'Held off by the longer reach, the blow hits the '+W(D).name+' instead: '+d.total+(stopped?', '+stopped+' of it parried,':'')+' less '+D.guard.ap+' armour, '+(k.broken?'and it snaps!':k.hp+' Hit Points left.'),rule:'Core p.106'});
       return send('weapon');
@@ -556,7 +567,7 @@ function createBout(o){
     if(inj){e.level=inj.level;e.limb=inj.limb||null;e.drops=!!inj.drops;}
     if(p.impale&&hurt){
       const tool=p.tool,size0=prof.size;
-      D.lodged.push({by:A.id,loc:p.loc,size:size0,key:prof.key,tool});e.impale=true;
+      D.lodged.push({by:A.id,loc:p.loc,size:size0,key:prof.key,tool,guard:tool==='shield'?A.shieldGuard:A.guard});e.impale=true;
       if(!S.over&&CR.impaleIncapacitates(D.siz,size0))finish(A.id,D.name+' is run through and cannot go on: a '+prof.name+' is too big to fight with inside you.','injury');
       if(!S.over){
         const keep=await ask(A.id,{k:'impale',loc:p.loc,weapon:prof.name})!=='leave';e.held=keep;
@@ -591,6 +602,13 @@ function createBout(o){
   /* ---------- the other things a turn can be ---------- */
   // getting up with an enemy on you: Brawn or Athletics against theirs (Core p.92)
   const standOf=f=>{const b=brawnOf(f),a=plain(f,'athletics');return a.pct>b.pct?{...a,skill:'Athletics'}:{...b,skill:'Brawn'};};
+  // A weapon left in the wound can be taken hold of again while that hand is still empty (Core p.97)
+  function leftIn(f){
+    if(f.stuck)return null;
+    return other(f).lodged.find(w=>w.by===f.id&&(w.tool==='shield'
+      ?f.off&&f.shieldLost&&!useless(f,shieldArm)
+      :(f.disarmed||f.guard.hp<=0)&&w.guard.hp>0&&!useless(f,weaponArm)&&!(T.W[w.key].two&&useless(f,shieldArm))))||null;
+  }
   function turnOptions(f){
     const d=other(f),r=reach(),list=[],add=(id,label,cost,x)=>list.push({id,label,cost,...x});
     if(cannotAct(f))return [{id:'wait',label:'Lose the turn',cost:1}];
@@ -605,7 +623,8 @@ function createBout(o){
       }
     }
     if(canStand(f))add('stand','Get up',1,S.apart?{}:standOf(f));
-    if(f.stuck&&!S.apart)add('pull','Pull the weapon out',1,brawnOf(f));
+    if(f.stuck&&!S.apart&&!armsFor(f,f.stuck.tool).some(l=>useless(f,l)))add('pull','Pull the weapon out',1,brawnOf(f));
+    else if(leftIn(f)&&!S.apart)add('pull','Grab your weapon and pull it out',1,brawnOf(f));
     if(f.pinned)add('unpin','Wrench your '+(f.pinned==='shield'?offName(f):f.pinned)+' free',1,breakFree(f));
     if(caught(f))add('untangle','Break free',1,breakFree(f));
     if(caught(d)&&d.entangled.by===f.id&&!d.prone&&!f.disarmed)add('yank','Yank them off their feet',1);
@@ -647,11 +666,18 @@ function createBout(o){
     await effects(p);await land(p);
   }
   async function pullFree(f){
+    const w=leftIn(f);
+    if(w){f.stuck={tool:w.tool,loc:w.loc};if(w.tool==='shield')f.shieldLost=false;else{f.weapon=w.key;f.guard=w.guard;if(f.side===w.key)f.side=null;f.lost=false;f.disarmed=false;}
+      await emit({t:'say',id:f.id,say:f.name+' takes hold of the weapon again.',rule:'Core p.97'});await emit({t:'state'});}
     const d=other(f),s=f.stuck,prof=s.tool==='shield'?slot(f):W(f);f.ap--;
     await emit({t:'move',id:f.id,to:'pull',say:f.name+' heaves on the '+prof.name+'.',rule:'Core p.97'});
-    const r=await contest(f,'Brawn',brawnOf(f),d,'Brawn',brawnOf(d),'Core pp.39, 97');
+    // Core p.97: unopposed unless they resist, and someone who cannot act (insensible, or too tired) cannot
+    let r;
+    if(cannotAct(d)){const s=brawnOf(f),x=read(die(100),s.pct);r={x,wins:x.grade>=2};
+      await emit({t:'check',id:f.id,label:'Brawn',...x,base:s.base,steps:s.steps,whyHard:s.why,rule:'Core p.97'});}
+    else r=await contest(f,'Brawn',brawnOf(f),d,'Brawn',brawnOf(d),'Core pp.39, 97');
     if(!r.wins)return emit({t:'state'});
-    f.stuck=null;const mineIn=d.lodged.findIndex(w=>w.by===f.id&&w.loc===s.loc&&w.tool===s.tool);if(mineIn>=0)d.lodged.splice(mineIn,1);
+    f.stuck=null;const mineIn=d.lodged.findIndex(w=>w.by===f.id&&w.loc===s.loc&&w.tool===s.tool&&w.key===prof.key);if(mineIn>=0)d.lodged.splice(mineIn,1);
     const out=Array.from({length:prof.dice[0]},()=>die(prof.dice[1])),raw=out.reduce((x,y)=>x+y,0)+prof.bonus,lost=CR.withdrawalDamage(raw,prof.barbed);
     await emit({t:'say',dice:out.map(v=>({sides:prof.dice[1],value:v})),id:d.id,tone:'bad',say:'It tears out: '+raw+(prof.barbed?' in full, because it is barbed':', halved to '+lost)+'. Armour does not help.',rule:'Core p.97'});
     const inj=await injure(d,s.loc,lost,r.x,f);
@@ -817,7 +843,7 @@ function computer(bout,id,q,rnd){
       if(has('unpin')&&f.pinned==='weapon')return 'unpin';
       if(has('untangle')&&(!bout.canUseWeapon(f)||chance(.5)))return 'untangle';
       if(has('yank')&&chance(.7))return 'yank';
-      if(has('pull'))return 'pull';
+      if(has('pull')&&(f.stuck||!has('draw')))return 'pull';
       if(has('draw'))return 'draw';
       if(has('pickup'))return 'pickup';
       const c=has('close')?'close':has('open')?'open':null;
