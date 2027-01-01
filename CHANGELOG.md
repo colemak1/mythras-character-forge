@@ -5,6 +5,10 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Pits: take back a weapon you left in
+
+- If you leave an impaling weapon in the wound, you can now grab it again and pull it out while you are close and that hand is still empty (Core p.97). It costs an action and a Brawn contest; if it fails you are holding it and can try again.
+
 ## The Rules page is just the book
 
 Owner, 2026-12-28: each chapter is now the book's own text, open from the start, with no pulldowns and no second version. The site's short summaries are gone. The words are exact; the layout is ours.
