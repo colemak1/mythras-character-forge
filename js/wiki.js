@@ -39,12 +39,53 @@ function wikiBookName(file){return /^companion/.test(file)?"Mythras Companion":"
 // The words are the book's; how they're laid out is ours (owner, 2026-12-28).
 // "See page 80" becomes a link to that page's rules. In the Companion, a page
 // number means the Companion unless the sentence says Mythras.
-let WIKI_LINK_BOOK="core";
+let WIKI_LINK_BOOK="core",WIKI_LINK_FILE="",WIKI_LINK_NODE="",WIKI_LINKED=null;
 function wikiPageChapter(book,n){const at=WIKI_PAGES[book].filter(x=>x[0]<=n).pop();return at?at[1]:"";}
 function wikiText(t){
-  return esc(t).replace(/(Mythras )?\b(pages? )(\d+)((?:[-\u2013]| and )\d+)?( of Mythras\b)?/g,(all,before,word,n,more,after)=>{
+  return wikiTerms(esc(t)).replace(/(Mythras )?\b(pages? )(\d+)((?:[-\u2013]| and )\d+)?( of Mythras\b)?/g,(all,before,word,n,more,after)=>{
     const book=before||after?"core":WIKI_LINK_BOOK,ch=wikiPageChapter(book,+n);
     return ch?(before||"")+'<a class="wiki-ref" href="#/wiki/'+ch+'" onclick="wikiGoPage(\''+book+'\','+n+');return false">'+word+n+(more||"")+'</a>'+(after||""):all;});
+}
+// Special Effects and skills by name: point at one to see what the book says, click to go there. The books write
+// them with capitals, so the work is telling the skill "Healing" from "Healing Rate" or a sentence that starts
+// "Evade". These names are also everyday rules words, so they need "roll", "skill" or a list beside them.
+const WIKI_LOOSE=new Set(["Art","Culture","Healing","Folk Magic","Mysticism","Language","Survival","Close Range","Lore","Customs","Withdraw","Grip"]);
+// Spells and spirit combat reuse some effect names (Bypass Armour, Entangle, Withdraw) for other things.
+const WIKI_MAGIC=/^(animism|cults|folk|magic|sorcery|theism)-/;
+const WIKI_TERM_RE={};
+function wikiTermsFor(file){
+  if(!WIKI_TERM_RE[file]){
+    const at={};for(const f of ["skills-core",...(WIKI_MAGIC.test(file)?[]:["combat-core"]),...(file==="companion-social"?[file]:[])])for(const [n,id] of Object.entries(WIKI_TERMS[f]))at[n]=f+"/"+id;
+    const names=Object.keys(at).sort((a,b)=>b.length-a.length).join("|");
+    WIKI_TERM_RE[file]={at,re:new RegExp("(^|[^A-Za-z\\u2019'-])("+names+")(?![A-Za-z\\u2019'-])","g"),
+      list:new RegExp("^(?: \\([^)]{1,40}\\))?(?:,|;|/| and| or| &)+ ?(?:or |and )?(?:"+names+")\\b"),before:new RegExp("(?:"+names+")(?: \\([^)]{1,40}\\))?(?:,|;|/| and| or| &)+ ?(?:or |and )?$")};
+  }
+  return WIKI_TERM_RE[file];
+}
+function wikiTerms(h){
+  const T=wikiTermsFor(WIKI_LINK_FILE);
+  return h.replace(T.re,(all,pre,name,i)=>{
+    const key=T.at[name],from=i+pre.length,before=h.slice(0,from),after=h.slice(from+name.length);
+    if(key===WIKI_LINK_FILE+"/"+WIKI_LINK_NODE||(WIKI_LINKED&&WIKI_LINKED.has(key)))return all;
+    const named=/^(?: \([^)]{1,40}\))? (?:rolls?|skills?|tests?|checks?|[Ss]pecial [Ee]ffects?|\d+%)/.test(after)||/(?:[Ss]pecial [Ee]ffects?|the skill of)(?: of|:)? $/.test(before)
+      ||T.list.test(after)||T.before.test(before)||(!before.trim()&&!after.trim());
+    if(!named){
+      if(WIKI_LOOSE.has(name)||/^ [A-Z]/.test(after)||/[A-Z][\w\u2019-]* $/.test(before)||/(?:^|[.!?:\u2026\u2018\u201c] ?)$/.test(before.trimEnd()))return all;
+    }
+    if(WIKI_LINKED)WIKI_LINKED.add(key);
+    return pre+'<a class="wiki-term" data-term="'+key+'" href="#/wiki/'+key.split("/")[0]+'" onclick="wikiGoTerm(\''+key+'\');return false">'+name+'</a>';});
+}
+const wikiTermChapter=f=>Object.keys(WIKI_BOOK_FILES).find(id=>WIKI_BOOK_FILES[id].includes(f));
+function wikiGoTerm(key){const [f,id]=key.split("/");wikiOpenBook(wikiTermChapter(f),f,id);}
+// What the tip says: the start of the book's own entry, whole sentences only. Effects get more room, because
+// what one does to you often comes last.
+function wikiTermTip(key){
+  const [f,id]=key.split("/"),room=f==="skills-core"?350:640;
+  return wikiLoadBook(f).then(nodes=>{
+    const n=nodes.find(x=>x.id===id),t=n?n.b.find(b=>typeof b==="string"):"";if(!t)return null;
+    let cut=t;if(t.length>room){cut="";for(const x of t.match(/[^.!?]+(?:[.!?]+[\u2019)]*(?=\s|$)|[.!?]|$)\s*/g)){if(cut&&(cut+x).length>room)break;cut+=x;}}
+    return {name:n.h,text:cut.trim()+(cut.trim().length<t.trim().length?" \u2026":""),page:(/^companion/.test(f)?"Companion":"Core")+" p. "+n.p};
+  });
 }
 // Opens the chapter at the first heading on that page, or the last one before it.
 function wikiGoPage(book,n){
@@ -59,8 +100,12 @@ function wikiItem(x){const m=/^([A-Z][^.:]{0,38}):(?=\s)/.exec(x);return '<li>'+
 const wikiShort=v=>/^(X|None|[+\-\u2013\u2014]?[\d\u00bd\u00bc].{0,12}|[\-\u2013\u2014+]|)$/.test(v.trim());
 function wikiCell(v){return v==="X"?'<span class="wiki-yes" role="img" aria-label="Yes">\u2713</span>':wikiText(v);}
 function wikiTable(b){
+  // Every row of a table is looked up by itself, so names are linked in all of them.
+  const was=WIKI_LINKED;WIKI_LINKED=null;try{return wikiTableRows(b);}finally{WIKI_LINKED=was;}
+}
+function wikiTableRows(b){
   const T=b.tb,head=T[0],rows=T.slice(1),cols=head.length,cap=b.c?'<div class="wiki-tcap">'+esc(b.c)+'</div>':'';
-  if(cols===1)return cap+'<div class="wiki-line"><b>'+esc(head[0])+'</b> '+rows.map(r=>'<span>'+esc(r[0])+'</span>').join("")+'</div>';
+  if(cols===1)return cap+'<div class="wiki-line"><b>'+esc(head[0])+'</b> '+rows.map(r=>'<span>'+wikiText(r[0])+'</span>').join("")+'</div>';
   // Columns of numbers and ticks are centred; small tables are only as wide as they need to be.
   const mid=head.map((_,c)=>c>0&&rows.filter(r=>!wikiShort(r[c])).length<=rows.length/12);
   const width=head.reduce((n,h,c)=>n+Math.max(h.length,...rows.map(r=>r[c].length)),0);
@@ -68,7 +113,7 @@ function wikiTable(b){
   const out=rows.map((r,i)=>{
     const same=k=>k>=0&&k<rows.length&&r[0]&&rows[k][0]===r[0];
     let span=1;while(same(i+span))span++;
-    return '<tr>'+r.map((v,c)=>c?'<td'+cls(c)+'>'+wikiCell(v)+'</td>':same(i-1)?'':'<th scope="row"'+(span>1?' rowspan="'+span+'"':'')+'>'+esc(v)+'</th>').join("")+'</tr>';});
+    return '<tr>'+r.map((v,c)=>c?'<td'+cls(c)+'>'+wikiCell(v)+'</td>':same(i-1)?'':'<th scope="row"'+(span>1?' rowspan="'+span+'"':'')+'>'+wikiText(v)+'</th>').join("")+'</tr>';});
   return cap+'<div class="wiki-twrap'+(width<64?' fit':'')+'" tabindex="0"><table class="wiki-table'+(cols>6?' wiki-wide':'')+'">'
     +(head.some(Boolean)?'<thead><tr>'+head.map((h,c)=>'<th scope="col"'+cls(c)+'>'+esc(h)+'</th>').join("")+'</tr></thead>':'')+'<tbody>'+out.join("")+'</tbody></table></div>';
 }
@@ -104,8 +149,9 @@ function wikiBlocks(bs){
   return h;
 }
 function wikiBookNodes(nodes,file){
-  let page=0;WIKI_LINK_BOOK=/^companion/.test(file)?"companion":"core";
+  let page=0;WIKI_LINK_BOOK=/^companion/.test(file)?"companion":"core";WIKI_LINK_FILE=file;
   return nodes.map(n=>{
+    WIKI_LINK_NODE=n.id;WIKI_LINKED=new Set(); // once per section is enough
     const h=Math.min(6,2+Math.max(1,n.l||1)-1),pg=n.p!==page?' <span class="wiki-pg">p. '+n.p+'</span>':"";page=n.p;
     return '<section class="wiki-node wiki-n'+(h-1)+'" id="wbk-'+file+'-'+n.id+'">'+(n.h?'<h'+h+'>'+esc(n.h)+pg+'</h'+h+'>':'')+wikiBlocks(n.b)+'</section>';
   }).join("");

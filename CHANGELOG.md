@@ -5,6 +5,12 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## Rules that explain themselves
+
+Owner, 2026-12-31: on the Rules page, point at a Special Effect or a skill and see what the book says about it, in the book's words. Click to go to the full rule. On a phone, the first tap shows it and the second goes there. It works in weapon tables and creature stats too. Names that only look like one (a Healing Rate, a spell called Entangle) are left alone.
+
+**Tests:** new `tests/rules-terms.cjs`.
+
 ## The Rules page is just the book
 
 Owner, 2026-12-28: each chapter is now the book's own text, open from the start, with no pulldowns and no second version. The site's short summaries are gone. The words are exact; the layout is ours.
