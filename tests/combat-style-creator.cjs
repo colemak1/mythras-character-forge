@@ -73,6 +73,15 @@ test('suggested traits follow the weapons',()=>{
  assert(suggest(['Broadsword','Dagger']).includes('Do or Die'));assert(suggest(['Dagger','Knife']).includes('Do or Die'));
  assert(!suggest(['Broadsword','Mace']).some(n=>['Do or Die','Create Opening','Cross Parry'].includes(n)));
 });
+test('a spare weapon does not drive the suggestions',()=>{
+ // owner, 2026-12-31: "improve the smart rec"
+ assert.equal(suggest(['Great axe','Battleaxe','Hatchet'])[0],'Shield Splitter');
+ assert(!suggest(['Great axe','Battleaxe','Hatchet']).some(n=>['Do or Die','Cross Parry'].includes(n)));
+ assert(!suggest(['Short bow','Dagger']).some(n=>['Assassination','Dagger Prowess'].includes(n)),'an archer with a dagger');
+ assert(!suggest(['Quarterstaff','Club','Knife']).includes('Shield Splitter'));
+ assert.equal(suggest(['Dagger','Knife','Garrotte'])[0],'Assassination');
+ assert(suggest(['Knife','Hatchet','Blowgun']).slice(0,2).includes('Assassination'),'a silent weapon keeps it');
+});
 test('suggestions never repeat a chosen trait or one that does the same job, and none is idle',()=>{
  assert(!suggest(['Rapier','Main Gauche'],['Do or Die']).some(n=>['Do or Die','Lunge','Create Opening'].includes(n)));
  setup();for(const w of json('allWeapons().map(w=>w.name)')){

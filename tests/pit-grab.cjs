@@ -34,5 +34,21 @@ const T=E.tables(ctx.out);
   }
   assert(checked,'never rolled an unopposed pull');
   assert(offered>0,'never offered the grab');assert(pulled>0,'never pulled a left weapon out');
+  // no grip dead ends (owner, 2026-12-31): a weapon is never both held and dropped, and a useless arm cannot pull
+  for(let seed=0;seed<1500;seed++){
+    const r=E.rngFrom(seed*31+5),pick=a=>a[Math.floor(r()*a.length)];let bout;
+    const kit=h=>{const k={...h,kind:'human',weapon:pick(['shortspear','broadsword','rapier','dagger','mace',h.weapon].filter(x=>T.W[x])),side:r()<.5?'dagger':null};if(T.W[k.weapon].two)k.shield=null;return k;};
+    bout=E.createBout({tables:T,a:kit(P.HOUSE[seed%4]),b:kit(P.HOUSE[(seed>>2)%4]),seed,ask:async(id,q)=>{
+      if(q.k==='turn'){const f=bout.F[id],o=q.opts.map(x=>x.id);
+        assert(!(f.stuck&&f.disarmed),'held and dropped at once, seed '+seed);
+        if(f.stuck&&o.includes('pull'))assert(!f.disabled.includes(f.stuck.tool==='shield'?'Left Arm':'Right Arm'),'a pull with a useless arm, seed '+seed);
+        return r()<.5?pick(o.filter(x=>x!=='ward')):E.computer(bout,id,q);}
+      if(q.k==='effect'){const l=q.list.filter(x=>['impale','disarm','damageWeapon'].includes(x));return l.length&&r()<.8?pick(l):pick(q.list);}
+      if(q.k==='impale')return pick(['keep','leave']);
+      return E.computer(bout,id,q);
+    }});
+    await bout.run();
+  }
+  console.log('PASS 1,500 rough bouts with no grip dead ends');
   console.log('PASS a left weapon can be grabbed and pulled out ('+offered+' tries, '+pulled+' pulled)');
 })().catch(e=>{console.error(e);process.exit(1);});
