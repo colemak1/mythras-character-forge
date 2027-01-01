@@ -391,9 +391,11 @@ const RESIST={trip:f=>Math.max(...CR.tripResistSkills(f.acrobatics>0).map(k=>B.p
   disarm:(f,q)=>B.disarmOf(q.p).pct,blind:f=>B.evadeOf(f).pct};
 function askEffect(q,f,d,done,who){
   clear();
-  const best=E.rank(B,f.id,q.list),origin=q.p.owner===q.p.atk?q.p.ar:q.p.dr,sure=q.p.force;
-  const row=(id,go)=>{const b=bookOf(id),r=RESIST[id],o=r?sure?100:100-odds(CR.opposedTargets(r(d,q),origin.raw??origin.pct).a,origin):null;return {id,go,label:esc(CR.specialEffect(id).name),sub:esc(b[1]),side:o==null?'':o+'%<small>to work</small>'};};
-  let all=false;const draw=()=>{const list=all?best:best.slice(0,3);put(who+(q.left>1?'Pick '+q.left+' Special Effects.':'Pick a Special Effect.'),(q.p.owner===q.p.atk?'Your attack was the better roll.':'Your defence was the better roll.')+' Core pp.94-101.',bookOf(best[0])[2]?'<b>'+esc(CR.specialEffect(best[0]).name)+'</b> is good when: '+esc(bookOf(best[0])[2].replace(/^[A-Z]/,c=>c.toLowerCase())):'',list.map((id,i)=>row(id,i===0)),done);
+  const origin=q.p.owner===q.p.atk?q.p.ar:q.p.dr,sure=q.p.force;
+  const toWork=id=>{const r=RESIST[id];return r?sure?100:100-odds(CR.opposedTargets(r(d,q),origin.raw??origin.pct).a,origin):null;};
+  const advice=window.PitAdvice.advise(B,f.id,q,toWork),best=advice.map(x=>x.id),why=Object.fromEntries(advice.map(x=>[x.id,x.why]));
+  const row=(id,go)=>{const b=bookOf(id),o=toWork(id);return {id,go,label:esc(CR.specialEffect(id).name),sub:esc(b[1]),side:o==null?'':o+'%<small>to work</small>'};};
+  let all=false;const draw=()=>{const list=all?best:best.slice(0,3);put(who+(q.left>1?'Pick '+q.left+' Special Effects.':'Pick a Special Effect.'),(q.p.owner===q.p.atk?'Your attack was the better roll.':'Your defence was the better roll.')+' Core pp.94-101.','Best now: <b>'+esc(CR.specialEffect(best[0]).name)+'</b>. '+esc(why[best[0]]),list.map((id,i)=>row(id,i===0)),done);
     if(!all&&best.length>3){const m=document.createElement('button');m.type='button';m.className='quiet';m.textContent='Show all '+best.length;m.onclick=()=>{all=true;draw();};deck.appendChild(m);}};draw();
 }
 function bodyPick(f,list,note,on,sel){

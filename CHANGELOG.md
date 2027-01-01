@@ -5,6 +5,10 @@ Entries before November 5, 2026 were merged from separate `CHANGELOG-<TOPIC>.md`
 
 ---
 
+## The Pits: Special Effect advice that reads the fight
+
+- The suggested Special Effect now depends on what is happening: armour, what would get through, the odds of the resistance roll, what is already on them, and the state of your own weapon. The tip says why. Opponents choose as before.
+
 ## The Pits: one life, from Initiate to Freed
 
 Owner, 2026-12-31. The Pits are now played as a run, after the way up in *Chain-Gang All-Stars*.
